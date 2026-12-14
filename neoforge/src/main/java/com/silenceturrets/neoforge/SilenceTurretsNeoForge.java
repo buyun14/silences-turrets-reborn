@@ -126,9 +126,9 @@ public final class SilenceTurretsNeoForge {
         DeferredBlock<MaintenanceStationBlock> maintStation = BLOCKS.registerBlock("maintenance_station", MaintenanceStationBlock::new,
                 p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
         DeferredBlock<TeslaTowerBlock> teslaTower = BLOCKS.registerBlock("tesla_electric_tower", TeslaTowerBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion());
+                p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8));
         DeferredBlock<TrapCopperBulbBlock> trapBulb = BLOCKS.registerBlock("trap_copper_bulb", TrapCopperBulbBlock::new,
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER));
+                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
         DeferredBlock<VendingMachineBlock> vendingMachine = BLOCKS.registerBlock("vending_machine", VendingMachineBlock::new,
                 p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
         DeferredBlock<VarietyStoreBlock> varietyStore = BLOCKS.registerBlock("variety_store", VarietyStoreBlock::new,
@@ -190,7 +190,7 @@ public final class SilenceTurretsNeoForge {
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("field_orb"))));
         DeferredHolder<EntityType<?>, EntityType<TurretSubmarineEntity>> subEntity = ENTITIES.register("submarine", () ->
                 EntityType.Builder.of(TurretSubmarineEntity::new, MobCategory.MISC)
-                        .sized(1.3F, 1.1F)
+                        .sized(0.95F, 0.75F)
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("submarine"))));

@@ -62,11 +62,8 @@ public final class TurretTargeting {
             return false;
         }
         if (candidate instanceof BaseTurretEntity otherTurret) {
-            // Friendly turrets engage hostile turrets, and can engage training dummies in ALL_MOBS mode
-            if (otherTurret.getDefinition().hostile()) {
-                return hasLineOfSight(turret, candidate);
-            }
-            if (otherTurret.getDefinition().trainingDummy() && mode == TargetMode.ALL_MOBS) {
+            // Friendly turrets engage hostile turrets and test robots in both HOSTILE_ONLY and ALL_MOBS modes
+            if (otherTurret.getDefinition().hostile() || otherTurret.getDefinition().trainingDummy()) {
                 return hasLineOfSight(turret, candidate);
             }
             return false;

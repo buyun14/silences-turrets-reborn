@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "minecraft:block/lightning_rod"
+    "model": "silence_turrets:block/tesla_electric_tower"
   }
 }

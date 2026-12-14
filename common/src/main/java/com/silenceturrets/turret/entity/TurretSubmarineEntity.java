@@ -47,9 +47,9 @@ public class TurretSubmarineEntity extends PathfinderMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 80.0)
-                .add(Attributes.ARMOR, 16.0)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
+                .add(Attributes.MAX_HEALTH, 50.0)
+                .add(Attributes.ARMOR, 22.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.35);
     }
 
@@ -137,21 +137,23 @@ public class TurretSubmarineEntity extends PathfinderMob {
             }
         }
 
-        // Autonomous underwater electro-torpedo defense
+        // Autonomous underwater two-stage drop-and-home torpedo defense (authentic QianTEntity)
         if (torpedoCooldown > 0) {
             torpedoCooldown--;
             return;
         }
-        if (this.isInWater() || getControllingPassenger() != null) {
+        if (this.isInWater()) {
             fireUnderwaterDefense(serverLevel);
         }
     }
 
     private void fireUnderwaterDefense(ServerLevel level) {
-        AABB box = this.getBoundingBox().inflate(20.0);
+        TurretTechSavedData tech = TurretTechSavedData.get(level);
+        double range = 18.0 + tech.rangeBonus();
+        AABB box = this.getBoundingBox().inflate(range);
         List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, box, e ->
                 e.isAlive() && e != this && (e instanceof Enemy
-                        || (e instanceof BaseTurretEntity t && t.getDefinition().hostile())));
+                        || (e instanceof BaseTurretEntity t && (t.getDefinition().hostile() || t.getDefinition().trainingDummy()))));
         if (hostiles.isEmpty()) {
             torpedoCooldown = 10;
             return;
@@ -161,25 +163,28 @@ public class TurretSubmarineEntity extends PathfinderMob {
             return;
         }
 
-        TurretTechSavedData tech = TurretTechSavedData.get(level);
-        double damage = 10.0 * tech.damageMultiplier();
-        Vec3 from = this.getEyePosition();
-        Vec3 to = target.getBoundingBox().getCenter();
-        Vec3 dir = to.subtract(from).normalize();
+        double damage = 6.0 * tech.damageMultiplier() * com.silenceturrets.config.TurretConfig.globalDamageMultiplier();
+        Vec3 belly = new Vec3(this.getX(), this.getY() - 0.05, this.getZ());
 
+        // Authentic two-stage launch: drop downward from belly for 10 ticks, then ignite homing guidance + 1.5-block blast!
         TurretProjectileEntity torpedo = new TurretProjectileEntity(ModContent.TURRET_PROJECTILE.get(), level);
         torpedo.setOwner(this);
-        torpedo.setPos(from.x, from.y, from.z);
+        torpedo.setPos(belly.x, belly.y, belly.z);
         torpedo.setStyle(ProjectileStyle.TORPEDO);
         torpedo.setNoGravity(true);
-        torpedo.configure((float) damage, 1, 0, 0.25F, 0, 0, 0, 0, 20, 0.0);
-        torpedo.shoot(dir.x, dir.y, dir.z, 2.8F, 1.0F);
+        torpedo.configure((float) damage, 1, 0, 0.0F, 0, 0, 0, 0, 0, 0.0);
+        torpedo.setFireworkBurst(1.5);
+        torpedo.setHoming(10, 3, 6, 0.72, 10.0, target);
+        torpedo.setMaxLifeTicks(90);
+        torpedo.setDeltaMovement(0.0, -0.10, 0.0);
         level.addFreshEntity(torpedo);
 
-        level.sendParticles(ParticleTypes.BUBBLE_POP, from.x, from.y, from.z, 6, 0.2, 0.2, 0.2, 0.05);
+        level.sendParticles(ParticleTypes.BUBBLE_POP, belly.x, belly.y, belly.z, 8, 0.25, 0.2, 0.25, 0.05);
         level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW.value(),
-                this.getSoundSource(), 0.7F, 1.2F);
-        torpedoCooldown = 22;
+                this.getSoundSource(), 0.7F, 1.15F);
+        double speedMult = Math.max(0.25, tech.attackSpeedMultiplier()
+                * com.silenceturrets.config.TurretConfig.globalAttackSpeedMultiplier());
+        torpedoCooldown = Math.max(10, (int) Math.round(40.0 / speedMult));
     }
 
     @Override
@@ -194,7 +199,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {
             if (this.level() instanceof ServerLevel serverLevel) {
-                packToItem(serverLevel);
+                packToItem(serverLevel, false);
             }
             return InteractionResult.SUCCESS;
         }
@@ -205,9 +210,18 @@ public class TurretSubmarineEntity extends PathfinderMob {
         return InteractionResult.SUCCESS;
     }
 
-    public void packToItem(ServerLevel level) {
+    public void packToItem(ServerLevel level, boolean destroyed) {
         if (ModContent.SUBMARINE_PLACER != null) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.SUBMARINE_PLACER.get()), 0.5F);
+            ItemStack placer = new ItemStack(ModContent.SUBMARINE_PLACER.get());
+            if (placer.isDamageableItem()) {
+                if (destroyed) {
+                    placer.setDamageValue(placer.getMaxDamage() - 1);
+                } else {
+                    float missingRatio = 1.0F - Mth.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
+                    placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
+                }
+            }
+            this.spawnAtLocation(level, placer, 0.5F);
         }
         this.discard();
     }
@@ -215,7 +229,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
-            packToItem(serverLevel);
+            packToItem(serverLevel, true);
             return;
         }
         super.die(source);

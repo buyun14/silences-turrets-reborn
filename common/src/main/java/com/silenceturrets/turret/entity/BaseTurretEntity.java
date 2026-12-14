@@ -37,6 +37,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -334,12 +335,13 @@ public class BaseTurretEntity extends PathfinderMob {
             return;
         }
 
-        // Passive regeneration every 20 ticks (fixes original bug where turrets only healed when firing!)
-        if (TurretConfig.enablePassiveOutOfCombatRegen() && stats.healPerSecond() > 0.0 && this.getHealth() < this.getMaxHealth()) {
+        // Passive regeneration every 20 ticks (plus authentic 2.0 HP/s self-regen for Healing Pylon Lv4)
+        double passiveHeal = stats.healPerSecond() + (def.supportPylon() && def.tier() >= 4 ? 2.0 : 0.0);
+        if (TurretConfig.enablePassiveOutOfCombatRegen() && passiveHeal > 0.0 && this.getHealth() < this.getMaxHealth()) {
             passiveRegenTicks++;
             if (passiveRegenTicks >= 20) {
                 passiveRegenTicks = 0;
-                this.heal((float) stats.healPerSecond());
+                this.heal((float) passiveHeal);
             }
         }
 
@@ -447,25 +449,32 @@ public class BaseTurretEntity extends PathfinderMob {
             return false;
         }
 
-        // Training dummy DPS readout & never dies from standard hits
+        // Training dummy: unkillable true post-armor damage & rolling DPS readout
         if (def.trainingDummy()) {
-            boolean dummyResult = super.hurtServer(level, source, amount);
+            this.setHealth(this.getMaxHealth());
+            float beforeHp = this.getHealth();
+            float safeAmount = Math.min(amount, beforeHp - 1.0F);
+            boolean dummyResult = super.hurtServer(level, source, safeAmount);
             if (dummyResult) {
+                float postArmorHit = Math.max(0.0F, beforeHp - this.getHealth());
+                if (amount > safeAmount && safeAmount > 0.0F) {
+                    postArmorHit *= (amount / safeAmount);
+                }
+                this.setHealth(this.getMaxHealth());
                 if (this.tickCount - dummyLastHitTick > 100) {
                     this.dummyWindowDamage = 0.0;
                     this.dummyWindowStartTick = this.tickCount;
                 }
-                this.dummyWindowDamage += amount;
+                this.dummyWindowDamage += postArmorHit;
                 this.dummyLastHitTick = this.tickCount;
                 double elapsedSec = Math.max(1.0, (this.tickCount - this.dummyWindowStartTick) / 20.0);
                 double dps = this.dummyWindowDamage / elapsedSec;
+                int armorVal = this.getArmorValue();
                 Component readout = Component.literal(String.format(
-                        "[Test Robot] Hit: %.1f | Rolling DPS: %.1f | Total: %.1f", amount, dps, this.dummyWindowDamage));
+                        "[Test Robot | Armor: %d] Hit: %.2f | DPS: %.1f | Total: %.1f",
+                        armorVal, postArmorHit, dps, this.dummyWindowDamage));
                 for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(24.0))) {
                     player.sendOverlayMessage(readout);
-                }
-                if (this.getHealth() < 10.0F) {
-                    this.setHealth(this.getMaxHealth());
                 }
             }
             return dummyResult;
@@ -636,11 +645,50 @@ public class BaseTurretEntity extends PathfinderMob {
         if (getDefinition().trainingDummy()) {
             if (player instanceof ServerPlayer sp) {
                 if (player.isShiftKeyDown()) {
+                    // Drop any equipped test armor pieces cleanly before packing
+                    for (EquipmentSlot eq : new EquipmentSlot[] {
+                            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                        ItemStack worn = this.getItemBySlot(eq);
+                        if (!worn.isEmpty()) {
+                            this.spawnAtLocation(sp.level(), worn.copy(), 0.5F);
+                            this.setItemSlot(eq, ItemStack.EMPTY);
+                        }
+                    }
                     disassemble(sp.level(), false);
                 } else {
-                    this.setHealth(this.getMaxHealth());
-                    this.dummyWindowDamage = 0.0;
-                    sp.sendOverlayMessage(Component.literal("[Test Robot] DPS counter reset. Shift+Right-Click to pack."));
+                    EquipmentSlot armorSlot = this.getEquipmentSlotForItem(held);
+                    if (!held.isEmpty() && armorSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+                        ItemStack previous = this.getItemBySlot(armorSlot).copy();
+                        this.setItemSlot(armorSlot, held.copyWithCount(1));
+                        if (!player.getAbilities().instabuild) {
+                            held.shrink(1);
+                        }
+                        if (!previous.isEmpty() && !player.getInventory().add(previous)) {
+                            this.spawnAtLocation(sp.level(), previous, 0.5F);
+                        }
+                        sp.sendOverlayMessage(Component.literal("[Test Robot] Equipped armor (Armor: " + this.getArmorValue() + ")"));
+                    } else {
+                        this.setHealth(this.getMaxHealth());
+                        this.dummyWindowDamage = 0.0;
+                        sp.sendOverlayMessage(Component.literal("[Test Robot | Armor: " + this.getArmorValue() + "] DPS reset. Right-click with armor to equip, Shift+Right-Click to pack."));
+                    }
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        // Authentic Healing Pylon interaction: right-click with a damaged turret/submarine placer to repair it using pylon HP!
+        if (getDefinition().supportPylon() && !held.isEmpty() && held.isDamageableItem() && held.getDamageValue() > 0
+                && (held.getItem() instanceof com.silenceturrets.item.TurretPlacerItem
+                        || held.getItem() instanceof com.silenceturrets.item.TurretSubmarinePlacerItem)) {
+            if (player instanceof ServerPlayer sp) {
+                float available = Math.max(0.0F, this.getHealth() - 1.0F);
+                int repair = Math.min(held.getDamageValue(), Math.round(available * 2.0F));
+                if (repair > 0) {
+                    held.setDamageValue(held.getDamageValue() - repair);
+                    this.setHealth(Math.max(1.0F, this.getHealth() - repair * 0.5F));
+                    sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+                            this.getX(), this.getY() + 1.0, this.getZ(), 5, 0.3, 0.3, 0.3, 0.03);
+                    return InteractionResult.SUCCESS;
                 }
             }
             return InteractionResult.SUCCESS;

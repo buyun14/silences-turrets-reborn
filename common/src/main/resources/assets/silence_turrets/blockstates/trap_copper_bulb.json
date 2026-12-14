@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "minecraft:block/copper_bulb"
+    "lit=true": {
+      "model": "minecraft:block/exposed_copper_bulb_lit"
+    },
+    "lit=false": {
+      "model": "minecraft:block/exposed_copper_bulb"
     }
   }
 }

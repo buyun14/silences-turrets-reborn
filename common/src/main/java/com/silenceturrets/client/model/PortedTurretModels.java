@@ -66,6 +66,8 @@ public final class PortedTurretModels {
         register("healing_pylon_level1", PortedTurretModels::layer_healing_pylon_level1, List.of("Y"), List.of("X"));
         register("healing_pylon_level3", PortedTurretModels::layer_healing_pylon_level3, List.of("Y", "Y2"), List.of());
         register("healing_pylon_level4", PortedTurretModels::layer_healing_pylon_level4, List.of("Y", "Y2"), List.of());
+        register("submarine", PortedTurretModels::layer_submarine, List.of(), List.of());
+        register("test_robot", PortedTurretModels::layer_test_robot, List.of(), List.of());
     }
 
     private PortedTurretModels() {
@@ -2706,6 +2708,98 @@ public final class PortedTurretModels {
              "Y3",
              CubeListBuilder.create().texOffs(4, 39).addBox(-4.5F, -0.5F, -4.5F, 9.0F, 1.0F, 9.0F, new CubeDeformation(0.3F)),
              PartPose.offsetAndRotation(0.0F, 16.0F, 0.0F, -2.426F, 0.5236F, 0.3316F)
+          );
+          return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    private static LayerDefinition layer_submarine() {
+          MeshDefinition meshdefinition = new MeshDefinition();
+          PartDefinition partdefinition = meshdefinition.getRoot();
+          PartDefinition ALL = partdefinition.addOrReplaceChild("ALL", CubeListBuilder.create(), PartPose.offset(0.5F, 22.0F, 0.0F));
+          PartDefinition bone = ALL.addOrReplaceChild(
+             "bone",
+             CubeListBuilder.create().texOffs(0, 34).addBox(-5.0F, -10.0F, 5.0F, 9.0F, 9.0F, 3.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, 0.0F, 0.0F)
+          );
+          PartDefinition bone3 = bone.addOrReplaceChild("bone3", CubeListBuilder.create(), PartPose.offset(-1.0F, -1.0F, 5.0F));
+          bone3.addOrReplaceChild("cube_r1", CubeListBuilder.create().texOffs(38, 23).addBox(-0.964F, -1.0F, -0.5355F, 3.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.7854F, 0.0F, 0.0F));
+          bone3.addOrReplaceChild("cube_r2", CubeListBuilder.create().texOffs(14, 52).addBox(-1.636F, -1.0F, -3.4645F, 3.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, 0.0F, -6.0F, -3.1416F, 1.309F, 2.3562F));
+          bone3.addOrReplaceChild("cube_r3", CubeListBuilder.create().texOffs(42, 32).addBox(-1.164F, -2.0F, -0.5355F, 3.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-4.0F, -4.0F, 0.0F, 0.7854F, 0.0F, -1.5708F));
+          bone3.addOrReplaceChild("cube_r4", CubeListBuilder.create().texOffs(0, 50).addBox(-1.636F, -2.0F, -3.4645F, 3.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, -9.0F, -6.0F, -3.1416F, 1.309F, -2.3562F));
+          bone3.addOrReplaceChild("cube_r5", CubeListBuilder.create().texOffs(24, 34).addBox(-0.964F, -2.0F, -0.5355F, 3.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -9.0F, 0.0F, 0.7854F, 0.0F, 0.0F));
+          bone3.addOrReplaceChild("cube_r6", CubeListBuilder.create().texOffs(46, 13).addBox(-1.364F, -2.0F, -3.4645F, 3.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(6.0F, -9.0F, -6.0F, -3.1416F, -1.309F, 2.3562F));
+          bone3.addOrReplaceChild("cube_r7", CubeListBuilder.create().texOffs(42, 41).addBox(-1.836F, -2.0F, -0.5355F, 3.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(5.0F, -4.0F, 0.0F, 0.7854F, 0.0F, 1.5708F));
+          bone3.addOrReplaceChild("cube_r8", CubeListBuilder.create().texOffs(38, 50).addBox(-1.364F, -1.0F, -3.4645F, 3.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(6.0F, 0.0F, -6.0F, 3.1416F, -1.309F, -2.3562F));
+          PartDefinition bone4 = bone.addOrReplaceChild(
+             "bone4",
+             CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-6.0F, -22.0F, -7.0F, 11.0F, 11.0F, 12.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 23).addBox(-5.0F, -23.0F, -6.0F, 9.0F, 1.0F, 10.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, 11.0F, 0.0F)
+          );
+          bone4.addOrReplaceChild("cube_r9", CubeListBuilder.create().texOffs(0, 23).addBox(-4.0F, 4.0F, -6.0F, 9.0F, 1.0F, 10.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -6.0F, 0.0F, 0.0F, 0.0F, -3.1416F));
+          bone4.addOrReplaceChild(
+             "bone6",
+             CubeListBuilder.create()
+                .texOffs(24, 43).addBox(-5.0F, -9.0F, -4.0F, 1.0F, 3.0F, 6.0F, new CubeDeformation(0.0F))
+                .texOffs(28, 52).addBox(-5.0F, -9.0F, -6.0F, 1.0F, 8.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(52, 50).addBox(-4.4F, -7.0F, -4.0F, 0.0F, 3.0F, 6.0F, new CubeDeformation(0.0F))
+                .texOffs(46, 4).addBox(-5.0F, -4.0F, -4.0F, 1.0F, 3.0F, 6.0F, new CubeDeformation(0.0F))
+                .texOffs(56, 20).addBox(-5.0F, -9.0F, 2.0F, 1.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(-2.0F, -11.5F, 0.0F)
+          );
+          bone4.addOrReplaceChild(
+             "bone5",
+             CubeListBuilder.create()
+                .texOffs(24, 43).mirror().addBox(4.0F, -9.0F, -4.0F, 1.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(28, 52).mirror().addBox(4.0F, -9.0F, -6.0F, 1.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(52, 50).mirror().addBox(4.4F, -7.0F, -4.0F, 0.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(46, 4).mirror().addBox(4.0F, -4.0F, -4.0F, 1.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(56, 20).mirror().addBox(4.0F, -9.0F, 2.0F, 1.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false),
+             PartPose.offset(1.0F, -11.5F, 0.0F)
+          );
+          ALL.addOrReplaceChild(
+             "bone2",
+             CubeListBuilder.create()
+                .texOffs(0, 57).addBox(-5.0F, -8.0F, -9.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(46, 0).addBox(-5.0F, -10.0F, -9.0F, 9.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(34, 57).addBox(2.0F, -8.0F, -9.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 46).addBox(-5.0F, -3.0F, -9.0F, 9.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(42, 57).addBox(-3.0F, -8.0F, -8.4F, 5.0F, 5.0F, 0.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, 0.0F, 0.0F)
+          );
+          return LayerDefinition.create(meshdefinition, 128, 128);
+    }
+
+    private static LayerDefinition layer_test_robot() {
+          MeshDefinition meshdefinition = new MeshDefinition();
+          PartDefinition partdefinition = meshdefinition.getRoot();
+          PartDefinition bone = partdefinition.addOrReplaceChild("bone", CubeListBuilder.create(), PartPose.offset(0.0F, 29.0F, 0.0F));
+          bone.addOrReplaceChild(
+             "Tou",
+             CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4.0F, -5.0F, -4.0F, 8.0F, 7.0F, 8.0F, new CubeDeformation(0.0F))
+                .texOffs(14, 28).addBox(4.2F, -9.0F, 1.0F, 0.0F, 6.0F, 2.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, -15.0F, 0.0F)
+          );
+          PartDefinition Hand = bone.addOrReplaceChild(
+             "Hand",
+             CubeListBuilder.create()
+                .texOffs(24, 7).addBox(4.0F, -1.0F, -7.0F, 2.0F, 2.0F, 8.0F, new CubeDeformation(0.0F))
+                .texOffs(14, 20).addBox(-6.0F, -1.0F, -7.0F, 2.0F, 2.0F, 8.0F, new CubeDeformation(0.0F))
+                .texOffs(24, 5).addBox(-4.0F, 0.0F, -7.0F, 8.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
+             PartPose.offsetAndRotation(0.0F, -15.0F, 1.0F, 1.0472F, 0.0F, 0.0F)
+          );
+          PartDefinition P = Hand.addOrReplaceChild("P", CubeListBuilder.create(), PartPose.offsetAndRotation(0.0F, 0.8038F, -6.0F, 0.9163F, 0.0F, 0.0F));
+          P.addOrReplaceChild(
+             "cube_r1",
+             CubeListBuilder.create()
+                .texOffs(26, 17).addBox(-2.5F, -2.0F, -9.9F, 5.0F, 7.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 0).addBox(-1.0F, -5.0F, -9.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 28).addBox(-2.0F, 5.0F, -9.0F, 4.0F, 1.0F, 3.0F, new CubeDeformation(0.0F))
+                .texOffs(19, 0).addBox(-3.0F, 6.1F, -10.0F, 6.0F, 0.0F, 5.0F, new CubeDeformation(0.1F))
+                .texOffs(0, 15).addBox(-3.0F, -2.9F, -10.0F, 6.0F, 8.0F, 5.0F, new CubeDeformation(0.0F)),
+             PartPose.offsetAndRotation(0.0F, -1.0F, 7.0F, -0.0873F, 0.0F, 0.0F)
           );
           return LayerDefinition.create(meshdefinition, 64, 64);
     }

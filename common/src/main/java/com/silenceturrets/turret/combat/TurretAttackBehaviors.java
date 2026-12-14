@@ -603,37 +603,80 @@ public final class TurretAttackBehaviors {
 
         AABB area = turret.getBoundingBox().inflate(stats.range());
         double spentHeal = 0.0;
-        if (healBudget > 0.0) {
-            for (BaseTurretEntity ally : level.getEntitiesOfClass(BaseTurretEntity.class, area)) {
-                if (ally == turret || !ally.isAlive() || ally.getDefinition().supportPylon()
-                        || ally.getDefinition().hostile() || ally.getDefinition().trainingDummy()) continue;
-                float missing = ally.getMaxHealth() - ally.getHealth();
-                if (missing > 0.25F && healBudget > 0.0) {
-                    float applied = (float) Math.min(missing, healBudget);
-                    ally.heal(applied);
-                    healBudget -= applied;
-                    spentHeal += applied;
-                    level.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + 1.0, ally.getZ(), 2, 0.2, 0.2, 0.2, 0.02);
-                }
+        Vec3 pylonCore = turret.position().add(0.0, 0.9, 0.0);
+
+        for (BaseTurretEntity ally : level.getEntitiesOfClass(BaseTurretEntity.class, area)) {
+            if (ally == turret || !ally.isAlive() || ally.getDefinition().hostile() || ally.getDefinition().trainingDummy()) {
+                continue;
             }
-            if (spentHeal > 0.0) {
-                float selfCost = (float) (spentHeal / Math.max(1.0, def.healTransferMultiplier()));
-                turret.setHealth(Math.max(1.0F, turret.getHealth() - selfCost));
-                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, turret.getX(), turret.getY() + 1.2, turret.getZ(), 4, 0.3, 0.3, 0.3, 0.05);
+            // Lv4 Healing Pylon can also heal Lv1-Lv3 Healing Pylons (authentic HealTower4genxinKProcedure)
+            if (ally.getDefinition().supportPylon() && !(def.tier() >= 4 && ally.getDefinition().tier() < 4)) {
+                continue;
             }
-        }
-        if (def.tier() >= 4 && turret.getHealth() < turret.getMaxHealth()) {
-            turret.heal(2.0F);
+            if (stats.energyShield()) {
+                ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 60, 0, true, false));
+            }
+            if (stats.knockback() > 0 && def.tier() >= 2) {
+                ally.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, true, false));
+            }
+            float missing = ally.getMaxHealth() - ally.getHealth();
+            if (missing > 0.25F && healBudget > 0.0) {
+                float applied = (float) Math.min(missing, healBudget);
+                ally.heal(applied);
+                healBudget -= applied;
+                spentHeal += applied;
+                spawnBeamParticles(level, pylonCore, ally.position().add(0.0, 0.7, 0.0), ParticleTypes.HAPPY_VILLAGER, 6);
+                level.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + 1.0, ally.getZ(), 2, 0.2, 0.2, 0.2, 0.02);
+            }
         }
 
-        if (stats.dryIceLevel() > 0 || stats.frailtyPercent() > 0) {
+        // Also heal friendly Defense Submarines within range!
+        if (healBudget > 0.0) {
+            for (com.silenceturrets.turret.entity.TurretSubmarineEntity sub :
+                    level.getEntitiesOfClass(com.silenceturrets.turret.entity.TurretSubmarineEntity.class, area)) {
+                if (!sub.isAlive()) continue;
+                float missing = sub.getMaxHealth() - sub.getHealth();
+                if (missing > 0.25F && healBudget > 0.0) {
+                    float applied = (float) Math.min(missing, healBudget);
+                    sub.heal(applied);
+                    healBudget -= applied;
+                    spentHeal += applied;
+                    spawnBeamParticles(level, pylonCore, sub.position().add(0.0, 0.5, 0.0), ParticleTypes.HAPPY_VILLAGER, 6);
+                    level.sendParticles(ParticleTypes.HEART, sub.getX(), sub.getY() + 0.8, sub.getZ(), 2, 0.2, 0.2, 0.2, 0.02);
+                }
+            }
+        }
+
+        if (spentHeal > 0.0) {
+            float selfCost = (float) (spentHeal / Math.max(1.0, def.healTransferMultiplier()));
+            turret.setHealth(Math.max(1.0F, turret.getHealth() - selfCost));
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, turret.getX(), turret.getY() + 1.2, turret.getZ(), 4, 0.3, 0.3, 0.3, 0.05);
+        }
+
+        // Lv3/Lv4 offensive & debuff module auras (Dry Ice, Frailty, Blood Magic life drain)
+        boolean drainedOne = false;
+        if (stats.dryIceLevel() > 0 || stats.frailtyPercent() > 0 || (def.tier() >= 3 && stats.lifesteal() > 0.0)) {
+            double techMult = com.silenceturrets.progression.TurretTechSavedData.get(level).damageMultiplier()
+                    * TurretConfig.globalDamageMultiplier();
             for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, area)) {
                 if (mob instanceof Enemy && !(mob instanceof BaseTurretEntity) && mob.isAlive()) {
                     if (stats.dryIceLevel() > 0) {
-                        mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, Math.min(2, stats.dryIceLevel() - 1)));
+                        mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel())));
                     }
                     if (stats.frailtyPercent() > 0 && ModContent.FRAILTY != null) {
                         mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, stats.frailtyPercent() - 1));
+                    }
+                    if (!drainedOne && def.tier() >= 3 && stats.lifesteal() > 0.0) {
+                        drainedOne = true;
+                        float drainDmg = (float) (2.4 * techMult);
+                        mob.setInvulnerableTime(0);
+                        if (mob.hurtServer(level, level.damageSources().magic(), drainDmg)) {
+                            turret.heal(drainDmg);
+                            spawnBeamParticles(level, mob.getBoundingBox().getCenter(), pylonCore, ParticleTypes.CRIMSON_SPORE, 8);
+                            if (!mob.isAlive()) {
+                                turret.onTurretKill(level, mob);
+                            }
+                        }
                     }
                 }
             }

@@ -122,10 +122,10 @@ public final class TurretDefinitions {
             "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 3.0, 14, 17, 2.8F,
             BEHAVIOR_BALLISTIC, "sentry_gun", "modified_sentry_gun.png", true, false);
 
-    // --- 7. TRAINING / DPS TEST ROBOT (fixes original `text_robot` typo!) ---
+    // --- 7. TRAINING / DPS TEST ROBOT (fixes original `text_robot` typo & uses authentic ModelJiqir3!) ---
     public static final TurretDefinition TEST_ROBOT = special(
             "test_robot", TurretFaction.SUPPORT, 1, 200, 0, 0.0, 0.0, 200, 0, 0.0F,
-            BEHAVIOR_JAMMER, "sentry_gun", "test_robot.png", false, true);
+            BEHAVIOR_JAMMER, "test_robot", "test_robot.png", false, true);
 
     private TurretDefinitions() {
     }

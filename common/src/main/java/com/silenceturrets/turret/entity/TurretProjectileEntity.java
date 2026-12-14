@@ -448,8 +448,9 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (!TurretConfig.muteTurretSounds()) {
             serverLevel.explode(this, impactPos.x, impactPos.y, impactPos.z, 0.0F, false, Level.ExplosionInteraction.NONE);
         }
-        int sparkCount = getStyle() == ProjectileStyle.LARGE_FIREWORK ? 12 : 7;
-        serverLevel.sendParticles(ParticleTypes.FIREWORK, impactPos.x, impactPos.y + 0.1, impactPos.z,
+        ParticleOptions burstParticle = getStyle() == ProjectileStyle.TORPEDO ? ParticleTypes.BUBBLE_POP : ParticleTypes.FIREWORK;
+        int sparkCount = getStyle() == ProjectileStyle.LARGE_FIREWORK ? 12 : (getStyle() == ProjectileStyle.TORPEDO ? 14 : 7);
+        serverLevel.sendParticles(burstParticle, impactPos.x, impactPos.y + 0.1, impactPos.z,
                 sparkCount, 0.35, 0.35, 0.35, 0.14);
 
         AABB blast = new AABB(impactPos, impactPos).inflate(fireworkBurstRadius);
