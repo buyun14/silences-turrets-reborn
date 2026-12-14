@@ -3,6 +3,7 @@ package com.silenceturrets.progression;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.config.TurretConfig;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -53,11 +54,11 @@ public final class TurretTechSavedData extends SavedData {
     private TurretTechSavedData(long killCount, int damageBonusPercent, int speedBonusPercent,
                                 int healthLevels, int healHundredths, int rangeBonus) {
         this.killCount = Math.max(0L, killCount);
-        this.damageBonusPercent = Math.clamp(damageBonusPercent, 0, DEFAULT_MAX_DAMAGE_BONUS);
-        this.speedBonusPercent = Math.clamp(speedBonusPercent, 0, DEFAULT_MAX_SPEED_BONUS);
-        this.healthLevels = Math.clamp(healthLevels, 0, DEFAULT_MAX_HEALTH_LEVELS);
-        this.healHundredths = Math.clamp(healHundredths, 0, DEFAULT_MAX_HEAL_HUNDREDTHS);
-        this.rangeBonus = Math.clamp(rangeBonus, 0, DEFAULT_MAX_RANGE_BONUS);
+        this.damageBonusPercent = Math.max(0, damageBonusPercent);
+        this.speedBonusPercent = Math.max(0, speedBonusPercent);
+        this.healthLevels = Math.max(0, healthLevels);
+        this.healHundredths = Math.max(0, healHundredths);
+        this.rangeBonus = Math.max(0, rangeBonus);
     }
 
     public static TurretTechSavedData get(ServerLevel level) {
@@ -131,8 +132,8 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     public boolean upgradeDamage(int deltaPercent) {
-        int next = Math.min(DEFAULT_MAX_DAMAGE_BONUS, this.damageBonusPercent + deltaPercent);
-        if (next == this.damageBonusPercent) {
+        int next = Math.min(TurretConfig.maxTechDamageBonusPercent(), this.damageBonusPercent + deltaPercent);
+        if (next <= this.damageBonusPercent) {
             return false;
         }
         this.damageBonusPercent = next;
@@ -141,8 +142,8 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     public boolean upgradeSpeed(int deltaPercent) {
-        int next = Math.min(DEFAULT_MAX_SPEED_BONUS, this.speedBonusPercent + deltaPercent);
-        if (next == this.speedBonusPercent) {
+        int next = Math.min(TurretConfig.maxTechSpeedBonusPercent(), this.speedBonusPercent + deltaPercent);
+        if (next <= this.speedBonusPercent) {
             return false;
         }
         this.speedBonusPercent = next;
@@ -151,8 +152,8 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     public boolean upgradeHealth(int deltaLevels) {
-        int next = Math.min(DEFAULT_MAX_HEALTH_LEVELS, this.healthLevels + deltaLevels);
-        if (next == this.healthLevels) {
+        int next = Math.min(TurretConfig.maxTechHealthLevels(), this.healthLevels + deltaLevels);
+        if (next <= this.healthLevels) {
             return false;
         }
         this.healthLevels = next;
@@ -161,8 +162,8 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     public boolean upgradeHeal(int deltaHundredths) {
-        int next = Math.min(DEFAULT_MAX_HEAL_HUNDREDTHS, this.healHundredths + deltaHundredths);
-        if (next == this.healHundredths) {
+        int next = Math.min(TurretConfig.maxTechHealHundredths(), this.healHundredths + deltaHundredths);
+        if (next <= this.healHundredths) {
             return false;
         }
         this.healHundredths = next;
@@ -171,8 +172,8 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     public boolean upgradeRange(int deltaBlocks) {
-        int next = Math.min(DEFAULT_MAX_RANGE_BONUS, this.rangeBonus + deltaBlocks);
-        if (next == this.rangeBonus) {
+        int next = Math.min(TurretConfig.maxTechRangeBonus(), this.rangeBonus + deltaBlocks);
+        if (next <= this.rangeBonus) {
             return false;
         }
         this.rangeBonus = next;

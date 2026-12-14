@@ -1,5 +1,6 @@
 package com.silenceturrets.api;
 
+import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.turret.data.TurretDefinition;
 
@@ -39,19 +40,21 @@ public final class TurretStatsBuilder {
         double techHealPerSec = tech.healPerSecond();
         double techRangeBonus = tech.rangeBonus();
 
-        double finalDamage = Math.max(0.1, def.baseDamage() * techDamageMult * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
-        double finalMaxDamage = Math.max(finalDamage, def.maxDamage() * techDamageMult * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
+        double finalDamage = Math.max(0.1, def.baseDamage() * techDamageMult * TurretConfig.globalDamageMultiplier()
+                * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
+        double finalMaxDamage = Math.max(finalDamage, def.maxDamage() * techDamageMult * TurretConfig.globalDamageMultiplier()
+                * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
 
         // Exact diminishing-slowdown speed formula from Dj1Procedure
         double rawSpeed = techSpeedMult + additiveSpeed;
         if (rawSpeed < 1.0) {
             rawSpeed = 1.0 / Math.max(0.25, 2.0 - rawSpeed);
         }
-        double effectiveSpeedMult = Math.max(0.1, rawSpeed * multSpeed);
+        double effectiveSpeedMult = Math.max(0.1, rawSpeed * multSpeed * TurretConfig.globalAttackSpeedMultiplier());
         int effectiveCooldown = Math.max(2, (int) Math.round(def.baseCooldownTicks() / effectiveSpeedMult));
 
         double effectiveRange = Math.max(2.0, def.baseRange() + techRangeBonus + bonusRange);
-        double effectiveMaxHp = Math.max(4.0, def.baseHealth() + techHealthBonus + bonusMaxHealth);
+        double effectiveMaxHp = Math.max(4.0, (def.baseHealth() + techHealthBonus + bonusMaxHealth) * TurretConfig.globalHealthMultiplier());
         double effectiveHealPerSec = Math.max(0.0, techHealPerSec + bonusHealPerSecond);
         double clampedProtection = Math.min(0.80, Math.max(0.0, protectionPercent));
 

@@ -12,11 +12,11 @@
   - `fabric/`：MC 26.3 Fabric 适配骨架已预置（通过 `-PenableFabric=true` 启用）。
   - 后续扩展 **1.21.1 / 1.20.1** 版本分支只需薄适配层，核心数据驱动逻辑与玩法完全复用。
 - **架构级性能与可维护性跃升**：
-  - **3 个统一实体替代原版 143 个实体类**：`BaseTurretEntity`（51 座全谱系炮台由 `TurretDefinition` 数据驱动 + 17 种策略化 `TurretAttackBehavior`）、`TurretProjectileEntity` 与 `FieldOrbEntity`（黑洞引力场 / 球状闪电）。
+  - **4 个统一实体替代原版 143 个实体类**：`BaseTurretEntity`（51 座友方炮台 + 3 座敌对改装炮台 + 1 座 DPS 测试木桩，由 `TurretDefinition` 数据驱动 + 17 种策略化 `TurretAttackBehavior`）、`TurretProjectileEntity`、`FieldOrbEntity`（黑洞引力场 / 球状闪电）与 `TurretSubmarineEntity`（可乘骑水下防御潜艇）。
   - **39 套原版 Blockbench 3D 炮台模型全自动移植**：由 `scripts/port_models_and_assets.py` 自动从 1.20.1 SRG 迁移为 MC 26.3 Mojmap `LayerDefinition`（`PortedTurretModels` + `DynamicTurretModel`），并同步迁移 44 张实体贴图、113 张物品贴图与 MC 26.3 `items/*.json`、9 张状态图标、2 段定制 OGG 音效。
   - **原生 `Level.clip` 射线索敌**：彻底移除原版每轮生成数十个 `Baton1ProjectileEntity` 探针实体的 TPS 杀手，并新增目标优先级（最近 / 残血优先 / 高血优先 / 首领优先）与智能空转休眠。
   - **实时响应属性缓存**：3 槽位容器（计数器 / 芯片 / 护甲）变更瞬间重算伤害、攻速、射程、生命与减伤，移除原版 4 次延时任务轮询与“附魔保护头盔”Hack。
-  - **Codec 持久化科技树 (`TurretTechSavedData`)**：替代原版十进制位打包 GameRule，配套 `/turrets status` 与 `/turrets addkills` 指令。
+  - **Codec 持久化科技树 + 服务端同步配置 + 数据包热重载**：`TurretTechSavedData`、`silence_turrets-synced.toml`（`ModConfig.Type.SYNCED`，完整替代原版 9 项 GameRules）与 `data/<ns>/turret_definitions/*.json` `/reload` 热覆写，配套 `/turrets status | addkills | config | list | inspect` 指令。
   - **1 套通用炮台 GUI (`TurretMenu` + `TurretScreen`)**：实时显示最终 HP / 伤害 / 射程 / 减伤，内置攻击模式、目标优先级切换与一键打包拆解。
   - **修复全部已发现原版 Bug**：含死亡护甲全量无损掉落、脱战自然科技回血、原生 `MobEffect.onMobHurt` / `onMobRemoved` 效果管线、修复全部 28 处原版注册名拼写错误。
 
@@ -39,7 +39,8 @@
   - 科技研究台（拆解芯片为精密元件，或消耗材料+击杀数研究 5 系科技碎片）
   - 高级实验室（主手铁/钻护甲 + 副手催化剂合成荆棘/史莱姆/下界合金护甲）
 - **物品、模组与状态效果**：11 种核心、7 种经济/制作材料、22 种芯片与计数器、6 种炮台护甲、3 种工具（手套/焊枪/拆解锤）、5 种全局科技与碎片、9 种重构状态效果（麻痹、酸蚀、仇恨、脆弱、粘性炸弹、灵魂灼烧、瘟疫、冻伤、焚烧）。
-- **83 份 MC 26.3 生存合成配方**：覆盖全部 6 大工作站、底座、方块炮台、基础核心、工具、护甲、科技升级及全部 51 座炮台升级路线（全部通过注册表与 MC 26.3 原版物品校验）。
+- **敌对挑战、测试工具与水下载具**：3 座野外敌对改装炮台（改装烟花发射器 / 改装紫水晶加农炮 / 改装哨戒炮，击毁掉落硬币、精密元件、核心与芯片）、测试机器人（实时单发伤害 & 5 秒滑动 DPS 显示，脱战自动满血）、可乘骑水下防御潜艇（水中自动水下呼吸 + 夜视 + 3D 潜航 + 自动电弧鱼雷防卫）。
+- **85 份 MC 26.3 生存合成配方 + 9 份方块掉落表 + 15 节点完整进度树**：覆盖全部 6 大工作站、底座、方块炮台、基础核心、工具、护甲、科技升级、潜艇、测试机器人及全部 51 座炮台升阶路线，完整中英双语本地化（248 项词条）。
 
 ---
 
@@ -50,8 +51,10 @@
 - [docs/reverse_engineering/02_blocks_items_and_progression.md](docs/reverse_engineering/02_blocks_items_and_progression.md) — 原版 73 方块、345 物品、6 大工作站与配方全表
 - [docs/reverse_engineering/03_core_mechanics_and_systems.md](docs/reverse_engineering/03_core_mechanics_and_systems.md) — 原版核心公式、状态效果、事件与已知 Bug 清单
 - [docs/reverse_engineering/04_assets_and_resources_manifest.md](docs/reverse_engineering/04_assets_and_resources_manifest.md) — 原版贴图/模型/音效审计、拼写修正与拼音字典
+- [docs/datapacks_and_config.md](docs/datapacks_and_config.md) — 服务端配置文件、数据包炮台热重载与管理命令指南
 - [scripts/port_models_and_assets.py](scripts/port_models_and_assets.py) — 原版 39 套 3D 模型、贴图、物品模型与音效自动迁移脚本
-- [scripts/generate_recipes.py](scripts/generate_recipes.py) — MC 26.3 全部 83 份生存合成配方生成器
+- [scripts/generate_recipes.py](scripts/generate_recipes.py) — MC 26.3 全部 85 份生存合成配方生成器
+- [scripts/generate_survival_data.py](scripts/generate_survival_data.py) — 方块掉落表、挖掘标签、15 节点进度树与中英文词条生成器
 - [scripts/extract_reference.sh](scripts/extract_reference.sh) — 一键解包原版全部贴图/模型与反编译源码到 `reference/`
 
 ---

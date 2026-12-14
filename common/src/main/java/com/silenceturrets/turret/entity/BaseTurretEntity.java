@@ -8,6 +8,7 @@ import com.silenceturrets.api.TargetPriority;
 import com.silenceturrets.api.TurretAttackBehavior;
 import com.silenceturrets.api.TurretStatsBuilder;
 import com.silenceturrets.api.TurretStatsSnapshot;
+import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
@@ -83,6 +84,7 @@ public class BaseTurretEntity extends PathfinderMob {
     private TurretDefinition cachedDefinition = TurretDefinitions.CANNON_LV1;
     private TurretStatsSnapshot cachedStats;
     private int lastTechRevision = -1;
+    private int lastConfigRevision = -1;
     private int lastDefGeneration = -1;
     private boolean statsDirty = true;
 
@@ -172,10 +174,10 @@ public class BaseTurretEntity extends PathfinderMob {
     public TurretStatsSnapshot getStats() {
         if (this.level() instanceof ServerLevel serverLevel) {
             TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
-            if (statsDirty || tech.revision() != lastTechRevision) {
+            if (statsDirty || tech.revision() != lastTechRevision || TurretConfig.revision() != lastConfigRevision) {
                 recalculateStats(tech);
             }
-        } else if (statsDirty) {
+        } else if (statsDirty || TurretConfig.revision() != lastConfigRevision) {
             recalculateStats(TurretTechSavedData.DEFAULT_CLIENT);
         }
         return cachedStats;
@@ -199,6 +201,7 @@ public class BaseTurretEntity extends PathfinderMob {
 
         this.cachedStats = builder.build(def, tech);
         this.lastTechRevision = tech.revision();
+        this.lastConfigRevision = TurretConfig.revision();
         this.statsDirty = false;
 
         AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
@@ -235,7 +238,7 @@ public class BaseTurretEntity extends PathfinderMob {
         }
 
         // Passive regeneration every 20 ticks (fixes original bug where turrets only healed when firing!)
-        if (stats.healPerSecond() > 0.0 && this.getHealth() < this.getMaxHealth()) {
+        if (TurretConfig.enablePassiveOutOfCombatRegen() && stats.healPerSecond() > 0.0 && this.getHealth() < this.getMaxHealth()) {
             passiveRegenTicks++;
             if (passiveRegenTicks >= 20) {
                 passiveRegenTicks = 0;
@@ -330,7 +333,7 @@ public class BaseTurretEntity extends PathfinderMob {
         Entity attacker = source.getEntity();
         TurretDefinition def = getDefinition();
         if (attacker instanceof BaseTurretEntity otherTurret && !def.trainingDummy()) {
-            if (otherTurret.getDefinition().hostile() == def.hostile()) {
+            if (otherTurret.getDefinition().hostile() == def.hostile() && !TurretConfig.allowFriendlyFire()) {
                 return false;
             }
         }
@@ -415,8 +418,8 @@ public class BaseTurretEntity extends PathfinderMob {
         if (stats.killMultiplier() > 0) {
             tech.addKills(stats.killMultiplier());
         }
-        // Faithful 20% base reward chance (30% with Super Counter) dropping a random small tech shard
-        double dropChance = 0.20 * stats.techDropMultiplier();
+        // Configurable base reward chance (default 20%, 30% with Super Counter) dropping a random small tech shard
+        double dropChance = TurretConfig.techShardDropChance() * stats.techDropMultiplier();
         if (this.random.nextDouble() < dropChance) {
             Item shard = pickRandomTechShard();
             if (shard != null) {
@@ -427,7 +430,7 @@ public class BaseTurretEntity extends PathfinderMob {
         boolean soulEligible = getDefinition().faction() == com.silenceturrets.api.TurretFaction.NETHER
                 || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING))
                 || level.dimension() == Level.NETHER;
-        if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < 0.25) {
+        if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < TurretConfig.soulDropChance()) {
             this.spawnAtLocation(level, new ItemStack(ModContent.SOUL.get()), 0.5F);
         }
     }

@@ -31,10 +31,12 @@ import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.neoforge.config.NeoForgeTurretConfig;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
+import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
@@ -54,8 +56,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -79,9 +85,11 @@ public final class SilenceTurretsNeoForge {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilenceTurrets.MOD_ID);
 
-    public SilenceTurretsNeoForge(IEventBus modBus) {
+    public SilenceTurretsNeoForge(IEventBus modBus, ModContainer modContainer) {
         SilenceTurrets.init();
         registerContent();
+
+        modContainer.registerConfig(ModConfig.Type.SYNCED, NeoForgeTurretConfig.SPEC);
 
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -93,7 +101,10 @@ public final class SilenceTurretsNeoForge {
 
         modBus.addListener(this::onRegisterAttributes);
         modBus.addListener(this::onRegisterPayloads);
+        modBus.addListener(this::onConfigLoad);
+        modBus.addListener(this::onConfigReload);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
     }
 
     private void registerContent() {
@@ -325,5 +336,21 @@ public final class SilenceTurretsNeoForge {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         TurretCommands.register(event.getDispatcher());
+    }
+
+    private void onAddReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(SilenceTurrets.id("turret_definitions"), new TurretDefinitionReloadListener());
+    }
+
+    private void onConfigLoad(ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == NeoForgeTurretConfig.SPEC) {
+            NeoForgeTurretConfig.bake();
+        }
+    }
+
+    private void onConfigReload(ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == NeoForgeTurretConfig.SPEC) {
+            NeoForgeTurretConfig.bake();
+        }
     }
 }

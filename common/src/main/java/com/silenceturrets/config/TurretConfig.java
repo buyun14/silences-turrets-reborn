@@ -1,0 +1,142 @@
+package com.silenceturrets.config;
+
+/**
+ * Loader-agnostic hot-reloadable configuration values synchronized from
+ * NeoForge SERVER config (silence_turrets-server.toml) or Fabric config.
+ * Replaces all 9 original MCreator GameRules plus modern server tuning controls.
+ */
+public final class TurretConfig {
+    private static volatile double globalDamageMultiplier = 1.0;
+    private static volatile double globalAttackSpeedMultiplier = 1.0;
+    private static volatile double globalHealthMultiplier = 1.0;
+
+    private static volatile int maxTechDamageBonusPercent = 80;    // 100% -> 180%
+    private static volatile int maxTechSpeedBonusPercent = 60;     // 100% -> 160%
+    private static volatile int maxTechHealthLevels = 20;          // +80 HP
+    private static volatile int maxTechHealHundredths = 200;       // 2.00 HP/s
+    private static volatile int maxTechRangeBonus = 24;            // +24 blocks
+
+    private static volatile boolean hostileFireworkLauncherSpawn = true;
+    private static volatile boolean hostileAmethystCannonSpawn = true;
+    private static volatile boolean hostileSentryGunSpawn = true;
+
+    private static volatile boolean muteTurretSounds = false;
+    private static volatile boolean allowFriendlyFire = false;
+    private static volatile boolean enablePassiveOutOfCombatRegen = true;
+    private static volatile double techShardDropChance = 0.20;
+    private static volatile double soulDropChance = 0.25;
+
+    private static volatile int revision = 0;
+
+    private TurretConfig() {
+    }
+
+    public static void update(
+            double damageMult,
+            double attackSpeedMult,
+            double healthMult,
+            int maxTechDamageBonus,
+            int maxTechSpeedBonus,
+            int maxTechHealthLv,
+            int maxTechHealHund,
+            int maxTechRange,
+            boolean spawnFirework,
+            boolean spawnAmethyst,
+            boolean spawnSentry,
+            boolean muteSounds,
+            boolean friendlyFire,
+            boolean passiveRegen,
+            double shardChance,
+            double soulChance
+    ) {
+        globalDamageMultiplier = Math.clamp(damageMult, 0.1, 10.0);
+        globalAttackSpeedMultiplier = Math.clamp(attackSpeedMult, 0.1, 5.0);
+        globalHealthMultiplier = Math.clamp(healthMult, 0.1, 10.0);
+
+        maxTechDamageBonusPercent = Math.clamp(maxTechDamageBonus, 0, 500);
+        maxTechSpeedBonusPercent = Math.clamp(maxTechSpeedBonus, 0, 500);
+        maxTechHealthLevels = Math.clamp(maxTechHealthLv, 0, 200);
+        maxTechHealHundredths = Math.clamp(maxTechHealHund, 0, 2000);
+        maxTechRangeBonus = Math.clamp(maxTechRange, 0, 64);
+
+        hostileFireworkLauncherSpawn = spawnFirework;
+        hostileAmethystCannonSpawn = spawnAmethyst;
+        hostileSentryGunSpawn = spawnSentry;
+
+        muteTurretSounds = muteSounds;
+        allowFriendlyFire = friendlyFire;
+        enablePassiveOutOfCombatRegen = passiveRegen;
+        techShardDropChance = Math.clamp(shardChance, 0.0, 1.0);
+        soulDropChance = Math.clamp(soulChance, 0.0, 1.0);
+
+        revision++;
+    }
+
+    public static double globalDamageMultiplier() {
+        return globalDamageMultiplier;
+    }
+
+    public static double globalAttackSpeedMultiplier() {
+        return globalAttackSpeedMultiplier;
+    }
+
+    public static double globalHealthMultiplier() {
+        return globalHealthMultiplier;
+    }
+
+    public static int maxTechDamageBonusPercent() {
+        return maxTechDamageBonusPercent;
+    }
+
+    public static int maxTechSpeedBonusPercent() {
+        return maxTechSpeedBonusPercent;
+    }
+
+    public static int maxTechHealthLevels() {
+        return maxTechHealthLevels;
+    }
+
+    public static int maxTechHealHundredths() {
+        return maxTechHealHundredths;
+    }
+
+    public static int maxTechRangeBonus() {
+        return maxTechRangeBonus;
+    }
+
+    public static boolean hostileFireworkLauncherSpawn() {
+        return hostileFireworkLauncherSpawn;
+    }
+
+    public static boolean hostileAmethystCannonSpawn() {
+        return hostileAmethystCannonSpawn;
+    }
+
+    public static boolean hostileSentryGunSpawn() {
+        return hostileSentryGunSpawn;
+    }
+
+    public static boolean muteTurretSounds() {
+        return muteTurretSounds;
+    }
+
+    public static boolean allowFriendlyFire() {
+        return allowFriendlyFire;
+    }
+
+    public static boolean enablePassiveOutOfCombatRegen() {
+        return enablePassiveOutOfCombatRegen;
+    }
+
+    public static double techShardDropChance() {
+        return techShardDropChance;
+    }
+
+    public static double soulDropChance() {
+        return soulDropChance;
+    }
+
+    public static int revision() {
+        return revision;
+    }
+}
