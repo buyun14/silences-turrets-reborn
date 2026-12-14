@@ -46,6 +46,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -82,6 +83,8 @@ public final class SilenceTurretsNeoForge {
             DeferredRegister.create(Registries.MOB_EFFECT, SilenceTurrets.MOD_ID);
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
+            DeferredRegister.create(Registries.SOUND_EVENT, SilenceTurrets.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilenceTurrets.MOD_ID);
 
@@ -97,6 +100,7 @@ public final class SilenceTurretsNeoForge {
         ENTITIES.register(modBus);
         MOB_EFFECTS.register(modBus);
         MENUS.register(modBus);
+        SOUND_EVENTS.register(modBus);
         CREATIVE_TABS.register(modBus);
 
         modBus.addListener(this::onRegisterAttributes);
@@ -200,8 +204,12 @@ public final class SilenceTurretsNeoForge {
         ModContent.HYPOTHERMIA = MOB_EFFECTS.register("hypothermia", HypothermiaMobEffect::new);
         ModContent.INCINERATION = MOB_EFFECTS.register("incineration", IncinerationMobEffect::new);
 
-        // Menu
+        // Menu & Custom Sounds
         ModContent.TURRET_MENU = MENUS.register("turret_menu", () -> Services.PLATFORM.createExtendedMenuType(TurretMenu::new));
+        ModContent.SOUND_PLASMA_RAIL = SOUND_EVENTS.register("plasma_rail",
+                () -> SoundEvent.createVariableRangeEvent(SilenceTurrets.id("plasma_rail")));
+        ModContent.SOUND_ACID_SPLASH = SOUND_EVENTS.register("acid_splash",
+                () -> SoundEvent.createVariableRangeEvent(SilenceTurrets.id("acid_splash")));
 
         // All 51 Turret Placers auto-registered from TurretDefinitions!
         for (TurretDefinition def : TurretDefinitions.all()) {

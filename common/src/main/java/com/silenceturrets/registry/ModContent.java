@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
@@ -58,6 +59,10 @@ public final class ModContent {
 
     // Menus
     public static Supplier<MenuType<TurretMenu>> TURRET_MENU;
+
+    // Custom Sounds (ported from original mod)
+    public static Supplier<SoundEvent> SOUND_PLASMA_RAIL;
+    public static Supplier<SoundEvent> SOUND_ACID_SPLASH;
 
     // Mob Effects (9 refactored effects)
     public static Holder<MobEffect> PARALYSIS;

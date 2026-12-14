@@ -2,6 +2,7 @@ package com.silenceturrets.turret.entity;
 
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.ProjectileStyle;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
@@ -169,6 +170,8 @@ public class TurretSubmarineEntity extends PathfinderMob {
         TurretProjectileEntity torpedo = new TurretProjectileEntity(ModContent.TURRET_PROJECTILE.get(), level);
         torpedo.setOwner(this);
         torpedo.setPos(from.x, from.y, from.z);
+        torpedo.setStyle(ProjectileStyle.TORPEDO);
+        torpedo.setNoGravity(true);
         torpedo.configure((float) damage, 1, 0, 0.25F, 0, 0, 0, 0, 20, 0.0);
         torpedo.shoot(dir.x, dir.y, dir.z, 2.8F, 1.0F);
         level.addFreshEntity(torpedo);

@@ -5,6 +5,7 @@ import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
+import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
@@ -17,6 +18,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
+            EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
+        }
+        for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
         EntityRendererRegistry.register(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);

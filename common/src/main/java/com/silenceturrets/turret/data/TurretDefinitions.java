@@ -19,9 +19,12 @@ public final class TurretDefinitions {
 
     // Attack & support behavior identifiers
     public static final Identifier BEHAVIOR_BALLISTIC = SilenceTurrets.id("ballistic");
+    public static final Identifier BEHAVIOR_HEAVY_CROSSBOW = SilenceTurrets.id("heavy_crossbow");
     public static final Identifier BEHAVIOR_ICE_CANNON = SilenceTurrets.id("ice_cannon");
     public static final Identifier BEHAVIOR_HURRICANE = SilenceTurrets.id("hurricane");
     public static final Identifier BEHAVIOR_DART_BURST = SilenceTurrets.id("dart_burst");
+    public static final Identifier BEHAVIOR_GIANT_DART = SilenceTurrets.id("giant_dart");
+    public static final Identifier BEHAVIOR_CANDY = SilenceTurrets.id("candy");
     public static final Identifier BEHAVIOR_FIREWORK_AOE = SilenceTurrets.id("firework_aoe");
     public static final Identifier BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
     public static final Identifier BEHAVIOR_RAPID_ELECTRO = SilenceTurrets.id("rapid_electro");
@@ -33,7 +36,9 @@ public final class TurretDefinitions {
     public static final Identifier BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
     public static final Identifier BEHAVIOR_SOUL_BALLISTA = SilenceTurrets.id("soul_ballista");
     public static final Identifier BEHAVIOR_STICKY_BOMB = SilenceTurrets.id("sticky_bomb");
+    public static final Identifier BEHAVIOR_AMETHYST_CANNON = SilenceTurrets.id("amethyst_cannon");
     public static final Identifier BEHAVIOR_TYRANT_DUAL = SilenceTurrets.id("tyrant_dual");
+    public static final Identifier BEHAVIOR_CLOUD_CANNON = SilenceTurrets.id("cloud_cannon");
     public static final Identifier BEHAVIOR_HEALING_PYLON = SilenceTurrets.id("healing_pylon");
 
     // --- 1. DRIVING / MECHANICAL FACTION ---
@@ -48,7 +53,7 @@ public final class TurretDefinitions {
     public static final TurretDefinition CROSSBOW_LV4 = turret("crossbow_turret_level4", TurretFaction.DRIVING, 4, 40, 22, 5.0, 5.0, 16, 22, 2.5F, BEHAVIOR_BALLISTIC, "crossbow_level2", "crossbow_turret_level3.png");
     public static final TurretDefinition SUPER_CROSSBOW = turret("super_crossbow_turret", TurretFaction.DRIVING, 5, 100, 30, 3.5, 3.5, 8, 30, 3.0F, BEHAVIOR_BALLISTIC, "crossbow_level2", "super_crossbow_turret.png");
 
-    public static final TurretDefinition HEAVY_CROSSBOW = turret("heavy_crossbow_turret", TurretFaction.DRIVING, 3, 80, 18, 35.0, 35.0, 100, 22, 3.4F, BEHAVIOR_BALLISTIC, "heavy_crossbow", "heavy_crossbow_turret.png");
+    public static final TurretDefinition HEAVY_CROSSBOW = turret("heavy_crossbow_turret", TurretFaction.DRIVING, 3, 80, 18, 35.0, 35.0, 100, 22, 3.4F, BEHAVIOR_HEAVY_CROSSBOW, "heavy_crossbow", "heavy_crossbow_turret.png");
     public static final TurretDefinition HURRICANE_LV1 = turret("hurricane_ballista_level1", TurretFaction.DRIVING, 2, 30, 15, 3.0, 3.0, 24, 20, 2.5F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level1.png");
     public static final TurretDefinition HURRICANE_LV2 = turret("hurricane_ballista_level2", TurretFaction.DRIVING, 3, 40, 17, 4.5, 4.5, 22, 24, 2.7F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level2.png");
 
@@ -57,14 +62,14 @@ public final class TurretDefinitions {
     public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 36, 18, 2.1F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
 
     public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 2.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
-    public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 4.0, 4.0, 70, 16, 2.6F, BEHAVIOR_BALLISTIC, "giant_dart_level1", "giant_dart_launcher_level1.png");
-    public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 5.5, 5.5, 50, 20, 3.0F, BEHAVIOR_RAPID_ELECTRO, "giant_dart_level2", "giant_dart_launcher_level2.png");
+    public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 4.0, 4.0, 70, 16, 1.5F, BEHAVIOR_GIANT_DART, "giant_dart_level1", "giant_dart_launcher_level1.png");
+    public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 5.5, 5.5, 50, 20, 1.8F, BEHAVIOR_GIANT_DART, "giant_dart_level2", "giant_dart_launcher_level2.png");
 
     public static final TurretDefinition SENTRY_LV1 = turret("sentry_gun_level1", TurretFaction.DRIVING, 2, 28, 20, 3.0, 3.0, 12, 17, 2.8F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
     public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 4.0, 10, 18, 3.0F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
 
-    public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_FIREWORK_AOE, "candy_turret", "candy_turret_level1.png");
-    public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_FIREWORK_AOE, "candy_turret", "candy_turret_level1.png");
+    public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
+    public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
     public static final TurretDefinition FIREWORK_LAUNCHER = turret("firework_launcher", TurretFaction.DRIVING, 3, 40, 18, 6.0, 6.0, 50, 18, 2.0F, BEHAVIOR_FIREWORK_AOE, "firework_launcher", "firework_launcher.png");
     public static final TurretDefinition BIOLOGICAL_JAMMER = turret("biological_jamming_device", TurretFaction.DRIVING, 2, 30, 18, 0.0, 0.0, 80, 15, 0.0F, BEHAVIOR_JAMMER, "biological_jammer", "biological_jamming_device.png");
 
@@ -95,10 +100,10 @@ public final class TurretDefinitions {
     public static final TurretDefinition SOUL_BALLISTA_LV1 = turret("soul_ballista_level1", TurretFaction.NETHER, 2, 32, 18, 6.0, 6.0, 32, 17, 2.6F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level1", "soul_ballista_level1.png");
     public static final TurretDefinition SOUL_BALLISTA_LV2 = turret("soul_ballista_level2", TurretFaction.NETHER, 3, 40, 20, 8.0, 8.0, 28, 18, 2.8F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level2", "soul_ballista_level2.png");
     public static final TurretDefinition STICKY_BOMB_BATTERY = turret("sticky_bomb_battery", TurretFaction.NETHER, 2, 36, 15, 2.4, 2.4, 60, 20, 1.9F, BEHAVIOR_STICKY_BOMB, "sticky_bomb", "sticky_bomb_battery.png");
-    public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 4.0, 4.0, 55, 18, 2.2F, BEHAVIOR_BALLISTIC, "amethyst_cannon", "amethyst_cannon.png");
+    public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 4.0, 4.0, 55, 18, 2.2F, BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "amethyst_cannon.png");
     public static final TurretDefinition TYRANT_LV1 = turret("tyrant_cannon_level1", TurretFaction.NETHER, 2, 40, 15, 9.0, 12.0, 55, 16, 2.0F, BEHAVIOR_TYRANT_DUAL, "tyrant_level1", "tyrant_cannon_level1.png");
     public static final TurretDefinition TYRANT_LV2 = turret("tyrant_cannon_level2", TurretFaction.NETHER, 3, 50, 18, 9.0, 15.0, 48, 16, 2.1F, BEHAVIOR_TYRANT_DUAL, "tyrant_level2", "tyrant_cannon_level2.png");
-    public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 7.5, 42, 16, 2.2F, BEHAVIOR_BALLISTIC, "cloud_cannon", "cloud_cannon.png");
+    public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 7.5, 42, 16, 2.0F, BEHAVIOR_CLOUD_CANNON, "cloud_cannon", "cloud_cannon.png");
 
     // --- 5. SUPPORT / HEALING PYLONS ---
     public static final TurretDefinition HEALING_PYLON_LV1 = pylon("healing_pylon_level1", 1, 150, 10, 15, 12.0, 1.3, "healing_pylon_level1", "healing_pylon_level1.png");
@@ -112,7 +117,7 @@ public final class TurretDefinitions {
             BEHAVIOR_FIREWORK_AOE, "firework_launcher", "modified_firework_launcher.png", true, false);
     public static final TurretDefinition MODIFIED_AMETHYST_CANNON = special(
             "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 5.0, 5.0, 48, 18, 2.2F,
-            BEHAVIOR_BALLISTIC, "amethyst_cannon", "modified_amethyst_cannon.png", true, false);
+            BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "modified_amethyst_cannon.png", true, false);
     public static final TurretDefinition MODIFIED_SENTRY_GUN = special(
             "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 3.0, 14, 17, 2.8F,
             BEHAVIOR_BALLISTIC, "sentry_gun", "modified_sentry_gun.png", true, false);

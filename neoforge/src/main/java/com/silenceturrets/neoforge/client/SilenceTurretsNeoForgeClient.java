@@ -6,6 +6,7 @@ import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
+import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.registry.ModContent;
 import net.neoforged.api.distmarker.Dist;
@@ -35,6 +36,9 @@ public final class SilenceTurretsNeoForgeClient {
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
+            event.registerLayerDefinition(entry.layer(), entry.supplier());
+        }
+        for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             event.registerLayerDefinition(entry.layer(), entry.supplier());
         }
     }
