@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/amethyst_cannon_3d",
   "textures": {
-    "layer0": "silence_turrets:item/modified_amethyst_cannon_placer"
+    "0": "silence_turrets:block/amethyst_cannon_item",
+    "particle": "silence_turrets:block/amethyst_cannon_item"
   }
 }
