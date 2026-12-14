@@ -4,12 +4,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Hypothermia (Frostbite): chills target with Slowness and periodic freeze damage.
+ * Authentic Hypothermia (Frostbite) effect from Silence's Turrets:
+ * Every 24 ticks, bypasses damage invulnerability frames and deals exponential FREEZE damage
+ * equal to 1.6^(amplifier - 1), extinguishes fire, and builds vanilla frost visuals.
  */
 public class HypothermiaMobEffect extends MobEffect {
     public HypothermiaMobEffect() {
@@ -18,14 +18,20 @@ public class HypothermiaMobEffect extends MobEffect {
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return duration % 20 == 0;
+        return duration > 0 && duration % 24 == 0;
     }
 
     @Override
     public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
-        entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, Math.min(3, amplifier)));
-        entity.hurtServer(level, level.damageSources().freeze(), 1.0F + amplifier * 0.5F);
-        level.sendParticles(ParticleTypes.SNOWFLAKE, entity.getX(), entity.getY() + 0.8, entity.getZ(), 3, 0.3, 0.4, 0.3, 0.02);
+        int clampedAmp = Math.clamp(amplifier, 0, 8);
+        float freezeDamage = (float) Math.pow(1.6, clampedAmp - 1);
+        entity.extinguishFire();
+        entity.setTicksFrozen(Math.max(entity.getTicksFrozen(), Math.min(140, 45 + clampedAmp * 25)));
+        entity.setInvulnerableTime(0);
+        entity.hurtServer(level, level.damageSources().freeze(), freezeDamage);
+        entity.setInvulnerableTime(0);
+        level.sendParticles(ParticleTypes.SNOWFLAKE, entity.getX(), entity.getY() + entity.getBbHeight() * 0.55,
+                entity.getZ(), 3, 0.3, 0.35, 0.3, 0.02);
         return true;
     }
 }

@@ -4,7 +4,9 @@ import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ProjectileStyle;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -19,6 +21,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +63,8 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int stickyBombLevel = 0;
     private int soulBurningLevel = 0;
     private int hypothermiaLevel = 0;
+    private int iceFrostTier = 0; // 1 = Lv1 frost splash + progressive slowness, 2 = Lv2/3 dual-zone heavy frost + AoE knockback
+    private double iceSplashMultiplier = 1.0;
     private boolean candyPop = false;
     private boolean cloudLift = false;
 
@@ -160,6 +165,13 @@ public class TurretProjectileEntity extends AbstractArrow {
 
     public TurretProjectileEntity setHypothermia(int level) {
         this.hypothermiaLevel = level;
+        return this;
+    }
+
+    public TurretProjectileEntity setIceFrostBurst(int tier, double damageMultiplier) {
+        this.iceFrostTier = tier;
+        this.iceSplashMultiplier = Math.max(0.5, damageMultiplier);
+        this.setNoGravity(true);
         return this;
     }
 
@@ -329,6 +341,24 @@ public class TurretProjectileEntity extends AbstractArrow {
             return;
         }
 
+        if (iceFrostTier > 0) {
+            if (iceFrostTier == 1) {
+                boolean damaged = living.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
+                if (damaged) {
+                    applyOnHitEffects(serverLevel, living, owner);
+                }
+                detonateIceLevel1(serverLevel, result.getLocation());
+            } else {
+                detonateIceHeavy(serverLevel, result.getLocation());
+            }
+            if (this.pierceRemaining > 0) {
+                this.pierceRemaining--;
+            } else {
+                this.discard();
+            }
+            return;
+        }
+
         if (mortarSplashRadius > 0.0) {
             detonateMortar(serverLevel, result.getLocation());
             this.discard();
@@ -485,6 +515,146 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
     }
 
+    /**
+     * Authentic Lv1 Ice Cannon impact (BXJNPaJZProcedure):
+     * - 2.5-block i-frame-bypassing FREEZE splash
+     * - Progressive Slowness escalation: no Slowness -> Slowness I (60t), already Slowed -> Slowness II (100t)
+     * - Extinguishes fire + 16 snowflake burst particles
+     */
+    private void detonateIceLevel1(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+        float splashDmg = (float) Math.max(1.0, iceSplashMultiplier);
+        AABB splash = new AABB(impactPos, impactPos).inflate(2.5);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, splash)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            mob.setInvulnerableTime(0);
+            mob.hurtServer(serverLevel, serverLevel.damageSources().freeze(), splashDmg);
+            mob.setInvulnerableTime(0);
+            if (mob.hasEffect(MobEffects.SLOWNESS)) {
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+            } else {
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 0));
+            }
+            if (dryIceLevel > 0 && ModContent.HYPOTHERMIA != null) {
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(3, dryIceLevel - 1)));
+            }
+            mob.extinguishFire();
+            mob.setTicksFrozen(Math.max(mob.getTicksFrozen(), 40));
+            if (owner instanceof BaseTurretEntity turret) {
+                turret.notifyTargetHit(serverLevel, mob, splashDmg);
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(serverLevel, mob);
+                }
+            }
+        }
+        serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, impactPos.x, impactPos.y + 0.15, impactPos.z,
+                16, 1.5, 0.5, 1.5, 0.05);
+    }
+
+    /**
+     * Authentic Lv2 / Lv3 Ice Cannon dual-zone heavy frost detonation (BXJNP2aJZProcedure):
+     * - Optional Explosives chip 1.75-block i-frame-bypassing bonus blast
+     * - Inner core (1.5-block radius): full direct damage + strong directional AoE knockback + Slowness II+ (120t)
+     * - Outer shockwave (1.5..2.5-block radius): FREEZE damage (1 + dryIce/2)*mult + Slowness II+ (120t)
+     * - Full 2.5-block zone: Hypothermia (200t), extinguish fire, frost visual ticks, 16 snowflakes, crisp ice shatter SFX
+     */
+    private void detonateIceHeavy(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+
+        if (explosiveRatio > 0.0F) {
+            float blastDmg = turretDamage * explosiveRatio;
+            AABB expArea = new AABB(impactPos, impactPos).inflate(1.75);
+            for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, expArea)) {
+                if (!mob.isAlive() || !canDamageTarget(mob)) {
+                    continue;
+                }
+                mob.setInvulnerableTime(0);
+                mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
+            }
+            if (!TurretConfig.muteTurretSounds()) {
+                serverLevel.explode(this, impactPos.x, impactPos.y, impactPos.z, 0.0F, false, Level.ExplosionInteraction.NONE);
+            }
+        }
+
+        // 1. Inner core (1.5 blocks): mark core victims, apply signature AoE directional knockback & heavy slowness
+        Set<Integer> coreIds = new HashSet<>();
+        Vec3 flight = this.getDeltaMovement();
+        Vec3 horizFlight = new Vec3(flight.x, 0.0, flight.z);
+        double horizLen = horizFlight.length();
+        Vec3 pushDir = horizLen > 1.0E-4 ? horizFlight.scale(1.0 / horizLen) : Vec3.ZERO;
+
+        AABB coreBox = new AABB(impactPos, impactPos).inflate(1.5);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, coreBox)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            coreIds.add(mob.getId());
+            int coreSlowAmp = Math.min(4, 1 + (int) Math.ceil(dryIceLevel / 2.0));
+            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, coreSlowAmp));
+            if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
+                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, frailtyPercent - 1));
+            }
+            double kbResist = mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+            double kbScale = Math.min(1.85, 0.48 * (2.0 + turretKnockback) * Math.max(0.0, 1.0 - kbResist));
+            if (kbScale > 0.02) {
+                Vec3 dir = pushDir;
+                if (dir.lengthSqr() < 1.0E-4) {
+                    Vec3 radial = mob.position().subtract(impactPos).multiply(1.0, 0.0, 1.0);
+                    dir = radial.lengthSqr() > 1.0E-4 ? radial.normalize() : Vec3.ZERO;
+                }
+                mob.push(dir.x * kbScale, Math.min(0.42, 0.22 + turretKnockback * 0.05), dir.z * kbScale);
+                mob.needsSync = true;
+            }
+        }
+
+        // 2. Full frost zone (2.5 blocks): core gets full damage, outer ring gets FREEZE splash; all get Hypothermia
+        float outerFreezeDmg = (float) ((1.0 + dryIceLevel * 0.5) * iceSplashMultiplier);
+        AABB outerBox = new AABB(impactPos, impactPos).inflate(2.5);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, outerBox)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            boolean inCore = coreIds.contains(mob.getId());
+            mob.setInvulnerableTime(0);
+            float dealt;
+            if (inCore) {
+                dealt = turretDamage;
+                mob.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
+            } else {
+                dealt = outerFreezeDmg;
+                mob.hurtServer(serverLevel, serverLevel.damageSources().freeze(), outerFreezeDmg);
+                int outerSlowAmp = Math.min(3, 1 + (int) Math.ceil(dryIceLevel / 3.0));
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, outerSlowAmp));
+            }
+            if (ModContent.HYPOTHERMIA != null) {
+                int hypoAmp = inCore && dryIceLevel > 0
+                        ? Math.min(3, dryIceLevel)
+                        : Math.max(1, dryIceLevel - 1);
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, hypoAmp));
+            }
+            mob.extinguishFire();
+            mob.setTicksFrozen(Math.max(mob.getTicksFrozen(), inCore ? 85 : 55));
+            mob.setInvulnerableTime(0);
+            if (owner instanceof BaseTurretEntity turret) {
+                if (inCore && lifesteal > 0.0 && turret.isAlive()) {
+                    turret.heal((float) lifesteal);
+                }
+                turret.notifyTargetHit(serverLevel, mob, dealt);
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(serverLevel, mob);
+                }
+            }
+        }
+
+        serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, impactPos.x, impactPos.y + 0.2, impactPos.z,
+                16, 1.5, 0.5, 1.5, 0.05);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.45F, 0.75F);
+        }
+    }
+
     private void detonateMortar(ServerLevel serverLevel, Vec3 impactPos) {
         Entity owner = this.getOwner();
         AABB blast = new AABB(impactPos, impactPos).inflate(mortarSplashRadius);
@@ -527,6 +697,10 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (this.level() instanceof ServerLevel serverLevel) {
             if (fireworkBurstRadius > 0.0) {
                 detonateFirework(serverLevel, result.getLocation());
+            } else if (iceFrostTier == 1) {
+                detonateIceLevel1(serverLevel, result.getLocation());
+            } else if (iceFrostTier >= 2) {
+                detonateIceHeavy(serverLevel, result.getLocation());
             } else if (mortarSplashRadius > 0.0) {
                 detonateMortar(serverLevel, result.getLocation());
             } else {

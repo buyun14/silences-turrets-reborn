@@ -57,9 +57,9 @@ public final class TurretDefinitions {
     public static final TurretDefinition HURRICANE_LV1 = turret("hurricane_ballista_level1", TurretFaction.DRIVING, 2, 30, 15, 3.0, 3.0, 24, 20, 2.5F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level1.png");
     public static final TurretDefinition HURRICANE_LV2 = turret("hurricane_ballista_level2", TurretFaction.DRIVING, 3, 40, 17, 4.5, 4.5, 22, 24, 2.7F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level2.png");
 
-    public static final TurretDefinition ICE_CANNON_LV1 = turret("ice_cannon_level1", TurretFaction.DRIVING, 1, 26, 14, 5.0, 5.0, 44, 16, 1.9F, BEHAVIOR_ICE_CANNON, "ice_cannon_level1", "ice_cannon_level1.png");
-    public static final TurretDefinition ICE_CANNON_LV2 = turret("ice_cannon_level2", TurretFaction.DRIVING, 2, 30, 18, 6.0, 6.0, 40, 17, 2.0F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
-    public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 36, 18, 2.1F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
+    public static final TurretDefinition ICE_CANNON_LV1 = turret("ice_cannon_level1", TurretFaction.DRIVING, 1, 26, 14, 5.0, 5.0, 50, 16, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level1", "ice_cannon_level1.png");
+    public static final TurretDefinition ICE_CANNON_LV2 = turret("ice_cannon_level2", TurretFaction.DRIVING, 2, 30, 18, 5.5, 5.5, 48, 17, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
+    public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 46, 18, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level3.png");
 
     public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 2.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
     public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 4.0, 4.0, 70, 16, 1.5F, BEHAVIOR_GIANT_DART, "giant_dart_level1", "giant_dart_launcher_level1.png");

@@ -102,15 +102,60 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Ice Cannon Lv1 / Lv2 / Lv3 signature behavior (BXJNPgenxinK02 + BXJNP2genxinK02 + BXJNPFFFF):
+     * - Zero-gravity ice projectile: steady heavy 1.2 speed normally, surging to 4.0 high-velocity rail slug with Piercing chip!
+     * - Lv1: direct impact + 2.5-block i-frame-bypassing FREEZE splash + progressive Slowness I -> II + extinguish fire
+     * - Lv2/Lv3: dual-zone frost detonation (1.5-block heavy core + directional AoE knockback, 2.5-block outer chill ring + 10s Hypothermia)
+     * - Supports Multishot ±0.27 fan, Large Fireworks bonus salvo, and authentic crisp powder-snow firing sound
+     */
     private static boolean iceCannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
         int tier = turret.getDefinition().tier();
-        ProjectileStyle style = tier >= 2 ? ProjectileStyle.ICE_SHARD : ProjectileStyle.ICE_BALL;
-        fireVolley(level, turret, target, stats, style, 0, 0, 0.0F,
-                Math.max(2, stats.dryIceLevel()), Math.max(15, stats.frailtyPercent()), 0, 0,
-                p -> p.setHypothermia(Math.max(1, tier)));
-        level.sendParticles(ParticleTypes.SNOWFLAKE, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.25, 0.25, 0.25, 0.05);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.SNOW_GOLEM_SHOOT, 0.8F, 0.85F);
+        boolean heavy = tier >= 2;
+        ProjectileStyle style = heavy ? ProjectileStyle.ICE_SHARD : ProjectileStyle.ICE_BALL;
+
+        Vec3 origin = turret.position().add(0.0, heavy ? 0.65 : 0.45, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        float speed = stats.pierce() > 0 ? 4.0F : 1.2F;
+        int lifeTicks = Math.max(8, (int) Math.ceil(stats.range() / speed) + 4);
+        double damageMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
+
+        Vec3[] dirs = stats.multishot()
+                ? new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                }
+                : new Vec3[] { aim };
+
+        for (Vec3 dir : dirs) {
+            TurretProjectileEntity iceProj = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                    .setStyle(style)
+                    .configure(
+                            (float) stats.damage(),
+                            stats.knockback(),
+                            stats.pierce(),
+                            (float) stats.explosiveRatio(),
+                            0,
+                            stats.dryIceLevel(),
+                            stats.frailtyPercent(),
+                            0,
+                            0,
+                            stats.lifesteal()
+                    )
+                    .setIceFrostBurst(heavy ? 2 : 1, damageMult)
+                    .setMaxLifeTicks(lifeTicks);
+            iceProj.shoot(dir.x, dir.y, dir.z, speed, stats.spreadDegrees());
+            level.addFreshEntity(iceProj);
+        }
+
+        if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+
+        level.sendParticles(ParticleTypes.SNOWFLAKE, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.05);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.POWDER_SNOW_BREAK, 1.0F, heavy ? 1.75F : 2.0F);
         return true;
     }
 
@@ -237,40 +282,45 @@ public final class TurretAttackBehaviors {
 
         // 2. Large Fireworks Lv1 / Lv2 signature bonus salvo (2 rockets for 1 module, 4 rockets when 2+ stacked!)
         if (!hostile && stats.largeFireworksBonus() > 0.0) {
-            boolean dualSalvo = stats.largeFireworksBonus() > 3.2;
-            int largeCount = dualSalvo ? 4 : 2;
-            double perRocketFactor = dualSalvo ? (stats.largeFireworksBonus() / 2.0) : stats.largeFireworksBonus();
-            double techMult = com.silenceturrets.progression.TurretTechSavedData.get(level).damageMultiplier()
-                    * TurretConfig.globalDamageMultiplier();
-            float largeDmg = (float) (perRocketFactor * techMult * Math.max(1.0, stats.damage() / 6.0));
-            for (int j = 0; j < largeCount; j++) {
-                float randSpeed = 0.55F + level.getRandom().nextFloat() * 0.35F;
-                TurretProjectileEntity large = TurretProjectileEntity.create(level, turret, origin.x, origin.y + 0.1, origin.z)
-                        .setStyle(ProjectileStyle.LARGE_FIREWORK)
-                        .configure(
-                                largeDmg,
-                                1 + stats.knockback(),
-                                0,
-                                0.0F,
-                                stats.fireSeconds(),
-                                stats.dryIceLevel(),
-                                stats.frailtyPercent(),
-                                0,
-                                0,
-                                stats.lifesteal()
-                        )
-                        .setFireworkBurst(2.0)
-                        .setHoming(4, 4, -1, 0.95, 12.0, target)
-                        .setMaxLifeTicks(48);
-                large.shoot(aim.x, aim.y, aim.z, randSpeed, 12.0F);
-                level.addFreshEntity(large);
-            }
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
 
         level.sendParticles(ParticleTypes.FIREWORK, origin.x, origin.y, origin.z, 6, 0.25, 0.2, 0.25, 0.08);
         playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.95F, 1.0F);
         turret.queueTripleLaunchSound();
         return true;
+    }
+
+    private static void spawnLargeFireworksBonus(ServerLevel level, BaseTurretEntity turret, LivingEntity target,
+                                                 Vec3 origin, Vec3 aim, TurretStatsSnapshot stats) {
+        boolean dualSalvo = stats.largeFireworksBonus() > 3.2;
+        int largeCount = dualSalvo ? 4 : 2;
+        double perRocketFactor = dualSalvo ? (stats.largeFireworksBonus() / 2.0) : stats.largeFireworksBonus();
+        double techMult = com.silenceturrets.progression.TurretTechSavedData.get(level).damageMultiplier()
+                * TurretConfig.globalDamageMultiplier();
+        float largeDmg = (float) (perRocketFactor * techMult * Math.max(1.0, stats.damage() / 6.0));
+        for (int j = 0; j < largeCount; j++) {
+            float randSpeed = 0.55F + level.getRandom().nextFloat() * 0.35F;
+            TurretProjectileEntity large = TurretProjectileEntity.create(level, turret, origin.x, origin.y + 0.1, origin.z)
+                    .setStyle(ProjectileStyle.LARGE_FIREWORK)
+                    .configure(
+                            largeDmg,
+                            1 + stats.knockback(),
+                            0,
+                            0.0F,
+                            stats.fireSeconds(),
+                            stats.dryIceLevel(),
+                            stats.frailtyPercent(),
+                            0,
+                            0,
+                            stats.lifesteal()
+                    )
+                    .setFireworkBurst(2.0)
+                    .setHoming(4, 4, -1, 0.95, 12.0, target)
+                    .setMaxLifeTicks(48);
+            large.shoot(aim.x, aim.y, aim.z, randSpeed, 12.0F);
+            level.addFreshEntity(large);
+        }
     }
 
     private static boolean jammerPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {

@@ -23,6 +23,7 @@ import net.minecraft.resources.Identifier;
  */
 public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRenderState, DynamicTurretModel> {
     private static final Set<String> GLOWING_TEXTURES = Set.of(
+            "textures/entity/turret/ice_cannon_level3.png",
             "textures/entity/turret/giant_dart_launcher_level2.png",
             "textures/entity/turret/rapid_electro_turret_level1.png",
             "textures/entity/turret/rapid_electro_turret_level2.png",
