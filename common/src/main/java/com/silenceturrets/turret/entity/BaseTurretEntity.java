@@ -16,6 +16,9 @@ import com.silenceturrets.turret.ai.TurretTargeting;
 import com.silenceturrets.turret.combat.TurretAttackBehaviors;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -95,7 +98,21 @@ public class BaseTurretEntity extends PathfinderMob {
     private int standbyTicks = 0;
     private int passiveRegenTicks = 0;
     private int queuedLaunchSounds = 0;
+    private int attackCycle = 0;
+    private double spinUpHeat = 0.0;
+    private int lastAttackTick = -200;
+    private final List<DelayedAction> delayedActions = new ArrayList<>();
     private int dummyLastHitTick = -200;
+
+    private static final class DelayedAction {
+        int ticksLeft;
+        final Runnable action;
+
+        DelayedAction(int ticksLeft, Runnable action) {
+            this.ticksLeft = ticksLeft;
+            this.action = action;
+        }
+    }
     private double dummyWindowDamage = 0.0;
     private int dummyWindowStartTick = 0;
     @Nullable
@@ -162,6 +179,33 @@ public class BaseTurretEntity extends PathfinderMob {
 
     public void queueTripleLaunchSound() {
         this.queuedLaunchSounds = Math.max(this.queuedLaunchSounds, 2);
+    }
+
+    public void scheduleDelayedAction(int delayTicks, Runnable action) {
+        if (delayTicks <= 0) {
+            action.run();
+        } else {
+            this.delayedActions.add(new DelayedAction(delayTicks, action));
+        }
+    }
+
+    public int nextAttackCycle() {
+        return this.attackCycle++;
+    }
+
+    public double getSpinUpHeat() {
+        return this.spinUpHeat;
+    }
+
+    public void advanceSpinUp(double delta) {
+        this.spinUpHeat = Mth.clamp(this.spinUpHeat + delta, 0.0, 1.0);
+        this.lastAttackTick = this.tickCount;
+    }
+
+    public boolean isShakingLowHealth() {
+        return !getDefinition().trainingDummy()
+                && this.getMaxHealth() > 0.0F
+                && (this.getHealth() / this.getMaxHealth()) < 0.25F;
     }
 
     public SimpleContainer getTurretInventory() {
@@ -243,6 +287,34 @@ public class BaseTurretEntity extends PathfinderMob {
 
         TurretStatsSnapshot stats = getStats();
         TurretDefinition def = getDefinition();
+
+        // Tick lightweight per-turret delayed actions (zero global queue, auto-cleared on death/unload)
+        if (!delayedActions.isEmpty()) {
+            Iterator<DelayedAction> it = delayedActions.iterator();
+            List<Runnable> ready = null;
+            while (it.hasNext()) {
+                DelayedAction da = it.next();
+                if (--da.ticksLeft <= 0) {
+                    if (ready == null) {
+                        ready = new ArrayList<>(2);
+                    }
+                    ready.add(da.action);
+                    it.remove();
+                }
+            }
+            if (ready != null) {
+                for (Runnable r : ready) {
+                    if (this.isAlive() && !this.isRemoved()) {
+                        r.run();
+                    }
+                }
+            }
+        }
+
+        // Smoothly cool down spin-up heat (e.g. Rapid Electro Lv2) after 2s out of combat
+        if (spinUpHeat > 0.0 && (this.tickCount - lastAttackTick) > 40) {
+            spinUpHeat = Math.max(0.0, spinUpHeat - 0.02);
+        }
 
         // Zero-allocation staggered launch sound playback (iconic triple whoosh for Firework Launcher)
         if (queuedLaunchSounds > 0) {
@@ -366,7 +438,12 @@ public class BaseTurretEntity extends PathfinderMob {
                 return false;
             }
         }
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CACTUS)) {
+        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
+                || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)
+                || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) {
+            return false;
+        }
+        if (def.faction() == com.silenceturrets.api.TurretFaction.ELECTRIC && source.is(DamageTypes.LIGHTNING_BOLT)) {
             return false;
         }
 

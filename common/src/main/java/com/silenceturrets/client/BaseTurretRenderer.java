@@ -77,6 +77,26 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         } else {
             state.glowTexture = null;
         }
+        state.shakingLowHealth = entity.isShakingLowHealth();
+        String path = entity.getDefinition().id().getPath();
+        if (path.contains("black_hole")) {
+            state.dynamicShadowRadius = 1.05F;
+        } else if (path.contains("heavy_crossbow") || path.contains("ice_cannon") || path.contains("plasma")
+                || path.contains("rapid_electro") || path.contains("ball_lightning") || path.contains("tyrant")) {
+            state.dynamicShadowRadius = 0.72F;
+        } else {
+            state.dynamicShadowRadius = 0.55F;
+        }
+    }
+
+    @Override
+    protected boolean isShaking(TurretRenderState state) {
+        return state.shakingLowHealth || super.isShaking(state);
+    }
+
+    @Override
+    protected float getShadowRadius(TurretRenderState state) {
+        return state.dynamicShadowRadius;
     }
 
     @Override

@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,15 @@ public class TurretProjectileEntity extends AbstractArrow {
     private static final EntityDataAccessor<Integer> DATA_STYLE =
             SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
 
+    public enum DamageKind {
+        ARROW,
+        LIGHTNING,
+        MAGIC,
+        TRIDENT,
+        EXPLOSION,
+        FREEZE
+    }
+
     private float turretDamage = 4.0F;
     private int turretKnockback = 0;
     private int pierceRemaining = 0;
@@ -53,6 +63,9 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int paralysisTicks = 0;
     private double lifesteal = 0.0;
     private int maxLifeTicks = 120;
+    private boolean bypassInvulnerableFrames = true;
+    private int noGravityUntilTick = -1;
+    private DamageKind damageKind = DamageKind.ARROW;
 
     // Signature projectile traits
     private double mortarSplashRadius = 0.0;
@@ -190,6 +203,36 @@ public class TurretProjectileEntity extends AbstractArrow {
         return this;
     }
 
+    public TurretProjectileEntity setBypassInvulnerableFrames(boolean bypass) {
+        this.bypassInvulnerableFrames = bypass;
+        return this;
+    }
+
+    public TurretProjectileEntity setNoGravityUntilTick(int ticks) {
+        this.noGravityUntilTick = ticks;
+        if (ticks > 0) {
+            this.setNoGravity(true);
+        }
+        return this;
+    }
+
+    public TurretProjectileEntity setDamageKind(DamageKind kind) {
+        this.damageKind = kind;
+        return this;
+    }
+
+    private DamageSource buildDamageSource(ServerLevel serverLevel, @Nullable Entity owner) {
+        Entity attacker = owner != null ? owner : this;
+        return switch (this.damageKind) {
+            case LIGHTNING -> serverLevel.damageSources().lightningBolt();
+            case MAGIC -> serverLevel.damageSources().indirectMagic(this, attacker);
+            case TRIDENT -> serverLevel.damageSources().trident(this, attacker);
+            case EXPLOSION -> serverLevel.damageSources().explosion(this, attacker);
+            case FREEZE -> serverLevel.damageSources().freeze();
+            default -> serverLevel.damageSources().arrow(this, attacker);
+        };
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -209,6 +252,9 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (noGravityUntilTick > 0 && this.tickCount == noGravityUntilTick) {
+                this.setNoGravity(false);
+            }
             if (this.tickCount > maxLifeTicks) {
                 if (fireworkBurstRadius > 0.0) {
                     detonateFirework(serverLevel, this.position());
@@ -343,7 +389,13 @@ public class TurretProjectileEntity extends AbstractArrow {
 
         if (iceFrostTier > 0) {
             if (iceFrostTier == 1) {
-                boolean damaged = living.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
+                if (bypassInvulnerableFrames) {
+            living.setInvulnerableTime(0);
+        }
+        boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
+        if (bypassInvulnerableFrames && living.isAlive()) {
+            living.setInvulnerableTime(0);
+        }
                 if (damaged) {
                     applyOnHitEffects(serverLevel, living, owner);
                 }
@@ -365,7 +417,13 @@ public class TurretProjectileEntity extends AbstractArrow {
             return;
         }
 
-        boolean damaged = living.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
+        if (bypassInvulnerableFrames) {
+            living.setInvulnerableTime(0);
+        }
+        boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
+        if (bypassInvulnerableFrames && living.isAlive()) {
+            living.setInvulnerableTime(0);
+        }
 
         if (damaged) {
             applyOnHitEffects(serverLevel, living, owner);

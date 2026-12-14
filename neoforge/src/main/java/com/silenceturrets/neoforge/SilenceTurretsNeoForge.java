@@ -36,6 +36,7 @@ import com.silenceturrets.neoforge.config.NeoForgeTurretConfig;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
 import com.silenceturrets.turret.data.TurretDefinitions;
@@ -47,6 +48,7 @@ import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
@@ -67,6 +69,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -111,6 +114,7 @@ public final class SilenceTurretsNeoForge {
         modBus.addListener(this::onConfigReload);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
+        NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
     }
 
     private void registerContent() {
@@ -363,6 +367,12 @@ public final class SilenceTurretsNeoForge {
 
     private void onAddReloadListeners(AddServerReloadListenersEvent event) {
         event.addListener(SilenceTurrets.id("turret_definitions"), new TurretDefinitionReloadListener());
+    }
+
+    private void onLevelTickPost(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            TempZeroGravity.tickLevel(serverLevel);
+        }
     }
 
     private void onConfigLoad(ModConfigEvent.Loading event) {

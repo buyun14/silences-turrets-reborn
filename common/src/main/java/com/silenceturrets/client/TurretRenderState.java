@@ -11,4 +11,6 @@ public class TurretRenderState extends LivingEntityRenderState {
     @Nullable
     public Identifier glowTexture = null;
     public Identifier modelId = SilenceTurrets.id("cannon_level1");
+    public boolean shakingLowHealth = false;
+    public float dynamicShadowRadius = 0.55F;
 }
