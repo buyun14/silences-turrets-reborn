@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/bjfz",
   "textures": {
-    "layer0": "silence_turrets:item/tyrant_cannon_level1_placer"
+    "4": "silence_turrets:block/bjfz1",
+    "6": "silence_turrets:block/bjfz2",
+    "particle": "silence_turrets:item/bjjnp1"
   }
 }

@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/swgr32",
   "textures": {
-    "layer0": "silence_turrets:item/biological_jamming_device_placer"
+    "2": "silence_turrets:block/swgr3q",
+    "particle": "silence_turrets:block/swgr3q"
   }
 }

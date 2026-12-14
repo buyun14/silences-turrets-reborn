@@ -248,5 +248,8 @@
   "advancements.silence_turrets.nether_core_1.title": "Add a Touch of... Magic",
   "advancements.silence_turrets.nether_core_1.description": "Craft a Level 1 Nether Core to unlock Nether & Soul turrets",
   "item.silence_turrets.large_fireworks_1": "Module: Large Fireworks (Level 1)",
-  "item.silence_turrets.large_fireworks_2": "Module: Large Fireworks (Level 2)"
+  "item.silence_turrets.large_fireworks_2": "Module: Large Fireworks (Level 2)",
+  "gui.silence_turrets.slot.chip1": "Mod 1",
+  "gui.silence_turrets.slot.chip2": "Mod 2",
+  "gui.silence_turrets.slot.flex": "Arm/M"
 }

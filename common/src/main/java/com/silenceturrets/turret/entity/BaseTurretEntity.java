@@ -57,9 +57,10 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BaseTurretEntity extends PathfinderMob {
     public static final int SLOT_COUNTER = 0;
-    public static final int SLOT_MODULE = 1;
-    public static final int SLOT_ARMOR = 2;
-    public static final int INVENTORY_SIZE = 3;
+    public static final int SLOT_MODULE_1 = 1;
+    public static final int SLOT_MODULE_2 = 2;
+    public static final int SLOT_ARMOR_OR_MODULE = 3;
+    public static final int INVENTORY_SIZE = 4;
 
     private static final EntityDataAccessor<String> DATA_DEFINITION_ID =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
@@ -391,13 +392,17 @@ public class BaseTurretEntity extends PathfinderMob {
 
         TurretStatsSnapshot stats = getStats();
 
-        // Energy Shield absorption (slot 1 durability absorbs full hit)
+        // Energy Shield absorption (any equipped shield in slots 1..3 absorbs full hit via durability)
         if (stats.energyShield() && amount > 0.0F) {
-            ItemStack moduleStack = inventory.getItem(SLOT_MODULE);
             int cost = Math.max(1, Mth.ceil(amount));
-            if (moduleStack.isDamageableItem() && (moduleStack.getMaxDamage() - moduleStack.getDamageValue()) > cost) {
-                moduleStack.setDamageValue(moduleStack.getDamageValue() + cost);
-                return false;
+            for (int slot = SLOT_MODULE_1; slot <= SLOT_ARMOR_OR_MODULE; slot++) {
+                ItemStack moduleStack = inventory.getItem(slot);
+                if (ModContent.ENERGY_SHIELD != null && moduleStack.is(ModContent.ENERGY_SHIELD.get())
+                        && moduleStack.isDamageableItem()
+                        && (moduleStack.getMaxDamage() - moduleStack.getDamageValue()) > cost) {
+                    moduleStack.setDamageValue(moduleStack.getDamageValue() + cost);
+                    return false;
+                }
             }
         }
 
@@ -416,7 +421,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 Vec3 pushDir = livingAttacker.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
                 livingAttacker.push(pushDir.x * stats.slimeKnockback() * 0.55, 0.35, pushDir.z * stats.slimeKnockback() * 0.55);
             }
-            ItemStack armorStack = inventory.getItem(SLOT_ARMOR);
+            ItemStack armorStack = inventory.getItem(SLOT_ARMOR_OR_MODULE);
             if (armorStack.getItem() instanceof ITurretArmor armor) {
                 armor.onTurretDamaged(level, this, armorStack, source, attacker, mitigated);
             }
@@ -615,6 +620,11 @@ public class BaseTurretEntity extends PathfinderMob {
         this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
+        // Backwards-compatible migration: move armor stored in legacy slot 2 into slot 3
+        if (items.get(SLOT_ARMOR_OR_MODULE).isEmpty() && items.get(SLOT_MODULE_2).getItem() instanceof ITurretArmor) {
+            items.set(SLOT_ARMOR_OR_MODULE, items.get(SLOT_MODULE_2));
+            items.set(SLOT_MODULE_2, ItemStack.EMPTY);
+        }
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             inventory.setItem(i, items.get(i));
         }

@@ -16,8 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Single unified container menu for ALL turrets (replaces 20+ duplicate Xp*Menu classes!).
- * Slot 0: Counter | Slot 1: Chip/Module | Slot 2: Turret Armor
+ * Single unified 4-slot container menu for ALL turrets (matching original XpFireworkguiMenu freedom!):
+ * - Slot 0: Counter
+ * - Slot 1: Chip / Module #1
+ * - Slot 2: Chip / Module #2 (supports stacking identical chips!)
+ * - Slot 3: Turret Armor OR 3rd Chip / Module (faithful flexible build slot!)
  */
 public class TurretMenu extends AbstractContainerMenu {
     private final Container turretContainer;
@@ -34,7 +37,7 @@ public class TurretMenu extends AbstractContainerMenu {
         this.turretContainer = turret != null ? turret.getTurretInventory() : new SimpleContainer(BaseTurretEntity.INVENTORY_SIZE);
 
         // Slot 0: Counter
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_COUNTER, 44, 34) {
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_COUNTER, 24, 34) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.COUNTER;
@@ -46,8 +49,8 @@ public class TurretMenu extends AbstractContainerMenu {
             }
         });
 
-        // Slot 1: Chip / Prop
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE, 80, 34) {
+        // Slot 1: Chip / Module #1
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_1, 54, 34) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP;
@@ -59,11 +62,25 @@ public class TurretMenu extends AbstractContainerMenu {
             }
         });
 
-        // Slot 2: Turret Armor
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_ARMOR, 116, 34) {
+        // Slot 2: Chip / Module #2 (identical chip stacking allowed!)
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_2, 84, 34) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() instanceof ITurretArmor;
+                return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP;
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+        });
+
+        // Slot 3: Armor OR 3rd Chip / Module (faithful flexible build slot!)
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_ARMOR_OR_MODULE, 114, 34) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.getItem() instanceof ITurretArmor
+                        || (stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP);
             }
 
             @Override
@@ -107,7 +124,12 @@ public class TurretMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (!this.moveItemStackTo(stack, 0, BaseTurretEntity.INVENTORY_SIZE, false)) {
+                // Prioritize armor directly into slot 3, counters into slot 0, chips into slots 1..3
+                if (stack.getItem() instanceof ITurretArmor) {
+                    if (!this.moveItemStackTo(stack, BaseTurretEntity.SLOT_ARMOR_OR_MODULE, BaseTurretEntity.INVENTORY_SIZE, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (!this.moveItemStackTo(stack, 0, BaseTurretEntity.INVENTORY_SIZE, false)) {
                     return ItemStack.EMPTY;
                 }
             }

@@ -185,12 +185,17 @@ public final class TurretAttackBehaviors {
 
         // Faithful explosives chip mastery: 1 + 1.5 * explosives
         float rocketDmg = (float) (stats.damage() * (1.0 + 1.5 * stats.explosiveRatio()));
-        double rangeScale = Math.max(1.0, stats.range() / 18.0);
-        float centerSpeed = (float) (0.8 * rangeScale);
-        float wingSpeed = (float) (0.9 * rangeScale);
+        double rangeScale = Math.clamp(stats.range() / 18.0, 0.85, 1.30);
+        float centerSpeed = (float) (0.68 * rangeScale);
+        float wingSpeed = (float) (0.78 * rangeScale);
+        double targetDist = origin.distanceTo(targetAim);
+        int homingStart = hostile
+                ? (int) Math.clamp(Math.round(targetDist * 1.0), 14, 22)
+                : (int) Math.clamp(Math.round(targetDist * 0.9), 10, 20);
+        int homingInterval = hostile ? 4 : 3;
         int maxHomingUpdates = hostile ? 1 : -1;
         double retargetRadius = hostile ? 0.0 : 10.0;
-        int lifeTicks = hostile ? 50 : 60;
+        int lifeTicks = hostile ? 52 : 64;
 
         // 1. Center rocket + left/right ±0.27 fan rockets
         Vec3[] dirs = stats.multishot()
@@ -224,19 +229,22 @@ public final class TurretAttackBehaviors {
                             stats.lifesteal()
                     )
                     .setFireworkBurst(1.75)
-                    .setHoming(24, 4, maxHomingUpdates, 0.9, retargetRadius, target)
+                    .setHoming(homingStart, homingInterval, maxHomingUpdates, 0.85, retargetRadius, target)
                     .setMaxLifeTicks(lifeTicks);
             rocket.shoot(dirs[i].x, dirs[i].y, dirs[i].z, spd, stats.spreadDegrees());
             level.addFreshEntity(rocket);
         }
 
-        // 2. Large Fireworks Lv1 / Lv2 signature bonus salvo (2 agile rockets homing from tick 4 every 5 ticks)
+        // 2. Large Fireworks Lv1 / Lv2 signature bonus salvo (2 rockets for 1 module, 4 rockets when 2+ stacked!)
         if (!hostile && stats.largeFireworksBonus() > 0.0) {
+            boolean dualSalvo = stats.largeFireworksBonus() > 3.2;
+            int largeCount = dualSalvo ? 4 : 2;
+            double perRocketFactor = dualSalvo ? (stats.largeFireworksBonus() / 2.0) : stats.largeFireworksBonus();
             double techMult = com.silenceturrets.progression.TurretTechSavedData.get(level).damageMultiplier()
                     * TurretConfig.globalDamageMultiplier();
-            float largeDmg = (float) (stats.largeFireworksBonus() * techMult * Math.max(1.0, stats.damage() / 6.0));
-            for (int j = 0; j < 2; j++) {
-                float randSpeed = 0.6F + level.getRandom().nextFloat() * 0.4F;
+            float largeDmg = (float) (perRocketFactor * techMult * Math.max(1.0, stats.damage() / 6.0));
+            for (int j = 0; j < largeCount; j++) {
+                float randSpeed = 0.55F + level.getRandom().nextFloat() * 0.35F;
                 TurretProjectileEntity large = TurretProjectileEntity.create(level, turret, origin.x, origin.y + 0.1, origin.z)
                         .setStyle(ProjectileStyle.LARGE_FIREWORK)
                         .configure(
@@ -252,8 +260,8 @@ public final class TurretAttackBehaviors {
                                 stats.lifesteal()
                         )
                         .setFireworkBurst(2.0)
-                        .setHoming(4, 5, -1, 1.0, 12.0, target)
-                        .setMaxLifeTicks(45);
+                        .setHoming(4, 4, -1, 0.95, 12.0, target)
+                        .setMaxLifeTicks(48);
                 large.shoot(aim.x, aim.y, aim.z, randSpeed, 12.0F);
                 level.addFreshEntity(large);
             }

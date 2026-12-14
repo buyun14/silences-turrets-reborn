@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/gbiao2fz",
   "textures": {
-    "layer0": "silence_turrets:item/giant_dart_launcher_level2_placer"
+    "4": "silence_turrets:block/gbiao2fz",
+    "particle": "silence_turrets:block/gbiao2fz"
   }
 }

@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/firework2t4",
   "textures": {
-    "layer0": "silence_turrets:item/firework_launcher_placer"
+    "3": "silence_turrets:block/firework4",
+    "particle": "silence_turrets:item/firework0"
   }
 }

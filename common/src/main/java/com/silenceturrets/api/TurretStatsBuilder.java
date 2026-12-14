@@ -52,7 +52,7 @@ public final class TurretStatsBuilder {
             rawSpeed = 1.0 / Math.max(0.25, 2.0 - rawSpeed);
         }
         double effectiveSpeedMult = Math.max(0.1, rawSpeed * multSpeed * TurretConfig.globalAttackSpeedMultiplier());
-        int effectiveCooldown = Math.max(2, (int) Math.round(def.baseCooldownTicks() / effectiveSpeedMult));
+        int effectiveCooldown = Math.max(3, (int) Math.round(def.baseCooldownTicks() / effectiveSpeedMult));
 
         double effectiveRange = Math.max(2.0, def.baseRange() + techRangeBonus + bonusRange);
         double effectiveMaxHp = Math.max(4.0, (def.baseHealth() + techHealthBonus + bonusMaxHealth) * TurretConfig.globalHealthMultiplier());
@@ -70,7 +70,7 @@ public final class TurretStatsBuilder {
                 Math.max(0, bonusKnockback),
                 Math.max(0, pierce),
                 Math.max(0.0F, spreadDegrees),
-                Math.max(1, burstShots),
+                Math.min(4, Math.max(1, burstShots)),
                 multishot,
                 Math.max(0.0, spikeDamage * techDamageMult),
                 Math.max(0, slimeKnockback),

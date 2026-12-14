@@ -12,7 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Unified modern Turret Screen for MC 26.3 displaying live computed stats + mode/priority toggles.
+ * Unified modern 4-slot Turret Screen for MC 26.3 displaying live computed stats
+ * (HP / DMG / Fire Rate / Range / Armor) + mode/priority toggles + flexible chip stacking.
  */
 public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
     private Button modeButton;
@@ -40,7 +41,7 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         this.addRenderableWidget(Button.builder(Component.translatable("gui.silence_turrets.disassemble"), btn -> {
             sendAction(TurretActionPayload.ACTION_DISASSEMBLE);
             this.onClose();
-        }).bounds(x + 140, y + 33, 28, 18).build());
+        }).bounds(x + 142, y + 33, 26, 18).build());
     }
 
     private void sendAction(int actionId) {
@@ -77,14 +78,15 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         int x = this.leftPos;
         int y = this.topPos;
 
-        // Clean dark-metal tactical panel (zero missing texture risk)
+        // Clean dark-metal tactical panel
         graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFF23262E);
         graphics.fill(x + 2, y + 2, x + this.imageWidth - 2, y + this.imageHeight - 2, 0xFF323744);
 
-        // Draw 3 module slot frames (Counter / Chip / Armor)
-        drawSlotFrame(graphics, x + 43, y + 33);
-        drawSlotFrame(graphics, x + 79, y + 33);
-        drawSlotFrame(graphics, x + 115, y + 33);
+        // Draw 4 module slot frames (Counter / Chip 1 / Chip 2 / Armor or Chip 3)
+        drawSlotFrame(graphics, x + 23, y + 33);
+        drawSlotFrame(graphics, x + 53, y + 33);
+        drawSlotFrame(graphics, x + 83, y + 33);
+        drawSlotFrame(graphics, x + 113, y + 33);
 
         // Draw player inventory slot grid
         for (int row = 0; row < 3; row++) {
@@ -107,15 +109,17 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         graphics.text(this.font, this.title, this.titleLabelX, this.titleLabelY, 0xFFFFFFFF, false);
         graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0xFFCCCCCC, false);
 
-        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.counter"), 40, 22, 0xFFB0C4DE, false);
-        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.chip"), 78, 22, 0xFFB0C4DE, false);
-        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.armor"), 114, 22, 0xFFB0C4DE, false);
+        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.counter"), 21, 22, 0xFFB0C4DE, false);
+        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.chip1"), 50, 22, 0xFFB0C4DE, false);
+        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.chip2"), 80, 22, 0xFFB0C4DE, false);
+        graphics.text(this.font, Component.translatable("gui.silence_turrets.slot.flex"), 110, 22, 0xFFF1FA8C, false);
 
         BaseTurretEntity turret = this.menu.getTurret();
         if (turret != null) {
             TurretStatsSnapshot s = turret.getStats();
-            String summary = String.format("HP:%.0f/%.0f  DMG:%.1f  RNG:%.0f  ARM:%.0f%%",
-                    turret.getHealth(), turret.getMaxHealth(), s.damage(), s.range(), s.protectionPercent() * 100.0);
+            double fireRate = 20.0 / Math.max(1, s.cooldownTicks());
+            String summary = String.format("HP:%.0f/%.0f D:%.1f %.1f/s R:%.0f A:%.0f%%",
+                    turret.getHealth(), turret.getMaxHealth(), s.damage(), fireRate, s.range(), s.protectionPercent() * 100.0);
             graphics.text(this.font, summary, 8, 82, 0xFF8BE9FD, false);
         }
     }

@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/healtower2fz",
   "textures": {
-    "layer0": "silence_turrets:item/healing_pylon_level2_placer"
+    "5": "silence_turrets:block/healtower2fz",
+    "particle": "silence_turrets:block/healtower2fz"
   }
 }

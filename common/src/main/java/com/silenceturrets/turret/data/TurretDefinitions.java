@@ -70,7 +70,7 @@ public final class TurretDefinitions {
 
     public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
     public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
-    public static final TurretDefinition FIREWORK_LAUNCHER = turret("firework_launcher", TurretFaction.DRIVING, 3, 40, 18, 6.0, 6.0, 50, 18, 2.0F, BEHAVIOR_FIREWORK_AOE, "firework_launcher", "firework_launcher.png");
+    public static final TurretDefinition FIREWORK_LAUNCHER = turret("firework_launcher", TurretFaction.DRIVING, 3, 40, 18, 6.0, 6.0, 55, 18, 1.8F, BEHAVIOR_FIREWORK_AOE, "firework_launcher", "firework_launcher.png");
     public static final TurretDefinition BIOLOGICAL_JAMMER = turret("biological_jamming_device", TurretFaction.DRIVING, 2, 30, 18, 0.0, 0.0, 80, 15, 0.0F, BEHAVIOR_JAMMER, "biological_jammer", "biological_jamming_device.png");
 
     // --- 2. ELECTRIC / PLASMA FACTION ---
@@ -113,7 +113,7 @@ public final class TurretDefinitions {
 
     // --- 6. HOSTILE MODIFIED TURRETS (3 wild enemy variants) ---
     public static final TurretDefinition MODIFIED_FIREWORK_LAUNCHER = special(
-            "modified_firework_launcher", TurretFaction.DRIVING, 3, 40, 12, 6.0, 6.0, 50, 18, 2.0F,
+            "modified_firework_launcher", TurretFaction.DRIVING, 3, 40, 12, 6.0, 6.0, 55, 18, 1.8F,
             BEHAVIOR_FIREWORK_AOE, "firework_launcher", "modified_firework_launcher.png", true, false);
     public static final TurretDefinition MODIFIED_AMETHYST_CANNON = special(
             "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 5.0, 5.0, 48, 18, 2.2F,
