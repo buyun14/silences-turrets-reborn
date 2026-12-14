@@ -40,6 +40,9 @@ public final class TurretAttackBehaviors {
 
     static {
         register(TurretDefinitions.BEHAVIOR_BALLISTIC, TurretAttackBehaviors::ballisticAttack);
+        register(TurretDefinitions.BEHAVIOR_CANNON, TurretAttackBehaviors::cannonAttack);
+        register(TurretDefinitions.BEHAVIOR_CROSSBOW, TurretAttackBehaviors::crossbowAttack);
+        register(TurretDefinitions.BEHAVIOR_SUPER_CROSSBOW, TurretAttackBehaviors::superCrossbowAttack);
         register(TurretDefinitions.BEHAVIOR_HEAVY_CROSSBOW, TurretAttackBehaviors::heavyCrossbowAttack);
         register(TurretDefinitions.BEHAVIOR_ICE_CANNON, TurretAttackBehaviors::iceCannonAttack);
         register(TurretDefinitions.BEHAVIOR_HURRICANE, TurretAttackBehaviors::hurricaneAttack);
@@ -94,12 +97,129 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    private static boolean cannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        TurretDefinition def = turret.getDefinition();
+        float speed = stats.pierce() > 0 ? 4.0F : def.projectileSpeed();
+        int life = Math.max(8, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.CANNONBALL, 1, life, p -> {});
+
+        // Lv3 & Lv4 signature: 70% chance to fire 2 wide-spread (16°) close-range shotgun follow-up shells at +3t/+6t (35% dmg)
+        if (def.tier() >= 3 && level.getRandom().nextDouble() < 0.7) {
+            float subDmg = (float) (stats.damage() * 0.35);
+            for (int delay : new int[] { 3, 6 }) {
+                turret.scheduleDelayedAction(delay, () -> {
+                    Vec3 subOrigin = turret.position().add(0.0, 0.45, 0.0);
+                    Vec3 subAim = target.isAlive() ? target.getBoundingBox().getCenter().subtract(subOrigin) : aim;
+                    TurretProjectileEntity sub = TurretProjectileEntity.create(level, turret, subOrigin.x, subOrigin.y, subOrigin.z)
+                            .setStyle(ProjectileStyle.CANNONBALL)
+                            .configure(subDmg, 1 + stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
+                                    stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                            .setMaxLifeTicks(life);
+                    sub.setNoGravity(true);
+                    sub.shoot(subAim.x, subAim.y, subAim.z, speed, 16.0F + stats.spreadDegrees());
+                    level.addFreshEntity(sub);
+                });
+            }
+        }
+
+        if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        level.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y, origin.z, 5, 0.15, 0.15, 0.15, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.9F, 0.2F);
+        return true;
+    }
+
+    private static boolean crossbowAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        TurretDefinition def = turret.getDefinition();
+        float speed = stats.pierce() > 0 ? 4.0F : def.projectileSpeed();
+        int life = Math.max(8, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.35, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.BOLT, 0, life, p -> {});
+        playTurretSound(level, turret.blockPosition(), SoundEvents.ARROW_SHOOT, 0.85F, 1.05F);
+
+        // Lv3 & Lv4 signature: 2-shot burst (t=0, t+2) within 30t cycle!
+        if (def.tier() >= 3) {
+            turret.scheduleDelayedAction(2, () -> {
+                Vec3 o2 = turret.position().add(0.0, 0.35, 0.0);
+                Vec3 a2 = target.isAlive() ? target.getBoundingBox().getCenter().subtract(o2) : aim;
+                fireZeroGVolley(level, turret, o2, a2, speed, stats, ProjectileStyle.BOLT, 0, life, p -> {});
+                playTurretSound(level, turret.blockPosition(), SoundEvents.ARROW_SHOOT, 0.75F, 1.12F);
+            });
+        }
+
+        if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        return true;
+    }
+
+    private static boolean superCrossbowAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        float speed = 3.0F;
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.35, 0.0);
+        Vec3 initialAim = target.getBoundingBox().getCenter().subtract(origin);
+
+        // Authentic 5-bolt seamless gatling stream (t+0, +2, +4, +6, +8) -> 35 base DPS + KB 1, throttled audio!
+        for (int i = 0; i < 5; i++) {
+            int delay = i * 2;
+            turret.scheduleDelayedAction(delay, () -> {
+                Vec3 o = turret.position().add(0.0, 0.35, 0.0);
+                Vec3 a = target.isAlive() ? target.getBoundingBox().getCenter().subtract(o) : initialAim;
+                fireZeroGVolley(level, turret, o, a, speed, stats, ProjectileStyle.BOLT, 1, life, p -> {});
+            });
+        }
+        if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, initialAim, stats);
+        }
+        playTurretSound(level, turret.blockPosition(), SoundEvents.ARROW_SHOOT, 0.32F, 1.35F);
+        return true;
+    }
+
     private static boolean heavyCrossbowAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        fireVolley(level, turret, target, stats, ProjectileStyle.HEAVY_BOLT, 0, 0, 0.0F, 0, 0, 3, 2, p -> {});
-        level.sendParticles(ParticleTypes.CRIT, turret.getX(), turret.getEyeY(), turret.getZ(), 6, 0.2, 0.2, 0.2, 0.08);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.CROSSBOW_SHOOT, 1.0F, 0.65F);
+        float speed = stats.pierce() > 0 ? 4.0F : 2.2F;
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.74, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        // Authentic Heavy Crossbow: high single-shot 35 dmg, base pierce 0 (scales with chip), heavy KB 2, zero-gravity!
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.HEAVY_BOLT, 2, life, p -> {});
+        if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        level.sendParticles(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 6, 0.2, 0.2, 0.2, 0.08);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.CROSSBOW_SHOOT, 1.0F, 0.55F);
         return true;
+    }
+
+    private static void fireZeroGVolley(ServerLevel level, BaseTurretEntity turret, Vec3 origin, Vec3 aim,
+                                        float speed, TurretStatsSnapshot stats, ProjectileStyle style,
+                                        int extraKnockback, int lifeTicks, Consumer<TurretProjectileEntity> customizer) {
+        Vec3[] dirs = stats.multishot()
+                ? new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                }
+                : new Vec3[] { aim };
+        for (Vec3 d : dirs) {
+            spawnSingleProjectile(level, turret, origin, d, speed, stats, style,
+                    0, 0, (float) stats.explosiveRatio(), stats.dryIceLevel(), stats.frailtyPercent(),
+                    0, extraKnockback, p -> {
+                        p.setNoGravity(true);
+                        p.setMaxLifeTicks(lifeTicks);
+                        customizer.accept(p);
+                    });
+        }
     }
 
     /**
@@ -159,11 +279,54 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Hurricane Ballista Lv1 / Lv2 (HurricanegenxinK + HurricaneA1FFFF + HurricaneA1JZ):
+     * - Slow zero-gravity wind arrow (1.0 / 1.2) with 3-step homing updates (t=5, 10, 15)
+     * - Quadratic flight-time damage multiplier up to 4.0x (Lv1: 3..12, Lv2: 4.5..18)
+     * - Temporary zero-gravity wind knockback launch (7t Lv1 / 10t Lv2) creating self-synergizing knock-farther -> hit-harder loop!
+     */
     private static boolean hurricaneAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        fireVolley(level, turret, target, stats, ProjectileStyle.HURRICANE_BOLT, 0, 0, 0.0F,
-                stats.dryIceLevel(), Math.max(20, stats.frailtyPercent()), 1, 2, p -> {});
-        level.sendParticles(ParticleTypes.CLOUD, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.2, 0.2, 0.2, 0.06);
+        TurretDefinition def = turret.getDefinition();
+        int floatTicks = def.tier() >= 3 ? 10 : 7;
+        float speed = def.projectileSpeed();
+        int life = Math.max(12, (int) Math.ceil(stats.range() * 1.2) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.35, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        // Main homing wind bolt
+        TurretProjectileEntity main = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.HURRICANE_BOLT)
+                .configure((float) stats.damage(), stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
+                        stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                .setHurricaneWind(floatTicks)
+                .setHoming(5, 5, 3, 0.85, 0.0, target)
+                .setMaxLifeTicks(life);
+        main.shoot(aim.x, aim.y, aim.z, speed, stats.spreadDegrees());
+        level.addFreshEntity(main);
+
+        // Multishot side arrows (non-homing HurricaneA3 faithful, still get quadratic distance damage & wind launch)
+        if (stats.multishot()) {
+            Vec3[] wings = new Vec3[] {
+                    new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                    new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+            };
+            for (Vec3 w : wings) {
+                TurretProjectileEntity wing = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                        .setStyle(ProjectileStyle.HURRICANE_BOLT)
+                        .configure((float) stats.damage(), stats.knockback(), 0, (float) stats.explosiveRatio(),
+                                stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setHurricaneWind(floatTicks)
+                        .setMaxLifeTicks(life);
+                wing.shoot(w.x, w.y, w.z, speed, stats.spreadDegrees());
+                level.addFreshEntity(wing);
+            }
+        }
+
+        if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        level.sendParticles(ParticleTypes.CLOUD, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.06);
         playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_SHOOT, 0.75F, 1.2F);
         return true;
     }

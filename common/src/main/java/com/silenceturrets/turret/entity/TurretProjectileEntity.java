@@ -3,6 +3,7 @@ package com.silenceturrets.turret.entity;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ProjectileStyle;
+import com.silenceturrets.turret.combat.TempZeroGravity;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -78,6 +79,7 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int hypothermiaLevel = 0;
     private int iceFrostTier = 0; // 1 = Lv1 frost splash + progressive slowness, 2 = Lv2/3 dual-zone heavy frost + AoE knockback
     private double iceSplashMultiplier = 1.0;
+    private int hurricaneFloatTicks = 0; // >0 = Hurricane Ballista quadratic flight-time scaling + safe zero-gravity wind launch
     private boolean candyPop = false;
     private boolean cloudLift = false;
 
@@ -184,6 +186,12 @@ public class TurretProjectileEntity extends AbstractArrow {
     public TurretProjectileEntity setIceFrostBurst(int tier, double damageMultiplier) {
         this.iceFrostTier = tier;
         this.iceSplashMultiplier = Math.max(0.5, damageMultiplier);
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setHurricaneWind(int floatTicks) {
+        this.hurricaneFloatTicks = floatTicks;
         this.setNoGravity(true);
         return this;
     }
@@ -414,6 +422,51 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (mortarSplashRadius > 0.0) {
             detonateMortar(serverLevel, result.getLocation());
             this.discard();
+            return;
+        }
+
+        if (hurricaneFloatTicks > 0) {
+            double flightMult = Math.min(4.0, 0.5 * Math.pow(1.4 + 0.08 * this.tickCount, 2.0));
+            float scaledDmg = (float) (turretDamage * flightMult);
+            if (bypassInvulnerableFrames) {
+                living.setInvulnerableTime(0);
+            }
+            boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), scaledDmg);
+            if (bypassInvulnerableFrames && living.isAlive()) {
+                living.setInvulnerableTime(0);
+            }
+            if (damaged) {
+                if (!(living instanceof Player)) {
+                    TempZeroGravity.apply(serverLevel, living, hurricaneFloatTicks);
+                    Vec3 vel = this.getDeltaMovement();
+                    double hpScale = Math.max(0.25, 1.0 - (living.getMaxHealth() / 70.0) * 0.25);
+                    double kbScale = 1.0 + turretKnockback * 0.5;
+                    double mult = hpScale * kbScale;
+                    living.setDeltaMovement(vel.x * mult, Math.max(0.18, vel.y * mult + 0.12), vel.z * mult);
+                    living.needsSync = true;
+                }
+                // Apply secondary chip effects (fire/dryIce/frailty/lifesteal) without double-pushing
+                int savedKb = this.turretKnockback;
+                this.turretKnockback = 0;
+                applyOnHitEffects(serverLevel, living, owner);
+                this.turretKnockback = savedKb;
+                serverLevel.sendParticles(ParticleTypes.CRIT, living.getX(), living.getY() + living.getBbHeight() * 0.5,
+                        living.getZ(), 6, 0.2, 0.2, 0.2, 0.25);
+                if (flightMult >= 2.5) {
+                    serverLevel.sendParticles(ParticleTypes.GUST, living.getX(), living.getY() + living.getBbHeight() * 0.5,
+                            living.getZ(), 2, 0.25, 0.25, 0.25, 0.05);
+                }
+                if (!TurretConfig.muteTurretSounds()) {
+                    serverLevel.playSound(null, living.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG,
+                            SoundSource.BLOCKS, 0.75F, (float) (0.9 + flightMult * 0.1));
+                }
+            }
+            if (this.pierceRemaining > 0) {
+                this.pierceRemaining--;
+                this.homingMaxUpdates = this.homingUpdatesDone; // Stop homing once pierced
+            } else {
+                this.discard();
+            }
             return;
         }
 
