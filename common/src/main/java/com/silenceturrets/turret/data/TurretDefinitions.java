@@ -74,7 +74,7 @@ public final class TurretDefinitions {
     public static final TurretDefinition BALL_LIGHTNING_GEN = turret("ball_lightning_generator", TurretFaction.ELECTRIC, 3, 30, 18, 5.5, 5.5, 70, 18, 0.25F, BEHAVIOR_BALL_LIGHTNING, "ball_lightning_gen", "ball_lightning_generator.png");
     public static final TurretDefinition PLASMA_TURRET = turret("plasma_turret", TurretFaction.ELECTRIC, 3, 40, 18, 12.0, 12.0, 36, 20, 3.6F, BEHAVIOR_RAPID_ELECTRO, "plasma_turret", "plasma_turret.png");
     public static final TurretDefinition PLASMA_RAIL = turret("plasma_rail_turret", TurretFaction.ELECTRIC, 3, 40, 18, 25.0, 25.0, 60, 30, 4.5F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
-    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 38.0, 38.0, 50, 34, 5.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
+    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 38.0, 38.0, 50, 34, 5.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret_2.png");
     public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.16F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
 
     // --- 3. ACID FACTION ---

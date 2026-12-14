@@ -98,6 +98,8 @@ public class BaseTurretEntity extends PathfinderMob {
     private int dummyWindowStartTick = 0;
     @Nullable
     private LivingEntity lockedTarget;
+    @Nullable
+    private BlockPos basePos;
 
     public BaseTurretEntity(EntityType<? extends BaseTurretEntity> type, Level level) {
         super(type, level);
@@ -146,6 +148,14 @@ public class BaseTurretEntity extends PathfinderMob {
         if (armor != null) {
             armor.setBaseValue(def.baseArmor());
         }
+    }
+
+    public void setBasePos(@Nullable BlockPos pos) {
+        this.basePos = pos != null ? pos.immutable() : null;
+    }
+
+    public BlockPos getEffectiveBasePos() {
+        return this.basePos != null ? this.basePos : this.blockPosition();
     }
 
     public SimpleContainer getTurretInventory() {
@@ -469,12 +479,13 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
-        // Remove linked base block if directly beneath/inside
-        BlockPos basePos = this.blockPosition();
-        if (ModContent.TURRET_BASE_BLOCK != null && level.getBlockState(basePos).is(ModContent.TURRET_BASE_BLOCK.get())) {
-            level.removeBlock(basePos, false);
-        }
+        // Discard first so TurretBaseBlock removal hooks do not re-enter
         this.discard();
+        // Remove linked base block strictly at this turret's own base position
+        BlockPos linkedBase = getEffectiveBasePos();
+        if (ModContent.TURRET_BASE_BLOCK != null && level.getBlockState(linkedBase).is(ModContent.TURRET_BASE_BLOCK.get())) {
+            level.removeBlock(linkedBase, false);
+        }
     }
 
     @Override
@@ -566,6 +577,9 @@ public class BaseTurretEntity extends PathfinderMob {
         output.putString("TurretDefinition", getDefinition().id().toString());
         output.putInt("TargetMode", getTargetMode().id());
         output.putInt("TargetPriority", getTargetPriority().id());
+        if (this.basePos != null) {
+            output.putLong("BasePos", this.basePos.asLong());
+        }
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             items.set(i, inventory.getItem(i));
@@ -583,6 +597,8 @@ public class BaseTurretEntity extends PathfinderMob {
         }
         setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
         setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
+        long savedBase = input.getLongOr("BasePos", Long.MIN_VALUE);
+        this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
         for (int i = 0; i < INVENTORY_SIZE; i++) {

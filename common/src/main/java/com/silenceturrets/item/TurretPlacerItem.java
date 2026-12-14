@@ -1,5 +1,6 @@
 package com.silenceturrets.item;
 
+import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -56,6 +57,7 @@ public class TurretPlacerItem extends Item {
             }
             BaseTurretEntity turret = new BaseTurretEntity(ModContent.TURRET_ENTITY.get(), serverLevel);
             turret.setDefinition(definition);
+            turret.setBasePos(placePos);
             turret.setPos(placePos.getX() + 0.5, placePos.getY() + 0.25, placePos.getZ() + 0.5);
 
             // Restore HP proportional to remaining item durability
@@ -68,6 +70,9 @@ public class TurretPlacerItem extends Item {
             }
 
             serverLevel.addFreshEntity(turret);
+            if (serverLevel.getBlockEntity(placePos) instanceof TurretBaseBlockEntity baseBe) {
+                baseBe.setMountedTurretUuid(turret.getUUID());
+            }
             if (context.getPlayer() == null || !context.getPlayer().getAbilities().instabuild) {
                 stack.shrink(1);
             }

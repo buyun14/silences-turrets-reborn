@@ -3,10 +3,12 @@
 Auto-ports Silence's Turrets v2.14.3 Blockbench 3D EntityModels (SRG 1.20.1 -> Mojmap MC 26.3),
 turret entity textures, item icons, mob effect icons, custom sounds, and MC 26.3 item definitions.
 """
+import io
 import json
 import pathlib
 import re
 import zipfile
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JAR_PATH = ROOT / "temp/silence_s_turrets-2.14.3-forge-1.20.1.jar"
@@ -75,17 +77,19 @@ ENTITY_TEXTURE_MAP = {
     "dart_launcher_level1.png": "sanbiao1.png",
     "dart_launcher_level2.png": "biaodu1t.png",
     "giant_dart_launcher_level1.png": "gbiaot.png",
-    "giant_dart_launcher_level2.png": "gbiao2t2.png",
+    "giant_dart_launcher_level2.png": "gbiao2t1.png",
     "sentry_gun_level1.png": "bl1t.png",
     "candy_turret_level1.png": "candyt.png",
     "firework_launcher.png": "firework2t3.png",
+    "modified_firework_launcher.png": "firework2t5.png",
     "biological_jamming_device.png": "swgrt.png",
-    "rapid_electro_turret_level1.png": "sjp1t2.png",
-    "rapid_electro_turret_level2.png": "sjp2t2.png",
-    "ball_lightning_generator.png": "qzsdtg.png",
-    "plasma_turret.png": "dcp5tg.png",
-    "plasma_rail_turret.png": "dcp2tg.png",
-    "black_hole_generator.png": "hd22.png",
+    "rapid_electro_turret_level1.png": "sjp1t1.png",
+    "rapid_electro_turret_level2.png": "sjp3t1.png",
+    "ball_lightning_generator.png": "qzsdt.png",
+    "plasma_turret.png": "dcp5t.png",
+    "plasma_rail_turret.png": "dcp2t.png",
+    "plasma_rail_turret_2.png": "dcp3t.png",
+    "black_hole_generator.png": "hd2.png",
     "acid_eater_level1.png": "suant.png",
     "acid_crossbow_turret_level1.png": "acidarrow2t.png",
     "acid_mortar_level1.png": "acidmortar1t1.png",
@@ -94,13 +98,31 @@ ENTITY_TEXTURE_MAP = {
     "hellraiser_level2.png": "die2t.png",
     "hellraiser_level3.png": "die3t.png",
     "hellraiser_level4.png": "die4t.png",
-    "soul_ballista_level1.png": "soulnu1t2.png",
-    "soul_ballista_level2.png": "soulnu2t2.png",
+    "soul_ballista_level1.png": "soulnu1t.png",
+    "soul_ballista_level2.png": "soulnu2t.png",
     "sticky_bomb_battery.png": "nxzdt.png",
     "amethyst_cannon.png": "zijjnp1t.png",
     "tyrant_cannon_level1.png": "bjt1.png",
     "tyrant_cannon_level2.png": "bjt2.png",
     "cloud_cannon.png": "cloud1t.png",
+    "healing_pylon_level1.png": "healtower2t1.png",
+    "healing_pylon_level2.png": "healtower3t3.png",
+    "healing_pylon_level3.png": "healtower4t1.png",
+    "healing_pylon_level4.png": "healtower5t1.png",
+}
+
+# Separate emissive glow overlays from the original RenderLayers (composited onto base + saved as *_glow.png)
+ENTITY_GLOW_MAP = {
+    "giant_dart_launcher_level2.png": "gbiao2t2.png",
+    "rapid_electro_turret_level1.png": "sjp1t2.png",
+    "rapid_electro_turret_level2.png": "sjp2t2.png",
+    "ball_lightning_generator.png": "qzsdtg.png",
+    "plasma_turret.png": "dcp5tg.png",
+    "plasma_rail_turret.png": "dcp2tg.png",
+    "plasma_rail_turret_2.png": "dcp2tg.png",
+    "black_hole_generator.png": "hd22.png",
+    "soul_ballista_level1.png": "soulnu1t2.png",
+    "soul_ballista_level2.png": "soulnu2t2.png",
     "healing_pylon_level1.png": "healtower2t2.png",
     "healing_pylon_level2.png": "healtower3t4.png",
     "healing_pylon_level3.png": "healtower4t2.png",
@@ -380,11 +402,27 @@ def extract_assets():
         d.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(JAR_PATH, "r") as zf:
-        # 1. Entity textures
+        # 1. Entity textures (compositing glow overlays onto base + exporting *_glow.png for emissive RenderLayer)
         ent_count = 0
+        glow_count = 0
         for dst_name, src_name in ENTITY_TEXTURE_MAP.items():
             src_path = f"assets/silence_s_defense_tower/textures/entities/{src_name}"
-            (ent_dir / dst_name).write_bytes(zf.read(src_path))
+            base_bytes = zf.read(src_path)
+            if dst_name in ENTITY_GLOW_MAP:
+                glow_src = f"assets/silence_s_defense_tower/textures/entities/{ENTITY_GLOW_MAP[dst_name]}"
+                glow_bytes = zf.read(glow_src)
+                glow_dst = dst_name.replace(".png", "_glow.png")
+                (ent_dir / glow_dst).write_bytes(glow_bytes)
+                glow_count += 1
+                base_img = Image.open(io.BytesIO(base_bytes)).convert("RGBA")
+                glow_img = Image.open(io.BytesIO(glow_bytes)).convert("RGBA")
+                if base_img.size == glow_img.size:
+                    composited = Image.alpha_composite(base_img, glow_img)
+                    composited.save(ent_dir / dst_name)
+                else:
+                    (ent_dir / dst_name).write_bytes(base_bytes)
+            else:
+                (ent_dir / dst_name).write_bytes(base_bytes)
             ent_count += 1
 
         # 2. Item textures + MC 26.3 item definition + item model JSON
@@ -436,7 +474,7 @@ def extract_assets():
             encoding="utf-8",
         )
 
-    print(f"Extracted {ent_count} entity textures, {itm_count} item textures/models, {eff_count} effect icons, and 2 sounds.")
+    print(f"Extracted {ent_count} entity textures (+{glow_count} emissive glow layers), {itm_count} item textures/models, {eff_count} effect icons, and 2 sounds.")
 
 
 if __name__ == "__main__":

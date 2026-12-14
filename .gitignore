@@ -22,4 +22,6 @@ temp/
 
 # OS
 .DS_Store
+__pycache__/
+*.pyc
 Thumbs.db
