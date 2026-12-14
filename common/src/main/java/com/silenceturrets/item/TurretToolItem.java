@@ -38,6 +38,9 @@ public class TurretToolItem extends Item {
         if (!(target instanceof BaseTurretEntity turret)) {
             return InteractionResult.PASS;
         }
+        if (turret.getDefinition().hostile() && !player.getAbilities().instabuild) {
+            return InteractionResult.PASS;
+        }
         if (!(player.level() instanceof ServerLevel serverLevel)) {
             return InteractionResult.SUCCESS;
         }

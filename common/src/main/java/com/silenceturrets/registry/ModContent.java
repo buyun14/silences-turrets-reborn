@@ -15,6 +15,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
+import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -34,10 +35,11 @@ public final class ModContent {
     private ModContent() {
     }
 
-    // Entities (3 unified entities replacing 143 original classes!)
+    // Entities (4 unified entities replacing 143 original classes!)
     public static Supplier<EntityType<BaseTurretEntity>> TURRET_ENTITY;
     public static Supplier<EntityType<TurretProjectileEntity>> TURRET_PROJECTILE;
     public static Supplier<EntityType<FieldOrbEntity>> FIELD_ORB_ENTITY;
+    public static Supplier<EntityType<TurretSubmarineEntity>> SUBMARINE_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
@@ -125,10 +127,11 @@ public final class ModContent {
     public static Supplier<Item> SLIME_ARMOR_1;
     public static Supplier<Item> NETHERITE_ARMOR_1;
 
-    // Tools
+    // Tools & Vehicles
     public static Supplier<Item> GLOVES;
     public static Supplier<Item> WELDING_TORCH;
     public static Supplier<Item> HAMMER;
+    public static Supplier<Item> SUBMARINE_PLACER;
 
     // Global Tech Upgrades & Shards
     public static Supplier<Item> TECH_DAMAGE_1;

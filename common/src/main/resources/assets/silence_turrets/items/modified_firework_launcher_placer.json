@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "silence_turrets:item/modified_firework_launcher_placer"
+  }
+}

@@ -298,6 +298,14 @@ def generate():
                  {"E": mc("emerald_block"), "G": mc("glistering_melon_slice"), "D": mc("diamond_block"), "C": st("driving_core_4"), "T": st("healing_pylon_level3_placer")},
                  st("healing_pylon_level4_placer"))
 
+    # 8f. Utility Entities (Submarine & Test Robot DPS Dummy)
+    write_shaped("submarine_placer", ["IGI", "CPC", "IRI"],
+                 {"I": mc("iron_block"), "G": mc("tinted_glass"), "C": st("driving_core_2"), "P": mc("prismarine_crystals"), "R": mc("redstone_block")},
+                 st("submarine_placer"))
+    write_shaped("test_robot_placer", [" I ", "ATA", " I "],
+                 {"I": mc("iron_ingot"), "A": mc("armor_stand"), "T": mc("target")},
+                 st("test_robot_placer"))
+
     files = list(OUT.glob("*.json"))
     print(f"Generated {len(files)} MC 26.3 survival recipes in {OUT}")
 

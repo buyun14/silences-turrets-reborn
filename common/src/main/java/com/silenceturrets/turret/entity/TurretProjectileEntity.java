@@ -71,9 +71,34 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
     }
 
+    private boolean isShooterHostile() {
+        return this.getOwner() instanceof BaseTurretEntity turret && turret.getDefinition().hostile();
+    }
+
+    private boolean canDamageTarget(Entity target) {
+        if (target == this.getOwner()) {
+            return false;
+        }
+        boolean hostileShooter = isShooterHostile();
+        if (hostileShooter) {
+            if (target instanceof BaseTurretEntity other && other.getDefinition().hostile()) {
+                return false;
+            }
+            return target instanceof LivingEntity;
+        }
+        // Friendly shooter (friendly turret or submarine)
+        if (target instanceof Player || target instanceof TurretSubmarineEntity) {
+            return false;
+        }
+        if (target instanceof BaseTurretEntity other) {
+            return other.getDefinition().hostile() || other.getDefinition().trainingDummy();
+        }
+        return target instanceof LivingEntity;
+    }
+
     @Override
     protected boolean canHitEntity(Entity target) {
-        if (target instanceof BaseTurretEntity || target instanceof Player) {
+        if (!canDamageTarget(target)) {
             return false;
         }
         return super.canHitEntity(target);
@@ -86,7 +111,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
         Entity hit = result.getEntity();
         Entity owner = this.getOwner();
-        if (!(hit instanceof LivingEntity living) || hit instanceof BaseTurretEntity || hit instanceof Player) {
+        if (!(hit instanceof LivingEntity living) || !canDamageTarget(hit)) {
             this.discard();
             return;
         }
@@ -122,7 +147,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 float splashDmg = turretDamage * explosiveRatio;
                 var area = living.getBoundingBox().inflate(2.5);
                 for (LivingEntity nearby : serverLevel.getEntitiesOfClass(LivingEntity.class, area)) {
-                    if (nearby != living && !(nearby instanceof BaseTurretEntity) && !(nearby instanceof Player)) {
+                    if (nearby != living && canDamageTarget(nearby)) {
                         nearby.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner), splashDmg);
                     }
                 }

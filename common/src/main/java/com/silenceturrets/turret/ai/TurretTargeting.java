@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Native zero-entity raycast targeting system.
- * Completely eliminates MCreator's Baton1ProjectileEntity LOS hack and 50-block GC scan.
+ * Native zero-entity raycast targeting system supporting friendly turrets,
+ * hostile modified turrets, and training dummies cleanly.
  */
 public final class TurretTargeting {
     private TurretTargeting() {
@@ -28,14 +28,44 @@ public final class TurretTargeting {
         if (candidate == null || !candidate.isAlive() || candidate.isRemoved() || candidate.isSpectator()) {
             return false;
         }
-        if (candidate == turret || candidate instanceof BaseTurretEntity || candidate instanceof Player) {
+        if (candidate == turret) {
             return false;
         }
+        if (turret.getDefinition().trainingDummy()) {
+            return false;
+        }
+        if (turret.distanceToSqr(candidate) > maxRange * maxRange) {
+            return false;
+        }
+
+        boolean turretHostile = turret.getDefinition().hostile();
+        if (turretHostile) {
+            // Hostile modified turrets attack survival/adventure players and friendly turrets
+            if (candidate instanceof Player player) {
+                return !player.isCreative() && !player.isSpectator() && hasLineOfSight(turret, candidate);
+            }
+            if (candidate instanceof BaseTurretEntity otherTurret) {
+                return !otherTurret.getDefinition().hostile() && hasLineOfSight(turret, candidate);
+            }
+            return false;
+        }
+
+        // Friendly turret targeting rules
         TargetMode mode = turret.getTargetMode();
         if (mode == TargetMode.CEASE_FIRE) {
             return false;
         }
-        if (turret.distanceToSqr(candidate) > maxRange * maxRange) {
+        if (candidate instanceof Player) {
+            return false;
+        }
+        if (candidate instanceof BaseTurretEntity otherTurret) {
+            // Friendly turrets engage hostile turrets, and can engage training dummies in ALL_MOBS mode
+            if (otherTurret.getDefinition().hostile()) {
+                return hasLineOfSight(turret, candidate);
+            }
+            if (otherTurret.getDefinition().trainingDummy() && mode == TargetMode.ALL_MOBS) {
+                return hasLineOfSight(turret, candidate);
+            }
             return false;
         }
         boolean isHostile = candidate instanceof Enemy;
@@ -67,7 +97,10 @@ public final class TurretTargeting {
 
     @Nullable
     public static LivingEntity findBestTarget(BaseTurretEntity turret, double range) {
-        if (turret.getTargetMode() == TargetMode.CEASE_FIRE) {
+        if (turret.getDefinition().trainingDummy()) {
+            return null;
+        }
+        if (!turret.getDefinition().hostile() && turret.getTargetMode() == TargetMode.CEASE_FIRE) {
             return null;
         }
         AABB box = turret.getBoundingBox().inflate(range);

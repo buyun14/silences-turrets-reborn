@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "silence_turrets:nether_core_1"
+    },
+    "title": {
+      "translate": "advancements.silence_turrets.nether_core_1.title"
+    },
+    "description": {
+      "translate": "advancements.silence_turrets.nether_core_1.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "silence_turrets:nether_core_1"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "silence_turrets:driving_core_1"
+}

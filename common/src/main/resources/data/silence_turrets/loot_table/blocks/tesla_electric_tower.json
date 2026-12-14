@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "silence_turrets:tesla_electric_tower"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "silence_turrets:blocks/tesla_electric_tower"
+}

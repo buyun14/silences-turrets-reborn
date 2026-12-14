@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "silence_turrets:driving_core_2"
+    },
+    "title": {
+      "translate": "advancements.silence_turrets.driving_core_2.title"
+    },
+    "description": {
+      "translate": "advancements.silence_turrets.driving_core_2.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "silence_turrets:driving_core_2"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "silence_turrets:core_upgrade_table"
+}

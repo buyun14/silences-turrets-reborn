@@ -1,0 +1,36 @@
+{
+  "display": {
+    "icon": {
+      "id": "silence_turrets:counter_2"
+    },
+    "title": {
+      "translate": "advancements.silence_turrets.super_counter.title"
+    },
+    "description": {
+      "translate": "advancements.silence_turrets.super_counter.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "silence_turrets:counter_2"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ],
+  "sends_telemetry_event": false,
+  "parent": "silence_turrets:research_table"
+}

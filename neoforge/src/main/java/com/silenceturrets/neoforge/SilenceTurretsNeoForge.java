@@ -28,6 +28,7 @@ import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
 import com.silenceturrets.item.TurretModuleItem;
 import com.silenceturrets.item.TurretPlacerItem;
+import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.TurretActionPayload;
@@ -38,6 +39,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
+import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -165,9 +167,16 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("field_orb"))));
+        DeferredHolder<EntityType<?>, EntityType<TurretSubmarineEntity>> subEntity = ENTITIES.register("submarine", () ->
+                EntityType.Builder.of(TurretSubmarineEntity::new, MobCategory.MISC)
+                        .sized(1.3F, 1.1F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("submarine"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
+        ModContent.SUBMARINE_ENTITY = subEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
@@ -273,10 +282,11 @@ public final class SilenceTurretsNeoForge {
             b.additiveSpeed += 0.20;
         }, p));
 
-        // Tools
+        // Tools & Vehicles
         ModContent.GLOVES = ITEMS.registerItem("gloves", p -> new TurretToolItem(TurretToolItem.Kind.GLOVES, p));
         ModContent.WELDING_TORCH = ITEMS.registerItem("welding_torch", p -> new TurretToolItem(TurretToolItem.Kind.WELDING_TORCH, p));
         ModContent.HAMMER = ITEMS.registerItem("hammer", p -> new TurretToolItem(TurretToolItem.Kind.HAMMER, p));
+        ModContent.SUBMARINE_PLACER = ITEMS.registerItem("submarine_placer", TurretSubmarinePlacerItem::new);
 
         // Global Tech Upgrades & Shards
         ModContent.TECH_DAMAGE_1 = ITEMS.registerItem("tech_damage", p -> new TechUpgradeItem(TechUpgradeItem.Stat.DAMAGE, p));
@@ -301,6 +311,7 @@ public final class SilenceTurretsNeoForge {
 
     private void onRegisterAttributes(EntityAttributeCreationEvent event) {
         event.put(ModContent.TURRET_ENTITY.get(), BaseTurretEntity.createAttributes().build());
+        event.put(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineEntity.createAttributes().build());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

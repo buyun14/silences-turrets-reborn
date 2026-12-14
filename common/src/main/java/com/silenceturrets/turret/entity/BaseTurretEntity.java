@@ -83,6 +83,7 @@ public class BaseTurretEntity extends PathfinderMob {
     private TurretDefinition cachedDefinition = TurretDefinitions.CANNON_LV1;
     private TurretStatsSnapshot cachedStats;
     private int lastTechRevision = -1;
+    private int lastDefGeneration = -1;
     private boolean statsDirty = true;
 
     private int attackCooldown = 0;
@@ -90,6 +91,9 @@ public class BaseTurretEntity extends PathfinderMob {
     private int burstDelayTicks = 0;
     private int standbyTicks = 0;
     private int passiveRegenTicks = 0;
+    private int dummyLastHitTick = -200;
+    private double dummyWindowDamage = 0.0;
+    private int dummyWindowStartTick = 0;
     @Nullable
     private LivingEntity lockedTarget;
 
@@ -125,9 +129,12 @@ public class BaseTurretEntity extends PathfinderMob {
 
     public TurretDefinition getDefinition() {
         Identifier syncedId = Identifier.tryParse(this.entityData.get(DATA_DEFINITION_ID));
-        if (syncedId != null && !syncedId.equals(cachedDefinition.id())) {
+        int gen = TurretDefinitions.reloadGeneration();
+        if (syncedId != null && (!syncedId.equals(cachedDefinition.id()) || gen != lastDefGeneration)) {
             cachedDefinition = TurretDefinitions.getOrDefault(syncedId);
+            lastDefGeneration = gen;
             statsDirty = true;
+            applyBaseAttributes(cachedDefinition);
         }
         return cachedDefinition;
     }
@@ -217,6 +224,15 @@ public class BaseTurretEntity extends PathfinderMob {
 
         TurretStatsSnapshot stats = getStats();
         TurretDefinition def = getDefinition();
+
+        // Training dummy: auto-reset HP after 3s out of combat and never fires
+        if (def.trainingDummy()) {
+            if (this.tickCount - dummyLastHitTick >= 60 && this.getHealth() < this.getMaxHealth()) {
+                this.setHealth(this.getMaxHealth());
+                this.dummyWindowDamage = 0.0;
+            }
+            return;
+        }
 
         // Passive regeneration every 20 ticks (fixes original bug where turrets only healed when firing!)
         if (stats.healPerSecond() > 0.0 && this.getHealth() < this.getMaxHealth()) {
@@ -310,13 +326,40 @@ public class BaseTurretEntity extends PathfinderMob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        // Immune to friendly turret fire, drown, fall, suffocation, poison clouds
+        // Block same-side turret friendly fire, drown, fall, suffocation, cactus
         Entity attacker = source.getEntity();
-        if (attacker instanceof BaseTurretEntity) {
-            return false;
+        TurretDefinition def = getDefinition();
+        if (attacker instanceof BaseTurretEntity otherTurret && !def.trainingDummy()) {
+            if (otherTurret.getDefinition().hostile() == def.hostile()) {
+                return false;
+            }
         }
         if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CACTUS)) {
             return false;
+        }
+
+        // Training dummy DPS readout & never dies from standard hits
+        if (def.trainingDummy()) {
+            boolean dummyResult = super.hurtServer(level, source, amount);
+            if (dummyResult) {
+                if (this.tickCount - dummyLastHitTick > 100) {
+                    this.dummyWindowDamage = 0.0;
+                    this.dummyWindowStartTick = this.tickCount;
+                }
+                this.dummyWindowDamage += amount;
+                this.dummyLastHitTick = this.tickCount;
+                double elapsedSec = Math.max(1.0, (this.tickCount - this.dummyWindowStartTick) / 20.0);
+                double dps = this.dummyWindowDamage / elapsedSec;
+                Component readout = Component.literal(String.format(
+                        "[Test Robot] Hit: %.1f | Rolling DPS: %.1f | Total: %.1f", amount, dps, this.dummyWindowDamage));
+                for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(24.0))) {
+                    player.sendOverlayMessage(readout);
+                }
+                if (this.getHealth() < 10.0F) {
+                    this.setHealth(this.getMaxHealth());
+                }
+            }
+            return dummyResult;
         }
 
         TurretStatsSnapshot stats = getStats();
@@ -364,6 +407,9 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void onTurretKill(ServerLevel level, LivingEntity victim) {
+        if (getDefinition().hostile()) {
+            return;
+        }
         TurretStatsSnapshot stats = getStats();
         TurretTechSavedData tech = TurretTechSavedData.get(level);
         if (stats.killMultiplier() > 0) {
@@ -376,6 +422,13 @@ public class BaseTurretEntity extends PathfinderMob {
             if (shard != null) {
                 this.spawnAtLocation(level, new ItemStack(shard), 0.6F);
             }
+        }
+        // Sustainable survival Soul drop from Nether turrets or Soul Burning kills
+        boolean soulEligible = getDefinition().faction() == com.silenceturrets.api.TurretFaction.NETHER
+                || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING))
+                || level.dimension() == Level.NETHER;
+        if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < 0.25) {
+            this.spawnAtLocation(level, new ItemStack(ModContent.SOUL.get()), 0.5F);
         }
     }
 
@@ -424,6 +477,11 @@ public class BaseTurretEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
+            if (getDefinition().hostile()) {
+                dropHostileSalvage(serverLevel);
+                this.discard();
+                return;
+            }
             // Fixes original DCP2siProcedure bugs: ALL armor & module slots always drop cleanly!
             disassemble(serverLevel, true);
             return;
@@ -431,13 +489,47 @@ public class BaseTurretEntity extends PathfinderMob {
         super.die(source);
     }
 
+    private void dropHostileSalvage(ServerLevel level) {
+        if (ModContent.COIN != null) {
+            this.spawnAtLocation(level, new ItemStack(ModContent.COIN.get(), 1 + this.random.nextInt(2)), 0.5F);
+        }
+        if (ModContent.PRECISION_COMPONENTS_1 != null) {
+            this.spawnAtLocation(level, new ItemStack(ModContent.PRECISION_COMPONENTS_1.get()), 0.5F);
+        }
+        if (ModContent.DRIVING_CORE_2 != null && this.random.nextDouble() < 0.25) {
+            this.spawnAtLocation(level, new ItemStack(ModContent.DRIVING_CORE_2.get()), 0.5F);
+        }
+        if (this.random.nextDouble() < 0.35 && ModContent.POWER_CHIP_1 != null) {
+            Item[] chips = new Item[] {
+                    ModContent.POWER_CHIP_1.get(), ModContent.QUICK_LOADING_1.get(),
+                    ModContent.FURY_CHIP_1.get(), ModContent.PIERCING_1.get(), ModContent.OVERLOAD_1.get()
+            };
+            this.spawnAtLocation(level, new ItemStack(chips[this.random.nextInt(chips.length)]), 0.5F);
+        }
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (getDefinition().hostile() && !player.isCreative()) {
+            return InteractionResult.PASS;
+        }
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() == (ModContent.GLOVES != null ? ModContent.GLOVES.get() : null)
                 || held.getItem() == (ModContent.WELDING_TORCH != null ? ModContent.WELDING_TORCH.get() : null)
                 || held.getItem() == (ModContent.HAMMER != null ? ModContent.HAMMER.get() : null)) {
             return InteractionResult.PASS;
+        }
+        if (getDefinition().trainingDummy()) {
+            if (player instanceof ServerPlayer sp) {
+                if (player.isShiftKeyDown()) {
+                    disassemble(sp.level(), false);
+                } else {
+                    this.setHealth(this.getMaxHealth());
+                    this.dummyWindowDamage = 0.0;
+                    sp.sendOverlayMessage(Component.literal("[Test Robot] DPS counter reset. Shift+Right-Click to pack."));
+                }
+            }
+            return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
             Services.PLATFORM.openTurretMenu(serverPlayer, this);

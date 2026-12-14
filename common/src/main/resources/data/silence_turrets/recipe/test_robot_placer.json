@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "ATA",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "A": "minecraft:armor_stand",
+    "T": "minecraft:target"
+  },
+  "result": {
+    "id": "silence_turrets:test_robot_placer"
+  }
+}

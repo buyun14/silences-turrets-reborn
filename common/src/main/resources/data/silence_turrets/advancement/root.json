@@ -1,0 +1,47 @@
+{
+  "display": {
+    "icon": {
+      "id": "silence_turrets:cannon_level1_placer"
+    },
+    "title": {
+      "translate": "advancements.silence_turrets.root.title"
+    },
+    "description": {
+      "translate": "advancements.silence_turrets.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:gui/advancements/backgrounds/stone"
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:iron_ingot"
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:redstone"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0",
+      "has_1"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

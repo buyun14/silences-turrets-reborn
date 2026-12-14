@@ -13,7 +13,9 @@ import net.minecraft.resources.Identifier;
  * with all 28 original registry typos corrected and each mapped to its ported Blockbench 3D model.
  */
 public final class TurretDefinitions {
-    private static final Map<Identifier, TurretDefinition> REGISTRY = new LinkedHashMap<>();
+    private static final Map<Identifier, TurretDefinition> BUILTIN = new LinkedHashMap<>();
+    private static final Map<Identifier, TurretDefinition> ACTIVE = new LinkedHashMap<>();
+    private static volatile int reloadGeneration = 0;
 
     // Attack & support behavior identifiers
     public static final Identifier BEHAVIOR_BALLISTIC = SilenceTurrets.id("ballistic");
@@ -104,7 +106,37 @@ public final class TurretDefinitions {
     public static final TurretDefinition HEALING_PYLON_LV3 = pylon("healing_pylon_level3", 3, 400, 18, 25, 20.0, 1.7, "healing_pylon_level3", "healing_pylon_level3.png");
     public static final TurretDefinition HEALING_PYLON_LV4 = pylon("healing_pylon_level4", 4, 600, 18, 25, 20.0, 2.0, "healing_pylon_level4", "healing_pylon_level4.png");
 
+    // --- 6. HOSTILE MODIFIED TURRETS (3 wild enemy variants) ---
+    public static final TurretDefinition MODIFIED_FIREWORK_LAUNCHER = special(
+            "modified_firework_launcher", TurretFaction.DRIVING, 3, 40, 12, 6.0, 6.0, 50, 18, 2.0F,
+            BEHAVIOR_FIREWORK_AOE, "firework_launcher", "modified_firework_launcher.png", true, false);
+    public static final TurretDefinition MODIFIED_AMETHYST_CANNON = special(
+            "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 5.0, 5.0, 48, 18, 2.2F,
+            BEHAVIOR_BALLISTIC, "amethyst_cannon", "modified_amethyst_cannon.png", true, false);
+    public static final TurretDefinition MODIFIED_SENTRY_GUN = special(
+            "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 3.0, 14, 17, 2.8F,
+            BEHAVIOR_BALLISTIC, "sentry_gun", "modified_sentry_gun.png", true, false);
+
+    // --- 7. TRAINING / DPS TEST ROBOT (fixes original `text_robot` typo!) ---
+    public static final TurretDefinition TEST_ROBOT = special(
+            "test_robot", TurretFaction.SUPPORT, 1, 200, 0, 0.0, 0.0, 200, 0, 0.0F,
+            BEHAVIOR_JAMMER, "sentry_gun", "test_robot.png", false, true);
+
     private TurretDefinitions() {
+    }
+
+    private static TurretDefinition special(String path, TurretFaction faction, int tier,
+                                            double hp, double armor, double dmg, double maxDmg,
+                                            int cooldown, double range, float projSpeed,
+                                            Identifier behavior, String modelKey, String texFile,
+                                            boolean hostile, boolean trainingDummy) {
+        return register(new TurretDefinition(
+                SilenceTurrets.id(path), faction, tier, hp, armor, dmg, maxDmg,
+                cooldown, range, projSpeed, behavior,
+                SilenceTurrets.id(modelKey),
+                SilenceTurrets.id("textures/entity/turret/" + texFile),
+                0.0, 1.0, false, hostile, trainingDummy
+        ));
     }
 
     private static TurretDefinition turret(String path, TurretFaction faction, int tier,
@@ -132,15 +164,41 @@ public final class TurretDefinitions {
     }
 
     public static TurretDefinition register(TurretDefinition definition) {
-        REGISTRY.put(definition.id(), definition);
+        BUILTIN.put(definition.id(), definition);
+        ACTIVE.put(definition.id(), definition);
         return definition;
     }
 
+    public static synchronized void applyDatapackOverrides(Map<Identifier, TurretDefinition> overrides) {
+        ACTIVE.clear();
+        ACTIVE.putAll(BUILTIN);
+        ACTIVE.putAll(overrides);
+        reloadGeneration++;
+    }
+
+    public static synchronized void resetToDefaults() {
+        ACTIVE.clear();
+        ACTIVE.putAll(BUILTIN);
+        reloadGeneration++;
+    }
+
+    public static int reloadGeneration() {
+        return reloadGeneration;
+    }
+
     public static TurretDefinition getOrDefault(Identifier id) {
-        return REGISTRY.getOrDefault(id, CANNON_LV1);
+        return ACTIVE.getOrDefault(id, BUILTIN.getOrDefault(id, CANNON_LV1));
+    }
+
+    public static boolean contains(Identifier id) {
+        return ACTIVE.containsKey(id);
     }
 
     public static Collection<TurretDefinition> all() {
-        return Collections.unmodifiableCollection(REGISTRY.values());
+        return Collections.unmodifiableCollection(ACTIVE.values());
+    }
+
+    public static Collection<TurretDefinition> builtinAll() {
+        return Collections.unmodifiableCollection(BUILTIN.values());
     }
 }
