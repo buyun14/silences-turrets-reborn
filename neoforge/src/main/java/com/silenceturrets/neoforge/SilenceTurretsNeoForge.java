@@ -3,10 +3,14 @@ package com.silenceturrets.neoforge;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.LaboratoryBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.ResearchTableBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
+import com.silenceturrets.block.VarietyStoreBlock;
+import com.silenceturrets.block.VendingMachineBlock;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
@@ -102,18 +106,34 @@ public final class SilenceTurretsNeoForge {
                 p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion());
         DeferredBlock<TrapCopperBulbBlock> trapBulb = BLOCKS.registerBlock("trap_copper_bulb", TrapCopperBulbBlock::new,
                 p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER));
+        DeferredBlock<VendingMachineBlock> vendingMachine = BLOCKS.registerBlock("vending_machine", VendingMachineBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<VarietyStoreBlock> varietyStore = BLOCKS.registerBlock("variety_store", VarietyStoreBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.WOOD));
+        DeferredBlock<ResearchTableBlock> researchTable = BLOCKS.registerBlock("research_table", ResearchTableBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<LaboratoryBlock> laboratory = BLOCKS.registerBlock("laboratory", LaboratoryBlock::new,
+                p -> p.strength(4.0F, 6.0F).sound(SoundType.METAL));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
         ModContent.MAINTENANCE_STATION_BLOCK = maintStation;
         ModContent.TESLA_TOWER_BLOCK = teslaTower;
         ModContent.TRAP_COPPER_BULB_BLOCK = trapBulb;
+        ModContent.VENDING_MACHINE_BLOCK = () -> vendingMachine.get();
+        ModContent.VARIETY_STORE_BLOCK = () -> varietyStore.get();
+        ModContent.RESEARCH_TABLE_BLOCK = () -> researchTable.get();
+        ModContent.LABORATORY_BLOCK = () -> laboratory.get();
 
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
         ITEMS.registerSimpleBlockItem("maintenance_station", maintStation);
         ITEMS.registerSimpleBlockItem("tesla_electric_tower", teslaTower);
         ITEMS.registerSimpleBlockItem("trap_copper_bulb", trapBulb);
+        ITEMS.registerSimpleBlockItem("vending_machine", vendingMachine);
+        ITEMS.registerSimpleBlockItem("variety_store", varietyStore);
+        ITEMS.registerSimpleBlockItem("research_table", researchTable);
+        ITEMS.registerSimpleBlockItem("laboratory", laboratory);
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(

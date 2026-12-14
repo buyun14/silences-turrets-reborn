@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SCS",
+    "ATA",
+    "BBB"
+  ],
+  "key": {
+    "S": "minecraft:slime_block",
+    "C": "silence_turrets:acid_core_2",
+    "A": "minecraft:copper_block",
+    "T": "silence_turrets:acid_eater_level1_placer",
+    "B": "minecraft:stone_bricks"
+  },
+  "result": {
+    "id": "silence_turrets:acid_mortar_level1_placer"
+  }
+}

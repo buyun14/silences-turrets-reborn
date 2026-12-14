@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "NCN",
+    "OOO"
+  ],
+  "key": {
+    "B": "minecraft:blaze_rod",
+    "G": "minecraft:gold_ingot",
+    "N": "minecraft:nether_bricks",
+    "C": "silence_turrets:nether_core_1",
+    "O": "minecraft:blackstone"
+  },
+  "result": {
+    "id": "silence_turrets:hellraiser_level1_placer"
+  }
+}

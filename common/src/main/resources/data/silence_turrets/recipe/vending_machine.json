@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "GDG",
+    "IRI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass_pane",
+    "D": "minecraft:dispenser",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "silence_turrets:vending_machine"
+  }
+}

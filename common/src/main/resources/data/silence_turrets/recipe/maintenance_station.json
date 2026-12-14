@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IWI",
+    "RCR",
+    "SSS"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "silence_turrets:welding_torch",
+    "R": "minecraft:redstone",
+    "C": "minecraft:crafting_table",
+    "S": "minecraft:smooth_stone"
+  },
+  "result": {
+    "id": "silence_turrets:maintenance_station"
+  }
+}

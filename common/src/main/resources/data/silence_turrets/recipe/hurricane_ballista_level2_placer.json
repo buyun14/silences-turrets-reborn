@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "W W",
+    "CTC",
+    " D "
+  ],
+  "key": {
+    "W": "minecraft:wind_charge",
+    "D": "minecraft:diamond",
+    "C": "silence_turrets:driving_core_3",
+    "T": "silence_turrets:hurricane_ballista_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:hurricane_ballista_level2_placer"
+  }
+}

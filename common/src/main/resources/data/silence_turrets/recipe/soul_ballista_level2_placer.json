@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LLL",
+    "CTC",
+    "DDD"
+  ],
+  "key": {
+    "L": "minecraft:soul_lantern",
+    "D": "minecraft:diamond",
+    "C": "silence_turrets:nether_core_3",
+    "T": "silence_turrets:soul_ballista_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:soul_ballista_level2_placer"
+  }
+}

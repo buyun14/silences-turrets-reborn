@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "STS",
+    "CNC",
+    "GGG"
+  ],
+  "key": {
+    "S": "minecraft:slime_ball",
+    "T": "minecraft:tnt",
+    "N": "silence_turrets:nether_core_2",
+    "C": "minecraft:magma_cream",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:sticky_bomb_battery_placer"
+  }
+}

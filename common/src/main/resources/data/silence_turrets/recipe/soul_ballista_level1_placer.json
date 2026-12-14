@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "CTC",
+    "BBB"
+  ],
+  "key": {
+    "S": "minecraft:soul_sand",
+    "B": "minecraft:bone_block",
+    "C": "silence_turrets:nether_core_2",
+    "T": "silence_turrets:crossbow_turret_level2_placer"
+  },
+  "result": {
+    "id": "silence_turrets:soul_ballista_level1_placer"
+  }
+}

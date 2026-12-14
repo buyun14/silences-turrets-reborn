@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "CTC",
+    "GGG"
+  ],
+  "key": {
+    "S": "minecraft:sugar",
+    "G": "minecraft:glowstone_dust",
+    "C": "silence_turrets:driving_core_2",
+    "T": "silence_turrets:cannon_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:candy_turret_level1_placer"
+  }
+}

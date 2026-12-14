@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "CTC",
+    " I "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_block",
+    "C": "silence_turrets:driving_core_3",
+    "T": "silence_turrets:cannon_level2_placer"
+  },
+  "result": {
+    "id": "silence_turrets:cannon_level3_placer"
+  }
+}

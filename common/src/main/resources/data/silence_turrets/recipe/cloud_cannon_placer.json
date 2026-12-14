@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "WWW",
+    "CTC",
+    "GGG"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "G": "minecraft:gold_block",
+    "C": "silence_turrets:nether_core_3",
+    "T": "silence_turrets:cannon_level3_placer"
+  },
+  "result": {
+    "id": "silence_turrets:cloud_cannon_placer"
+  }
+}

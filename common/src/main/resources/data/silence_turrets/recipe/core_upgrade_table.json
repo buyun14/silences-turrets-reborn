@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "GCG",
+    "BBB"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gold_ingot",
+    "C": "silence_turrets:driving_core_1",
+    "B": "minecraft:deepslate_bricks"
+  },
+  "result": {
+    "id": "silence_turrets:core_upgrade_table"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "ACA",
+    "CCC"
+  ],
+  "key": {
+    "S": "minecraft:slime_ball",
+    "A": "minecraft:copper_ingot",
+    "C": "silence_turrets:acid_core_1"
+  },
+  "result": {
+    "id": "silence_turrets:acid_eater_level1_placer"
+  }
+}

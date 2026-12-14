@@ -8,25 +8,38 @@
 
 - **MultiLoader 跨加载器分层**：
   - `common/`：纯 Vanilla MC 26.3 核心逻辑（零加载器耦合，使用 `NeoForm 26.3-1`），通过 `PlatformServices` SPI 桥接加载器。
-  - `neoforge/`：MC 26.3 NeoForge (`26.3.0.119`) 完整实现。
+  - `neoforge/`：MC 26.3 NeoForge (`26.3.0.119`) 完整实现 + 可选 **JEI 26.3** (`31.25.0.136`) 集成。
   - `fabric/`：MC 26.3 Fabric 适配骨架已预置（通过 `-PenableFabric=true` 启用）。
   - 后续扩展 **1.21.1 / 1.20.1** 版本分支只需薄适配层，核心数据驱动逻辑与玩法完全复用。
 - **架构级性能与可维护性跃升**：
-  - **2 个统一实体替代原版 143 个实体类**：`BaseTurretEntity`（由 `TurretDefinition` 数据驱动 + 策略化 `TurretAttackBehavior`）与 `TurretProjectileEntity`。
+  - **3 个统一实体替代原版 143 个实体类**：`BaseTurretEntity`（51 座全谱系炮台由 `TurretDefinition` 数据驱动 + 17 种策略化 `TurretAttackBehavior`）、`TurretProjectileEntity` 与 `FieldOrbEntity`（黑洞引力场 / 球状闪电）。
+  - **39 套原版 Blockbench 3D 炮台模型全自动移植**：由 `scripts/port_models_and_assets.py` 自动从 1.20.1 SRG 迁移为 MC 26.3 Mojmap `LayerDefinition`（`PortedTurretModels` + `DynamicTurretModel`），并同步迁移 44 张实体贴图、113 张物品贴图与 MC 26.3 `items/*.json`、9 张状态图标、2 段定制 OGG 音效。
   - **原生 `Level.clip` 射线索敌**：彻底移除原版每轮生成数十个 `Baton1ProjectileEntity` 探针实体的 TPS 杀手，并新增目标优先级（最近 / 残血优先 / 高血优先 / 首领优先）与智能空转休眠。
   - **实时响应属性缓存**：3 槽位容器（计数器 / 芯片 / 护甲）变更瞬间重算伤害、攻速、射程、生命与减伤，移除原版 4 次延时任务轮询与“附魔保护头盔”Hack。
   - **Codec 持久化科技树 (`TurretTechSavedData`)**：替代原版十进制位打包 GameRule，配套 `/turrets status` 与 `/turrets addkills` 指令。
   - **1 套通用炮台 GUI (`TurretMenu` + `TurretScreen`)**：实时显示最终 HP / 伤害 / 射程 / 减伤，内置攻击模式、目标优先级切换与一键打包拆解。
-  - **修复全部已发现原版 Bug**：含死亡护甲全量无损掉落、脱战自然科技回血、原生 `MobEffect.onMobHurt` 脆弱增伤等。
+  - **修复全部已发现原版 Bug**：含死亡护甲全量无损掉落、脱战自然科技回血、原生 `MobEffect.onMobHurt` / `onMobRemoved` 效果管线、修复全部 28 处原版注册名拼写错误。
 
 ---
 
-## MVP 已落地内容
+## 已落地完整玩法清单
 
-- **5 大阵营 7 座代表性炮台**：加农炮 Lv1/Lv2、箭塔 Lv1、地狱塔 Lv1（仇恨叠层递增光束）、等离子轨道炮（穿透射线 + 麻痹）、酸蚀炮台 Lv1（腐蚀 DOT + 凋零/缓慢阈值）、治疗光塔 Lv1（血池倍率治疗友方炮台 + 光环）。
-- **核心与科技系统**：驱动/酸蚀/下界核心、5 种全局科技升级与击杀掉落碎片、计数器 / 超级计数器。
-- **芯片、护甲与工具**：力量芯片、快速装填、多重射击、连发、橡皮筋、干冰、易爆物、能量护盾；铜/铁/钻/荆棘/史莱姆/下界合金护甲；收纳手套、焊枪、拆解锤。
-- **工作站与状态效果**：核心升级台、炮台维修站、炮台底座；麻痹、酸蚀、仇恨、脆弱 4 种状态效果。
+- **5 大阵营全 51 座炮台 + 17 种战斗行为**：
+  - 驱动 / 机械阵营：加农炮 Lv1–4、箭塔 Lv1–4 & 超级箭塔、重弩、风之弩 Lv1–2、冰雪加农炮 Lv1–3、飞镖发射器 Lv1 & 巨型飞镖 Lv1–2、哨戒炮 Lv1–2、糖果炮 Lv1–2、烟花发射器、生物干扰装置。
+  - 电弧 / 等离子阵营：闪击炮 Lv1–2、球状闪电发生器、等离子炮、等离子轨道炮 Lv1–2、黑洞发生器。
+  - 酸蚀阵营：酸蚀炮台 Lv1–3、毒飞镖发射器 Lv2、酸蚀箭塔 Lv1–2、酸蚀迫击炮 Lv1–2。
+  - 下界 / 灵魂阵营：地狱塔 Lv1–4（仇恨叠层递增光束）、噬魂弩 Lv1–2、粘性炸弹炮台、紫水晶加农炮、暴君加农炮 Lv1–2（双模近战/远程）、浮云炮。
+  - 支援阵营：治疗光塔 Lv1–4（血池倍率治疗友方炮台 + 光环）。
+- **方块炮台与炮台底座**：特斯拉电塔（血量斩杀公式 + 麻痹）、伪装铜灯陷阱、炮台底座。
+- **6 大完整工作站 + JEI 26.3 说明页**：
+  - 核心升级台（驱动 Lv1–4 / 酸蚀 Lv1–3 / 下界 Lv1–4 共 8 条升级路径 + 科技面板查询）
+  - 炮台维修站（分阵营消耗铁/铜/金锭修复损毁炮台）
+  - 自动售货机（钻石/金锭/多余芯片换交易币，4 币抽取随机模组）
+  - 下界杂货铺（4×下界疣菌酱兑换下界/灵魂芯片）
+  - 科技研究台（拆解芯片为精密元件，或消耗材料+击杀数研究 5 系科技碎片）
+  - 高级实验室（主手铁/钻护甲 + 副手催化剂合成荆棘/史莱姆/下界合金护甲）
+- **物品、模组与状态效果**：11 种核心、7 种经济/制作材料、22 种芯片与计数器、6 种炮台护甲、3 种工具（手套/焊枪/拆解锤）、5 种全局科技与碎片、9 种重构状态效果（麻痹、酸蚀、仇恨、脆弱、粘性炸弹、灵魂灼烧、瘟疫、冻伤、焚烧）。
+- **83 份 MC 26.3 生存合成配方**：覆盖全部 6 大工作站、底座、方块炮台、基础核心、工具、护甲、科技升级及全部 51 座炮台升级路线（全部通过注册表与 MC 26.3 原版物品校验）。
 
 ---
 
@@ -37,8 +50,9 @@
 - [docs/reverse_engineering/02_blocks_items_and_progression.md](docs/reverse_engineering/02_blocks_items_and_progression.md) — 原版 73 方块、345 物品、6 大工作站与配方全表
 - [docs/reverse_engineering/03_core_mechanics_and_systems.md](docs/reverse_engineering/03_core_mechanics_and_systems.md) — 原版核心公式、状态效果、事件与已知 Bug 清单
 - [docs/reverse_engineering/04_assets_and_resources_manifest.md](docs/reverse_engineering/04_assets_and_resources_manifest.md) — 原版贴图/模型/音效审计、拼写修正与拼音字典
+- [scripts/port_models_and_assets.py](scripts/port_models_and_assets.py) — 原版 39 套 3D 模型、贴图、物品模型与音效自动迁移脚本
+- [scripts/generate_recipes.py](scripts/generate_recipes.py) — MC 26.3 全部 83 份生存合成配方生成器
 - [scripts/extract_reference.sh](scripts/extract_reference.sh) — 一键解包原版全部贴图/模型与反编译源码到 `reference/`
-- [scripts/migrate_mvp_textures.sh](scripts/migrate_mvp_textures.sh) — 一键迁移原版 MVP 炮台贴图至 `common/` 资源目录
 
 ---
 
@@ -46,11 +60,11 @@
 
 ```bash
 # 编译 common 与 NeoForge 26.3（支持 --offline 离线构建）
-JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 ./gradlew build
+JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 gradle --offline --no-daemon build
 
 # 启用 Fabric 26.3 子模块一起构建（需联网拉取 Fabric Loom 26.3 依赖）
-JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 ./gradlew -PenableFabric=true build
+JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 gradle -PenableFabric=true --no-daemon build
 
-# 迁移原版授权炮台贴图到 common 资源目录
-bash scripts/migrate_mvp_textures.sh
+# 重新生成全部 83 份 MC 26.3 生存合成配方
+python3 scripts/generate_recipes.py
 ```

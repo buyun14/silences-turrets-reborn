@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EGE",
+    "CTC",
+    "DDD"
+  ],
+  "key": {
+    "E": "minecraft:emerald_block",
+    "G": "minecraft:glistering_melon_slice",
+    "D": "minecraft:diamond_block",
+    "C": "silence_turrets:driving_core_4",
+    "T": "silence_turrets:healing_pylon_level3_placer"
+  },
+  "result": {
+    "id": "silence_turrets:healing_pylon_level4_placer"
+  }
+}

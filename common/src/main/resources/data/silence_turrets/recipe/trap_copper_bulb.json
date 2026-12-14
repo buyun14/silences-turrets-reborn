@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "CBC",
+    " R "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "B": "minecraft:copper_bulb",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "silence_turrets:trap_copper_bulb"
+  }
+}

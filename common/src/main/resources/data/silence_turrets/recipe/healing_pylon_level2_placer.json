@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "CTC",
+    "III"
+  ],
+  "key": {
+    "G": "minecraft:golden_apple",
+    "I": "minecraft:iron_block",
+    "C": "silence_turrets:driving_core_2",
+    "T": "silence_turrets:healing_pylon_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:healing_pylon_level2_placer"
+  }
+}

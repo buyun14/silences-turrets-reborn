@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": "silence_turrets:tech_speed_shard"
+  },
+  "result": {
+    "id": "silence_turrets:tech_speed"
+  }
+}

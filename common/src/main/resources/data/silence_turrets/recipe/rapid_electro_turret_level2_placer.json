@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "CTC",
+    "RRR"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "R": "minecraft:redstone_block",
+    "C": "silence_turrets:driving_core_3",
+    "T": "silence_turrets:rapid_electro_turret_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:rapid_electro_turret_level2_placer"
+  }
+}

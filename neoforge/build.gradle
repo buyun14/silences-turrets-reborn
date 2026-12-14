@@ -45,6 +45,10 @@ dependencies {
     compileOnly project(':common')
     commonJava project(path: ':common', configuration: 'commonJava')
     commonResources project(path: ':common', configuration: 'commonResources')
+
+    // Optional JEI 26.3 API integration (compileOnly so JEI is not a hard runtime requirement)
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 }
 
 tasks.named('compileJava', JavaCompile) {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "CTC",
+    "GGG"
+  ],
+  "key": {
+    "F": "minecraft:firework_rocket",
+    "G": "minecraft:gunpowder",
+    "C": "silence_turrets:driving_core_3",
+    "T": "silence_turrets:cannon_level2_placer"
+  },
+  "result": {
+    "id": "silence_turrets:firework_launcher_placer"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "CTC",
+    "IRI"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "R": "minecraft:redstone_block",
+    "I": "minecraft:iron_block",
+    "C": "silence_turrets:driving_core_3",
+    "T": "silence_turrets:sentry_gun_level1_placer"
+  },
+  "result": {
+    "id": "silence_turrets:sentry_gun_level2_placer"
+  }
+}

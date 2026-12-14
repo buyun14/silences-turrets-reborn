@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "ACA",
+    "III"
+  ],
+  "key": {
+    "G": "minecraft:golden_apple",
+    "A": "minecraft:amethyst_shard",
+    "C": "silence_turrets:driving_core_1",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:healing_pylon_level1_placer"
+  }
+}

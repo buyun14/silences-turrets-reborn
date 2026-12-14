@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICG",
+    "DRL",
+    "QQQ"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "G": "minecraft:gold_ingot",
+    "D": "minecraft:diamond",
+    "R": "minecraft:redstone",
+    "L": "minecraft:lapis_lazuli",
+    "Q": "minecraft:quartz"
+  },
+  "result": {
+    "id": "silence_turrets:pile_of_materials"
+  }
+}

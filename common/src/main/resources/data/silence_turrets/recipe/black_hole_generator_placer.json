@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OEO",
+    "CTC",
+    "ODO"
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "E": "minecraft:ender_eye",
+    "D": "minecraft:diamond_block",
+    "C": "silence_turrets:driving_core_4",
+    "T": "silence_turrets:ball_lightning_generator_placer"
+  },
+  "result": {
+    "id": "silence_turrets:black_hole_generator_placer"
+  }
+}
