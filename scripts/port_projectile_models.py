@@ -31,6 +31,7 @@ PROJECTILE_MODEL_MAP = {
     "bolt": "Modelgj",
     "electro_bolt": "ModelBgj",
     "torpedo": "ModelQTpd",
+    "amethyst_cage": "ModelZJ1",
 }
 
 PROJECTILE_TEXTURE_MAP = {

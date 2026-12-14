@@ -100,7 +100,7 @@ public final class TurretDefinitions {
     public static final TurretDefinition SOUL_BALLISTA_LV1 = turret("soul_ballista_level1", TurretFaction.NETHER, 2, 32, 18, 6.0, 6.0, 32, 17, 2.6F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level1", "soul_ballista_level1.png");
     public static final TurretDefinition SOUL_BALLISTA_LV2 = turret("soul_ballista_level2", TurretFaction.NETHER, 3, 40, 20, 8.0, 8.0, 28, 18, 2.8F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level2", "soul_ballista_level2.png");
     public static final TurretDefinition STICKY_BOMB_BATTERY = turret("sticky_bomb_battery", TurretFaction.NETHER, 2, 36, 15, 2.4, 2.4, 60, 20, 1.9F, BEHAVIOR_STICKY_BOMB, "sticky_bomb", "sticky_bomb_battery.png");
-    public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 4.0, 4.0, 55, 18, 2.2F, BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "amethyst_cannon.png");
+    public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 2.0, 2.0, 60, 18, 1.5F, BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "amethyst_cannon.png");
     public static final TurretDefinition TYRANT_LV1 = turret("tyrant_cannon_level1", TurretFaction.NETHER, 2, 40, 15, 9.0, 12.0, 55, 16, 2.0F, BEHAVIOR_TYRANT_DUAL, "tyrant_level1", "tyrant_cannon_level1.png");
     public static final TurretDefinition TYRANT_LV2 = turret("tyrant_cannon_level2", TurretFaction.NETHER, 3, 50, 18, 9.0, 15.0, 48, 16, 2.1F, BEHAVIOR_TYRANT_DUAL, "tyrant_level2", "tyrant_cannon_level2.png");
     public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 7.5, 42, 16, 2.0F, BEHAVIOR_CLOUD_CANNON, "cloud_cannon", "cloud_cannon.png");
@@ -116,7 +116,7 @@ public final class TurretDefinitions {
             "modified_firework_launcher", TurretFaction.DRIVING, 3, 40, 12, 6.0, 6.0, 55, 18, 1.8F,
             BEHAVIOR_FIREWORK_AOE, "firework_launcher", "modified_firework_launcher.png", true, false);
     public static final TurretDefinition MODIFIED_AMETHYST_CANNON = special(
-            "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 5.0, 5.0, 48, 18, 2.2F,
+            "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 2.5, 2.5, 60, 18, 1.5F,
             BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "modified_amethyst_cannon.png", true, false);
     public static final TurretDefinition MODIFIED_SENTRY_GUN = special(
             "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 3.0, 14, 17, 2.8F,

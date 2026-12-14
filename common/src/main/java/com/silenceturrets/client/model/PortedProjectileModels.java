@@ -38,6 +38,7 @@ public final class PortedProjectileModels {
         register("bolt", PortedProjectileModels::layer_bolt);
         register("electro_bolt", PortedProjectileModels::layer_electro_bolt);
         register("torpedo", PortedProjectileModels::layer_torpedo);
+        register("amethyst_cage", PortedProjectileModels::layer_amethyst_cage);
     }
 
     private PortedProjectileModels() {
@@ -164,6 +165,22 @@ public final class PortedProjectileModels {
         PartDefinition partdefinition = meshdefinition.getRoot();
         PartDefinition p1 = partdefinition.addOrReplaceChild("ALL", CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, -2.0F, 0.5F, 3.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.9F, -3.0F, -0.5F, -1.5708F, 0.0F, 0.0F));
         return LayerDefinition.create(meshdefinition, 32, 32);
+    }
+
+    private static LayerDefinition layer_amethyst_cage() {
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition partdefinition = meshdefinition.getRoot();
+        PartDefinition p1 = partdefinition.addOrReplaceChild("bone2", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition p2 = p1.addOrReplaceChild("cube_r1", CubeListBuilder.create().texOffs(40, 26).addBox(-2.0F, -7.0F, -3.0F, 4.0F, 7.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-3.0F, 0.0F, 2.0F, 0.0F, 0.0F, -0.1309F));
+        PartDefinition p3 = p1.addOrReplaceChild("cube_r2", CubeListBuilder.create().texOffs(36, 40).addBox(0.0F, -8.0F, 3.0F, 4.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-1.0F, 0.0F, -2.0F, -0.48F, 0.0F, 0.2618F));
+        PartDefinition p4 = p1.addOrReplaceChild("cube_r3", CubeListBuilder.create().texOffs(16, 0).addBox(-2.0F, -14.0F, 3.0F, 4.0F, 14.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, -2.0F, -0.1745F, 0.0F, 0.0F));
+        PartDefinition p5 = p1.addOrReplaceChild("cube_r4", CubeListBuilder.create().texOffs(0, 0).addBox(0.0F, -16.0F, -2.0F, 4.0F, 16.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(2.0F, 0.0F, 0.0F, 0.0859F, -0.0151F, 0.2611F));
+        PartDefinition p6 = p1.addOrReplaceChild("cube_r5", CubeListBuilder.create().texOffs(24, 30).addBox(-2.0F, -10.0F, -2.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, -2.0F, 0.1745F, 0.0F, 0.0F));
+        PartDefinition p7 = p1.addOrReplaceChild("cube_r6", CubeListBuilder.create().texOffs(12, 18).addBox(0.0F, -12.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 2.0F, -0.1983F, 0.0916F, 0.4272F));
+        PartDefinition p8 = p1.addOrReplaceChild("cube_r7", CubeListBuilder.create().texOffs(28, 14).addBox(-4.0F, -12.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-2.0F, 0.0F, 3.0F, -0.4702F, -0.1001F, -0.1942F));
+        PartDefinition p9 = p1.addOrReplaceChild("cube_r8", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -9.0F, -2.0F, 4.0F, 9.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-2.0F, 0.0F, -4.0F, 0.2502F, 0.0779F, -0.2956F));
+        PartDefinition p10 = p1.addOrReplaceChild("cube_r9", CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -12.0F, -4.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, -2.0F, 0.3054F, 0.0F, 0.2182F));
+        return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
 }

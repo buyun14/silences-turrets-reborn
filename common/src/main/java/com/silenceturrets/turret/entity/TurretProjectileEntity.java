@@ -55,6 +55,8 @@ public class TurretProjectileEntity extends AbstractArrow {
     private double mortarSplashRadius = 0.0;
     private boolean mortarHypothermia = false;
     private double fireworkBurstRadius = 0.0;
+    private int amethystCageMode = 0; // 1 = friendly cage, 2 = hostile cage
+    private float amethystCageDamage = 2.0F;
     private int stickyBombLevel = 0;
     private int soulBurningLevel = 0;
     private int hypothermiaLevel = 0;
@@ -130,6 +132,12 @@ public class TurretProjectileEntity extends AbstractArrow {
 
     public TurretProjectileEntity setFireworkBurst(double radius) {
         this.fireworkBurstRadius = radius;
+        return this;
+    }
+
+    public TurretProjectileEntity setAmethystCage(boolean hostile, float cageTickDamage) {
+        this.amethystCageMode = hostile ? 2 : 1;
+        this.amethystCageDamage = Math.max(0.5F, cageTickDamage);
         return this;
     }
 
@@ -255,6 +263,9 @@ public class TurretProjectileEntity extends AbstractArrow {
             return false;
         }
         boolean hostileShooter = isShooterHostile();
+        if (target instanceof AmethystCageEntity cage) {
+            return cage.isHostileCage() != hostileShooter;
+        }
         if (hostileShooter) {
             if (target instanceof BaseTurretEntity other && other.getDefinition().hostile()) {
                 return false;
@@ -289,6 +300,21 @@ public class TurretProjectileEntity extends AbstractArrow {
         Entity hit = result.getEntity();
         Entity owner = this.getOwner();
         if (!(hit instanceof LivingEntity living) || !canDamageTarget(hit)) {
+            this.discard();
+            return;
+        }
+
+        if (amethystCageMode > 0) {
+            boolean hostileCage = (amethystCageMode == 2);
+            BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+            if (hostileCage && living.isBlocking()) {
+                // Shield counterplay: crystal forms empty at the block impact point instead of trapping player!
+                AmethystCageEntity.spawnCage(serverLevel, ownerTurret, null, result.getLocation(), true, amethystCageDamage, 0.0);
+            } else {
+                living.hurtServer(serverLevel, serverLevel.damageSources().magic(), 1.0F);
+                AmethystCageEntity.spawnCage(serverLevel, ownerTurret, living, living.position(), hostileCage, amethystCageDamage, lifesteal);
+            }
+            spawnImpactBurst(serverLevel, living.getX(), living.getY() + living.getBbHeight() * 0.5, living.getZ());
             this.discard();
             return;
         }

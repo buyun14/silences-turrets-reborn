@@ -315,7 +315,11 @@ public class BaseTurretEntity extends PathfinderMob {
             return;
         }
 
-        if (!TurretTargeting.isValidTarget(this, lockedTarget, stats.range())) {
+        boolean amethystNeedsUncaged = TurretDefinitions.BEHAVIOR_AMETHYST_CANNON.equals(def.attackBehaviorId())
+                && ModContent.PARASITISM != null
+                && lockedTarget != null
+                && lockedTarget.hasEffect(ModContent.PARASITISM);
+        if (!TurretTargeting.isValidTarget(this, lockedTarget, stats.range()) || amethystNeedsUncaged) {
             lockedTarget = TurretTargeting.findBestTarget(this, stats.range());
         }
 

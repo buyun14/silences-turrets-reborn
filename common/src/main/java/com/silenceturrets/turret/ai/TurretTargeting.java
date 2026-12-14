@@ -2,6 +2,9 @@ package com.silenceturrets.turret.ai;
 
 import com.silenceturrets.api.TargetMode;
 import com.silenceturrets.api.TargetPriority;
+import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.data.TurretDefinitions;
+import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +31,7 @@ public final class TurretTargeting {
         if (candidate == null || !candidate.isAlive() || candidate.isRemoved() || candidate.isSpectator()) {
             return false;
         }
-        if (candidate == turret) {
+        if (candidate == turret || candidate instanceof AmethystCageEntity) {
             return false;
         }
         if (turret.getDefinition().trainingDummy()) {
@@ -114,7 +117,7 @@ public final class TurretTargeting {
         }
 
         TargetPriority priority = turret.getTargetPriority();
-        Comparator<LivingEntity> comparator = switch (priority) {
+        Comparator<LivingEntity> baseComparator = switch (priority) {
             case CLOSEST -> Comparator.comparingDouble(turret::distanceToSqr);
             case LOWEST_HP -> Comparator.comparingDouble(LivingEntity::getHealth)
                     .thenComparingDouble(turret::distanceToSqr);
@@ -123,6 +126,12 @@ public final class TurretTargeting {
             case BOSS_FIRST -> Comparator.<LivingEntity>comparingDouble(LivingEntity::getMaxHealth).reversed()
                     .thenComparingDouble(turret::distanceToSqr);
         };
-        return candidates.stream().min(comparator).orElse(null);
+        // Amethyst Cannon smart crowd-control: prefer uncaged targets (without PARASITISM) first!
+        if (TurretDefinitions.BEHAVIOR_AMETHYST_CANNON.equals(turret.getDefinition().attackBehaviorId())
+                && ModContent.PARASITISM != null) {
+            baseComparator = Comparator.<LivingEntity>comparingInt(e -> e.hasEffect(ModContent.PARASITISM) ? 1 : 0)
+                    .thenComparing(baseComparator);
+        }
+        return candidates.stream().min(baseComparator).orElse(null);
     }
 }

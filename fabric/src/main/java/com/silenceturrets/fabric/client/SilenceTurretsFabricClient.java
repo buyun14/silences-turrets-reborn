@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
@@ -27,5 +28,6 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
         EntityRendererRegistry.register(ModContent.FIELD_ORB_ENTITY.get(), FieldOrbRenderer::new);
         EntityRendererRegistry.register(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
+        EntityRendererRegistry.register(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
     }
 }

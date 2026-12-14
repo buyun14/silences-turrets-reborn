@@ -12,6 +12,7 @@ import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
+import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
@@ -41,6 +42,7 @@ public final class ModContent {
     public static Supplier<EntityType<TurretProjectileEntity>> TURRET_PROJECTILE;
     public static Supplier<EntityType<FieldOrbEntity>> FIELD_ORB_ENTITY;
     public static Supplier<EntityType<TurretSubmarineEntity>> SUBMARINE_ENTITY;
+    public static Supplier<EntityType<AmethystCageEntity>> AMETHYST_CAGE_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
@@ -74,6 +76,7 @@ public final class ModContent {
     public static Holder<MobEffect> PLAGUE;
     public static Holder<MobEffect> HYPOTHERMIA;
     public static Holder<MobEffect> INCINERATION;
+    public static Holder<MobEffect> PARASITISM;
 
     // Turret Placers (mapped by TurretDefinition ID)
     public static final Map<Identifier, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();

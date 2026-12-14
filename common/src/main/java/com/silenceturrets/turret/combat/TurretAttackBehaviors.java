@@ -415,30 +415,57 @@ public final class TurretAttackBehaviors {
     }
 
     /**
-     * Authentic Amethyst Cannon synchronized crystal salvo (3 crystal shards firing from triangular wing offsets
-     * to recreate the Spooky Amethyst floating crystal barrage without extra ticking summon entities!).
+     * Authentic Amethyst Cannon behavior (ZiJjnpgenxinK02 + ZiJjnpAFFFF + ZiJjnpAJZ):
+     * Fires a high-agility homing amethyst crystal bolt (steers every 5 ticks) that encapsulates
+     * the struck target in a 3D Spooky Amethyst crystal cage (taunting, siphoning HP back to the turret,
+     * and triggering a 4x shatter detonation when smashed below 50% HP!).
      */
     private static boolean amethystCannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        Vec3 baseOrigin = turret.getEyePosition();
+        boolean hostile = turret.getDefinition().hostile();
+        Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
         Vec3 targetCenter = target.getBoundingBox().getCenter();
-        Vec3 forward = targetCenter.subtract(baseOrigin).normalize();
-        Vec3 right = new Vec3(-forward.z, 0.0, forward.x).normalize().scale(0.65);
+        Vec3 aim = targetCenter.subtract(origin);
+        double rangeScale = Math.clamp(stats.range() / 16.0, 0.9, 1.35);
+        float speed = (float) (1.45 * rangeScale);
 
-        Vec3[] crystalOrigins = new Vec3[] {
-                baseOrigin.add(0.0, 0.45, 0.0),
-                baseOrigin.add(right),
-                baseOrigin.subtract(right)
-        };
-        float speed = turret.getDefinition().projectileSpeed();
-        for (Vec3 origin : crystalOrigins) {
-            Vec3 aim = targetCenter.subtract(origin);
-            spawnSingleProjectile(level, turret, origin, aim, speed, stats, ProjectileStyle.AMETHYST_SHARD,
-                    0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent(), 1, 0,
-                    p -> p.setNoGravity(true));
-            level.sendParticles(ParticleTypes.WITCH, origin.x, origin.y, origin.z, 2, 0.1, 0.1, 0.1, 0.02);
+        TurretProjectileEntity bolt = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.AMETHYST_SHARD)
+                .configure(
+                        1.0F,
+                        1 + stats.knockback(),
+                        0,
+                        0.0F,
+                        stats.fireSeconds(),
+                        stats.dryIceLevel(),
+                        stats.frailtyPercent(),
+                        0,
+                        0,
+                        stats.lifesteal()
+                )
+                .setAmethystCage(hostile, (float) stats.damage())
+                .setHoming(5, 5, -1, 1.45, hostile ? 0.0 : 8.0, target)
+                .setMaxLifeTicks(45);
+        bolt.shoot(aim.x, aim.y, aim.z, speed, stats.spreadDegrees());
+        level.addFreshEntity(bolt);
+
+        if (stats.multishot()) {
+            Vec3 left = new Vec3(aim.x * 0.96 - aim.z * 0.25, aim.y, aim.x * 0.25 + aim.z * 0.96);
+            Vec3 right = new Vec3(aim.x * 0.96 + aim.z * 0.25, aim.y, -aim.x * 0.25 + aim.z * 0.96);
+            for (Vec3 wing : new Vec3[] { left, right }) {
+                TurretProjectileEntity extra = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                        .setStyle(ProjectileStyle.AMETHYST_SHARD)
+                        .configure(1.0F, 1, 0, 0.0F, stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setAmethystCage(hostile, (float) stats.damage())
+                        .setHoming(5, 5, -1, 1.45, hostile ? 0.0 : 12.0, null)
+                        .setMaxLifeTicks(45);
+                extra.shoot(wing.x, wing.y, wing.z, speed, stats.spreadDegrees());
+                level.addFreshEntity(extra);
+            }
         }
-        playTurretSound(level, turret.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 1.25F);
+
+        level.sendParticles(ParticleTypes.WITCH, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, hostile ? 0.8F : 1.15F);
         return true;
     }
 

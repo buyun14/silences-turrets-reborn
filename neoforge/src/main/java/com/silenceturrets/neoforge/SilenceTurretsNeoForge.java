@@ -21,6 +21,7 @@ import com.silenceturrets.effect.HatredMobEffect;
 import com.silenceturrets.effect.HypothermiaMobEffect;
 import com.silenceturrets.effect.IncinerationMobEffect;
 import com.silenceturrets.effect.ParalysisMobEffect;
+import com.silenceturrets.effect.ParasitismMobEffect;
 import com.silenceturrets.effect.PlagueMobEffect;
 import com.silenceturrets.effect.SoulBurningMobEffect;
 import com.silenceturrets.effect.StickyBombMobEffect;
@@ -38,6 +39,7 @@ import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
 import com.silenceturrets.turret.data.TurretDefinitions;
+import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
@@ -188,10 +190,17 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("submarine"))));
+        DeferredHolder<EntityType<?>, EntityType<AmethystCageEntity>> cageEntity = ENTITIES.register("amethyst_cage", () ->
+                EntityType.Builder.of(AmethystCageEntity::new, MobCategory.MISC)
+                        .sized(0.95F, 1.65F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("amethyst_cage"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
         ModContent.SUBMARINE_ENTITY = subEntity;
+        ModContent.AMETHYST_CAGE_ENTITY = cageEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
@@ -203,6 +212,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.PLAGUE = MOB_EFFECTS.register("plague", PlagueMobEffect::new);
         ModContent.HYPOTHERMIA = MOB_EFFECTS.register("hypothermia", HypothermiaMobEffect::new);
         ModContent.INCINERATION = MOB_EFFECTS.register("incineration", IncinerationMobEffect::new);
+        ModContent.PARASITISM = MOB_EFFECTS.register("parasitism", ParasitismMobEffect::new);
 
         // Menu & Custom Sounds
         ModContent.TURRET_MENU = MENUS.register("turret_menu", () -> Services.PLATFORM.createExtendedMenuType(TurretMenu::new));
@@ -335,6 +345,7 @@ public final class SilenceTurretsNeoForge {
     private void onRegisterAttributes(EntityAttributeCreationEvent event) {
         event.put(ModContent.TURRET_ENTITY.get(), BaseTurretEntity.createAttributes().build());
         event.put(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineEntity.createAttributes().build());
+        event.put(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

@@ -251,5 +251,7 @@
   "item.silence_turrets.large_fireworks_2": "配件：大型烟花 (2级)",
   "gui.silence_turrets.slot.chip1": "配件1",
   "gui.silence_turrets.slot.chip2": "配件2",
-  "gui.silence_turrets.slot.flex": "甲/配"
+  "gui.silence_turrets.slot.flex": "甲/配",
+  "effect.silence_turrets.parasitism": "寄生禁锢",
+  "entity.silence_turrets.amethyst_cage": "诡异的紫水晶"
 }
