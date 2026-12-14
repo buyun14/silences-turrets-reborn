@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "silence_turrets:item/rapid_electro_turret_level1_placer"
+  }
+}

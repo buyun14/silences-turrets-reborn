@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "silence_turrets:item/biological_jamming_device_placer"
+  }
+}

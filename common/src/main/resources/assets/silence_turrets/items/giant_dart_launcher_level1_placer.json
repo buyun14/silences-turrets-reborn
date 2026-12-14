@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "silence_turrets:item/giant_dart_launcher_level1_placer"
+  }
+}

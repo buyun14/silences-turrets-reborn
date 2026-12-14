@@ -1,0 +1,18 @@
+{
+  "plasma_rail": {
+    "sounds": [
+      {
+        "name": "silence_turrets:plasma_rail",
+        "stream": false
+      }
+    ]
+  },
+  "acid_splash": {
+    "sounds": [
+      {
+        "name": "silence_turrets:acid_splash",
+        "stream": false
+      }
+    ]
+  }
+}

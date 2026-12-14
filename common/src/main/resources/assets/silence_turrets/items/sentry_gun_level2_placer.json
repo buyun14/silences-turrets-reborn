@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "silence_turrets:item/sentry_gun_level2_placer"
+  }
+}

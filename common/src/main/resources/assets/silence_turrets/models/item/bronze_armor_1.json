@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "silence_turrets:item/bronze_armor_1"
+  }
+}

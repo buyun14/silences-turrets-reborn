@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "silence_turrets:item/acid_eater_level3_placer"
+  }
+}

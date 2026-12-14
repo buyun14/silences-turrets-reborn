@@ -26,6 +26,7 @@ public final class TurretDefinitions {
             TurretFaction.DRIVING, 1,
             20.0, 10.0, 4.0, 4.0, 44, 16.0, 1.8F,
             BEHAVIOR_BALLISTIC,
+            SilenceTurrets.id("cannon_level1"),
             SilenceTurrets.id("textures/entity/turret/cannon_level1.png"),
             0.0, 1.0, false
     ));
@@ -35,6 +36,7 @@ public final class TurretDefinitions {
             TurretFaction.DRIVING, 2,
             26.0, 15.0, 7.0, 7.0, 44, 16.0, 2.0F,
             BEHAVIOR_BALLISTIC,
+            SilenceTurrets.id("cannon_level2"),
             SilenceTurrets.id("textures/entity/turret/cannon_level2.png"),
             0.0, 1.0, false
     ));
@@ -44,6 +46,7 @@ public final class TurretDefinitions {
             TurretFaction.DRIVING, 1,
             16.0, 10.0, 2.0, 2.0, 20, 18.0, 2.2F,
             BEHAVIOR_BALLISTIC,
+            SilenceTurrets.id("crossbow_level1"),
             SilenceTurrets.id("textures/entity/turret/crossbow_turret_level1.png"),
             0.0, 1.0, false
     ));
@@ -53,6 +56,7 @@ public final class TurretDefinitions {
             TurretFaction.NETHER, 1,
             22.0, 10.0, 3.0, 15.0, 40, 16.0, 3.0F,
             BEHAVIOR_HELLRAISER,
+            SilenceTurrets.id("hellraiser_level1"),
             SilenceTurrets.id("textures/entity/turret/hellraiser_level1.png"),
             0.0, 1.0, false
     ));
@@ -62,6 +66,7 @@ public final class TurretDefinitions {
             TurretFaction.ELECTRIC, 3,
             40.0, 18.0, 25.0, 25.0, 60, 30.0, 4.5F,
             BEHAVIOR_PLASMA_RAIL,
+            SilenceTurrets.id("plasma_rail"),
             SilenceTurrets.id("textures/entity/turret/plasma_rail_turret.png"),
             0.0, 1.0, false
     ));
@@ -71,6 +76,7 @@ public final class TurretDefinitions {
             TurretFaction.ACID, 1,
             32.0, 10.0, 2.0, 2.0, 70, 16.0, 1.6F,
             BEHAVIOR_ACID_SPRAY,
+            SilenceTurrets.id("acid_eater"),
             SilenceTurrets.id("textures/entity/turret/acid_eater_level1.png"),
             0.0, 1.0, false
     ));
@@ -80,6 +86,7 @@ public final class TurretDefinitions {
             TurretFaction.SUPPORT, 1,
             150.0, 10.0, 0.0, 0.0, 70, 15.0, 0.0F,
             BEHAVIOR_HEALING_PYLON,
+            SilenceTurrets.id("healing_pylon_level1"),
             SilenceTurrets.id("textures/entity/turret/healing_pylon_level1.png"),
             12.0, 1.3, true
     ));

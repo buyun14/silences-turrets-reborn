@@ -2,9 +2,9 @@ package com.silenceturrets.neoforge.client;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.BaseTurretRenderer;
-import com.silenceturrets.client.TurretCubeModel;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
+import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.registry.ModContent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +30,8 @@ public final class SilenceTurretsNeoForgeClient {
     }
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(TurretCubeModel.LAYER_LOCATION, TurretCubeModel::createBodyLayer);
+        for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
+            event.registerLayerDefinition(entry.layer(), entry.supplier());
+        }
     }
 }

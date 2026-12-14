@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "silence_turrets:item/ball_lightning_generator_placer"
+  }
+}
