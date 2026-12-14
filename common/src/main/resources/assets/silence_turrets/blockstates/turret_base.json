@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "silence_turrets:block/turret_base"
+    }
+  }
+}

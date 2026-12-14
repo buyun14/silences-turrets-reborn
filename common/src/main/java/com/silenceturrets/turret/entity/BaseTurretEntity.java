@@ -1,0 +1,498 @@
+package com.silenceturrets.turret.entity;
+
+import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.api.ITurretArmor;
+import com.silenceturrets.api.ITurretModule;
+import com.silenceturrets.api.TargetMode;
+import com.silenceturrets.api.TargetPriority;
+import com.silenceturrets.api.TurretAttackBehavior;
+import com.silenceturrets.api.TurretStatsBuilder;
+import com.silenceturrets.api.TurretStatsSnapshot;
+import com.silenceturrets.platform.Services;
+import com.silenceturrets.progression.TurretTechSavedData;
+import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.ai.TurretTargeting;
+import com.silenceturrets.turret.combat.TurretAttackBehaviors;
+import com.silenceturrets.turret.data.TurretDefinition;
+import com.silenceturrets.turret.data.TurretDefinitions;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Unified data-driven turret entity replacing 54 duplicate MCreator PathfinderMob/TamableAnimal classes.
+ *
+ * 3-slot inventory (Slot 0: Counter, Slot 1: Chip/Module, Slot 2: Turret Armor) with instant
+ * reactive stat recalculation, native raycast targeting, proper passive regen, and lossless death drops.
+ */
+public class BaseTurretEntity extends PathfinderMob {
+    public static final int SLOT_COUNTER = 0;
+    public static final int SLOT_MODULE = 1;
+    public static final int SLOT_ARMOR = 2;
+    public static final int INVENTORY_SIZE = 3;
+
+    private static final EntityDataAccessor<String> DATA_DEFINITION_ID =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_TARGET_MODE =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_TARGET_PRIORITY =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+
+    private final SimpleContainer inventory = new SimpleContainer(INVENTORY_SIZE) {
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            BaseTurretEntity.this.statsDirty = true;
+        }
+    };
+
+    private TurretDefinition cachedDefinition = TurretDefinitions.CANNON_LV1;
+    private TurretStatsSnapshot cachedStats;
+    private int lastTechRevision = -1;
+    private boolean statsDirty = true;
+
+    private int attackCooldown = 0;
+    private int burstRemaining = 0;
+    private int burstDelayTicks = 0;
+    private int standbyTicks = 0;
+    private int passiveRegenTicks = 0;
+    @Nullable
+    private LivingEntity lockedTarget;
+
+    public BaseTurretEntity(EntityType<? extends BaseTurretEntity> type, Level level) {
+        super(type, level);
+        this.setPersistenceRequired();
+        this.cachedStats = new TurretStatsBuilder().build(cachedDefinition, TurretTechSavedData.DEFAULT_CLIENT);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0)
+                .add(Attributes.ARMOR, 10.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.0)
+                .add(Attributes.FOLLOW_RANGE, 48.0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_DEFINITION_ID, TurretDefinitions.CANNON_LV1.id().toString());
+        builder.define(DATA_TARGET_MODE, TargetMode.HOSTILE_ONLY.id());
+        builder.define(DATA_TARGET_PRIORITY, TargetPriority.CLOSEST.id());
+    }
+
+    public void setDefinition(TurretDefinition def) {
+        this.cachedDefinition = def;
+        this.entityData.set(DATA_DEFINITION_ID, def.id().toString());
+        this.statsDirty = true;
+        applyBaseAttributes(def);
+    }
+
+    public TurretDefinition getDefinition() {
+        Identifier syncedId = Identifier.tryParse(this.entityData.get(DATA_DEFINITION_ID));
+        if (syncedId != null && !syncedId.equals(cachedDefinition.id())) {
+            cachedDefinition = TurretDefinitions.getOrDefault(syncedId);
+            statsDirty = true;
+        }
+        return cachedDefinition;
+    }
+
+    private void applyBaseAttributes(TurretDefinition def) {
+        AttributeInstance armor = this.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.setBaseValue(def.baseArmor());
+        }
+    }
+
+    public SimpleContainer getTurretInventory() {
+        return inventory;
+    }
+
+    public TargetMode getTargetMode() {
+        return TargetMode.byId(this.entityData.get(DATA_TARGET_MODE));
+    }
+
+    public void setTargetMode(TargetMode mode) {
+        this.entityData.set(DATA_TARGET_MODE, mode.id());
+        if (mode == TargetMode.CEASE_FIRE) {
+            this.lockedTarget = null;
+        }
+    }
+
+    public TargetPriority getTargetPriority() {
+        return TargetPriority.byId(this.entityData.get(DATA_TARGET_PRIORITY));
+    }
+
+    public void setTargetPriority(TargetPriority priority) {
+        this.entityData.set(DATA_TARGET_PRIORITY, priority.id());
+    }
+
+    public TurretStatsSnapshot getStats() {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
+            if (statsDirty || tech.revision() != lastTechRevision) {
+                recalculateStats(tech);
+            }
+        } else if (statsDirty) {
+            recalculateStats(TurretTechSavedData.DEFAULT_CLIENT);
+        }
+        return cachedStats;
+    }
+
+    private void recalculateStats(TurretTechSavedData tech) {
+        TurretDefinition def = getDefinition();
+        TurretStatsBuilder builder = new TurretStatsBuilder();
+
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (stack.getItem() instanceof ITurretModule module) {
+                module.applyModifiers(stack, builder);
+            } else if (stack.getItem() instanceof ITurretArmor armor) {
+                armor.applyModifiers(stack, builder);
+            }
+        }
+
+        this.cachedStats = builder.build(def, tech);
+        this.lastTechRevision = tech.revision();
+        this.statsDirty = false;
+
+        AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHp != null && Math.abs(maxHp.getBaseValue() - cachedStats.maxHealth()) > 0.01) {
+            double oldMax = maxHp.getBaseValue();
+            maxHp.setBaseValue(cachedStats.maxHealth());
+            if (this.getHealth() > cachedStats.maxHealth()) {
+                this.setHealth((float) cachedStats.maxHealth());
+            } else if (cachedStats.maxHealth() > oldMax && this.tickCount > 1) {
+                this.heal((float) (cachedStats.maxHealth() - oldMax));
+            }
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.setDeltaMovement(0.0, Math.min(0.0, this.getDeltaMovement().y), 0.0);
+
+        if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
+            return;
+        }
+
+        TurretStatsSnapshot stats = getStats();
+        TurretDefinition def = getDefinition();
+
+        // Passive regeneration every 20 ticks (fixes original bug where turrets only healed when firing!)
+        if (stats.healPerSecond() > 0.0 && this.getHealth() < this.getMaxHealth()) {
+            passiveRegenTicks++;
+            if (passiveRegenTicks >= 20) {
+                passiveRegenTicks = 0;
+                this.heal((float) stats.healPerSecond());
+            }
+        }
+
+        // Tick module & armor periodic hooks
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.getItem() instanceof ITurretModule module) {
+                module.onTurretTick(serverLevel, this, stack);
+            } else if (stack.getItem() instanceof ITurretArmor armor) {
+                armor.onTurretTick(serverLevel, this, stack);
+            }
+        }
+
+        // Handle queued burst shots
+        if (burstRemaining > 0) {
+            if (burstDelayTicks > 0) {
+                burstDelayTicks--;
+            } else if (lockedTarget != null && TurretTargeting.isValidTarget(this, lockedTarget, stats.range())) {
+                TurretAttackBehavior behavior = TurretAttackBehaviors.get(def.attackBehaviorId());
+                behavior.perform(serverLevel, this, lockedTarget, stats);
+                burstRemaining--;
+                burstDelayTicks = 3;
+            } else {
+                burstRemaining = 0;
+            }
+        }
+
+        if (attackCooldown > 0) {
+            attackCooldown--;
+            return;
+        }
+
+        // Support pylons pulse without needing a hostile target
+        if (def.supportPylon()) {
+            TurretAttackBehavior behavior = TurretAttackBehaviors.get(def.attackBehaviorId());
+            if (behavior.perform(serverLevel, this, null, stats)) {
+                attackCooldown = stats.cooldownTicks();
+            }
+            return;
+        }
+
+        // Smart standby throttling when no enemies are nearby
+        if (standbyTicks > 0) {
+            standbyTicks--;
+            return;
+        }
+
+        if (!TurretTargeting.isValidTarget(this, lockedTarget, stats.range())) {
+            lockedTarget = TurretTargeting.findBestTarget(this, stats.range());
+        }
+
+        if (lockedTarget == null) {
+            standbyTicks = 10;
+            return;
+        }
+
+        // Aim turret head smoothly toward target
+        lookAtTarget(lockedTarget);
+
+        TurretAttackBehavior behavior = TurretAttackBehaviors.get(def.attackBehaviorId());
+        if (behavior.perform(serverLevel, this, lockedTarget, stats)) {
+            attackCooldown = stats.cooldownTicks();
+            if (stats.burstShots() > 1) {
+                burstRemaining = stats.burstShots() - 1;
+                burstDelayTicks = 3;
+            }
+        }
+    }
+
+    private void lookAtTarget(LivingEntity target) {
+        Vec3 from = this.getEyePosition();
+        Vec3 to = target.getBoundingBox().getCenter();
+        double dx = to.x - from.x;
+        double dy = to.y - from.y;
+        double dz = to.z - from.z;
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        float yaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        float pitch = (float) (-(Mth.atan2(dy, horiz) * (180.0 / Math.PI)));
+        this.setYRot(yaw);
+        this.setYHeadRot(yaw);
+        this.yBodyRot = yaw;
+        this.setXRot(Mth.clamp(pitch, -80.0F, 80.0F));
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        // Immune to friendly turret fire, drown, fall, suffocation, poison clouds
+        Entity attacker = source.getEntity();
+        if (attacker instanceof BaseTurretEntity) {
+            return false;
+        }
+        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CACTUS)) {
+            return false;
+        }
+
+        TurretStatsSnapshot stats = getStats();
+
+        // Energy Shield absorption (slot 1 durability absorbs full hit)
+        if (stats.energyShield() && amount > 0.0F) {
+            ItemStack moduleStack = inventory.getItem(SLOT_MODULE);
+            int cost = Math.max(1, Mth.ceil(amount));
+            if (moduleStack.isDamageableItem() && (moduleStack.getMaxDamage() - moduleStack.getDamageValue()) > cost) {
+                moduleStack.setDamageValue(moduleStack.getDamageValue() + cost);
+                return false;
+            }
+        }
+
+        // Native armor protection mitigation (replaces MCreator enchanted-helmet hack!)
+        float mitigated = (float) (amount * (1.0 - stats.protectionPercent()));
+        boolean result = super.hurtServer(level, source, mitigated);
+
+        if (result && attacker instanceof LivingEntity livingAttacker && !(attacker instanceof Player)) {
+            if (stats.spikeDamage() > 0.0) {
+                livingAttacker.hurtServer(level, level.damageSources().thorns(this), (float) stats.spikeDamage());
+                if (!livingAttacker.isAlive()) {
+                    onTurretKill(level, livingAttacker);
+                }
+            }
+            if (stats.slimeKnockback() > 0) {
+                Vec3 pushDir = livingAttacker.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
+                livingAttacker.push(pushDir.x * stats.slimeKnockback() * 0.55, 0.35, pushDir.z * stats.slimeKnockback() * 0.55);
+            }
+            ItemStack armorStack = inventory.getItem(SLOT_ARMOR);
+            if (armorStack.getItem() instanceof ITurretArmor armor) {
+                armor.onTurretDamaged(level, this, armorStack, source, attacker, mitigated);
+            }
+        }
+        return result;
+    }
+
+    public void notifyTargetHit(ServerLevel level, LivingEntity target, double damage) {
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (stack.getItem() instanceof ITurretModule module) {
+                module.onTargetHit(level, this, target, stack, damage);
+            }
+        }
+    }
+
+    public void onTurretKill(ServerLevel level, LivingEntity victim) {
+        TurretStatsSnapshot stats = getStats();
+        TurretTechSavedData tech = TurretTechSavedData.get(level);
+        if (stats.killMultiplier() > 0) {
+            tech.addKills(stats.killMultiplier());
+        }
+        // Faithful 20% base reward chance (30% with Super Counter) dropping a random small tech shard
+        double dropChance = 0.20 * stats.techDropMultiplier();
+        if (this.random.nextDouble() < dropChance) {
+            Item shard = pickRandomTechShard();
+            if (shard != null) {
+                this.spawnAtLocation(level, new ItemStack(shard), 0.6F);
+            }
+        }
+    }
+
+    @Nullable
+    private Item pickRandomTechShard() {
+        return switch (this.random.nextInt(5)) {
+            case 0 -> ModContent.TECH_DAMAGE_SHARD != null ? ModContent.TECH_DAMAGE_SHARD.get() : null;
+            case 1 -> ModContent.TECH_SPEED_SHARD != null ? ModContent.TECH_SPEED_SHARD.get() : null;
+            case 2 -> ModContent.TECH_HEALTH_SHARD != null ? ModContent.TECH_HEALTH_SHARD.get() : null;
+            case 3 -> ModContent.TECH_HEAL_SHARD != null ? ModContent.TECH_HEAL_SHARD.get() : null;
+            default -> ModContent.TECH_RANGE_SHARD != null ? ModContent.TECH_RANGE_SHARD.get() : null;
+        };
+    }
+
+    /**
+     * Disassembles turret cleanly, preserving remaining HP as placer durability + all 3 slots.
+     */
+    public void disassemble(ServerLevel level, boolean destroyed) {
+        Item placerItem = ModContent.getPlacerFor(getDefinition());
+        ItemStack placer = new ItemStack(placerItem);
+        if (placer.isDamageableItem()) {
+            if (destroyed) {
+                placer.setDamageValue(placer.getMaxDamage() - 1);
+            } else {
+                float missingRatio = 1.0F - Mth.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
+                placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
+            }
+        }
+        this.spawnAtLocation(level, placer, 0.5F);
+
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            ItemStack stack = inventory.removeItemNoUpdate(slot);
+            if (!stack.isEmpty()) {
+                this.spawnAtLocation(level, stack, 0.5F);
+            }
+        }
+
+        // Remove linked base block if directly beneath/inside
+        BlockPos basePos = this.blockPosition();
+        if (ModContent.TURRET_BASE_BLOCK != null && level.getBlockState(basePos).is(ModContent.TURRET_BASE_BLOCK.get())) {
+            level.removeBlock(basePos, false);
+        }
+        this.discard();
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
+            // Fixes original DCP2siProcedure bugs: ALL armor & module slots always drop cleanly!
+            disassemble(serverLevel, true);
+            return;
+        }
+        super.die(source);
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() == (ModContent.GLOVES != null ? ModContent.GLOVES.get() : null)
+                || held.getItem() == (ModContent.WELDING_TORCH != null ? ModContent.WELDING_TORCH.get() : null)
+                || held.getItem() == (ModContent.HAMMER != null ? ModContent.HAMMER.get() : null)) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            Services.PLATFORM.openTurretMenu(serverPlayer, this);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+        // Stationary anchored turret
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable(getDefinition().translationKey());
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putString("TurretDefinition", getDefinition().id().toString());
+        output.putInt("TargetMode", getTargetMode().id());
+        output.putInt("TargetPriority", getTargetPriority().id());
+        NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            items.set(i, inventory.getItem(i));
+        }
+        ContainerHelper.saveAllItems(output, items);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        String defStr = input.getStringOr("TurretDefinition", TurretDefinitions.CANNON_LV1.id().toString());
+        Identifier parsed = Identifier.tryParse(defStr);
+        if (parsed != null) {
+            setDefinition(TurretDefinitions.getOrDefault(parsed));
+        }
+        setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
+        setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
+        NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(input, items);
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            inventory.setItem(i, items.get(i));
+        }
+        this.statsDirty = true;
+    }
+}

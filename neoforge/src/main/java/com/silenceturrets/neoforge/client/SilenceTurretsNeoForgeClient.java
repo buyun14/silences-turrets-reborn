@@ -1,0 +1,35 @@
+package com.silenceturrets.neoforge.client;
+
+import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.client.BaseTurretRenderer;
+import com.silenceturrets.client.TurretCubeModel;
+import com.silenceturrets.client.TurretProjectileRenderer;
+import com.silenceturrets.client.TurretScreen;
+import com.silenceturrets.registry.ModContent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+
+@Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
+public final class SilenceTurretsNeoForgeClient {
+    public SilenceTurretsNeoForgeClient(IEventBus modBus) {
+        modBus.addListener(this::onRegisterScreens);
+        modBus.addListener(this::onRegisterRenderers);
+        modBus.addListener(this::onRegisterLayerDefinitions);
+    }
+
+    private void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
+    }
+
+    private void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
+        event.registerEntityRenderer(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
+    }
+
+    private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(TurretCubeModel.LAYER_LOCATION, TurretCubeModel::createBodyLayer);
+    }
+}

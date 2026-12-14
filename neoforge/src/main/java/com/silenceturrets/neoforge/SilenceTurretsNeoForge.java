@@ -1,0 +1,223 @@
+package com.silenceturrets.neoforge;
+
+import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.api.ITurretModule;
+import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.TurretBaseBlock;
+import com.silenceturrets.block.entity.TurretBaseBlockEntity;
+import com.silenceturrets.command.TurretCommands;
+import com.silenceturrets.effect.AcidEtchingMobEffect;
+import com.silenceturrets.effect.FrailtyMobEffect;
+import com.silenceturrets.effect.HatredMobEffect;
+import com.silenceturrets.effect.ParalysisMobEffect;
+import com.silenceturrets.item.TechUpgradeItem;
+import com.silenceturrets.item.TurretArmorItem;
+import com.silenceturrets.item.TurretModuleItem;
+import com.silenceturrets.item.TurretPlacerItem;
+import com.silenceturrets.item.TurretToolItem;
+import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.platform.Services;
+import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.data.TurretDefinition;
+import com.silenceturrets.turret.data.TurretDefinitions;
+import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.TurretProjectileEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod(SilenceTurrets.MOD_ID)
+public final class SilenceTurretsNeoForge {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(SilenceTurrets.MOD_ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<MobEffect> MOB_EFFECTS =
+            DeferredRegister.create(Registries.MOB_EFFECT, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilenceTurrets.MOD_ID);
+
+    public SilenceTurretsNeoForge(IEventBus modBus) {
+        SilenceTurrets.init();
+        registerContent();
+
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        ENTITIES.register(modBus);
+        MOB_EFFECTS.register(modBus);
+        MENUS.register(modBus);
+        CREATIVE_TABS.register(modBus);
+
+        modBus.addListener(this::onRegisterAttributes);
+        modBus.addListener(this::onRegisterPayloads);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+    }
+
+    private void registerContent() {
+        // Blocks
+        DeferredBlock<TurretBaseBlock> turretBase = BLOCKS.registerBlock("turret_base", TurretBaseBlock::new,
+                p -> p.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
+        DeferredBlock<CoreUpgradeTableBlock> coreTable = BLOCKS.registerBlock("core_upgrade_table", CoreUpgradeTableBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<MaintenanceStationBlock> maintStation = BLOCKS.registerBlock("maintenance_station", MaintenanceStationBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+
+        ModContent.TURRET_BASE_BLOCK = turretBase;
+        ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
+        ModContent.MAINTENANCE_STATION_BLOCK = maintStation;
+
+        ITEMS.registerSimpleBlockItem("turret_base", turretBase);
+        ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
+        ITEMS.registerSimpleBlockItem("maintenance_station", maintStation);
+
+        // Block Entities
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(
+                "turret_base",
+                () -> new BlockEntityType<>(TurretBaseBlockEntity::new, turretBase.get())
+        );
+        ModContent.TURRET_BASE_BE = baseBe;
+
+        // Entities (2 unified classes instead of 143!)
+        DeferredHolder<EntityType<?>, EntityType<BaseTurretEntity>> turretEntity = ENTITIES.register("turret", () ->
+                EntityType.Builder.of(BaseTurretEntity::new, MobCategory.MISC)
+                        .sized(0.85F, 1.15F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("turret"))));
+        DeferredHolder<EntityType<?>, EntityType<TurretProjectileEntity>> projEntity = ENTITIES.register("turret_projectile", () ->
+                EntityType.Builder.of(TurretProjectileEntity::new, MobCategory.MISC)
+                        .sized(0.35F, 0.35F)
+                        .clientTrackingRange(64)
+                        .updateInterval(1)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("turret_projectile"))));
+        ModContent.TURRET_ENTITY = turretEntity;
+        ModContent.TURRET_PROJECTILE = projEntity;
+
+        // Mob Effects
+        ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
+        ModContent.ACID_ETCHING = MOB_EFFECTS.register("acid_etching", AcidEtchingMobEffect::new);
+        ModContent.HATRED = MOB_EFFECTS.register("hatred", HatredMobEffect::new);
+        ModContent.FRAILTY = MOB_EFFECTS.register("frailty", FrailtyMobEffect::new);
+
+        // Menu
+        ModContent.TURRET_MENU = MENUS.register("turret_menu", () -> Services.PLATFORM.createExtendedMenuType(TurretMenu::new));
+
+        // Turret Placers (auto-registered from TurretDefinitions!)
+        for (TurretDefinition def : TurretDefinitions.all()) {
+            DeferredItem<Item> placer = ITEMS.registerItem(def.id().getPath() + "_placer",
+                    props -> new TurretPlacerItem(def, props));
+            ModContent.TURRET_PLACERS.put(def.id(), placer);
+        }
+
+        // Cores
+        ModContent.DRIVING_CORE_1 = ITEMS.registerItem("driving_core_1", Item::new);
+        ModContent.DRIVING_CORE_2 = ITEMS.registerItem("driving_core_2", Item::new);
+        ModContent.ACID_CORE_1 = ITEMS.registerItem("acid_core_1", Item::new);
+        ModContent.NETHER_CORE_1 = ITEMS.registerItem("nether_core_1", Item::new);
+
+        // Counters & Chips
+        ModContent.COUNTER_1 = ITEMS.registerItem("counter_1", p -> new TurretModuleItem(ITurretModule.SlotKind.COUNTER, b -> b.killMultiplier += 1, false, p));
+        ModContent.COUNTER_2 = ITEMS.registerItem("counter_2", p -> new TurretModuleItem(ITurretModule.SlotKind.COUNTER, b -> {
+            b.killMultiplier += 2;
+            b.techDropMultiplier = Math.max(b.techDropMultiplier, 1.5);
+        }, false, p));
+        ModContent.POWER_CHIP_1 = ITEMS.registerItem("power_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveDamage += 0.25, false, p));
+        ModContent.QUICK_LOADING_1 = ITEMS.registerItem("quick_loading_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveSpeed += 0.20, false, p));
+        ModContent.MULTISHOT_1 = ITEMS.registerItem("multishot_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.multishot = true;
+            b.additiveDamage -= 0.30;
+        }, false, p));
+        ModContent.BURSTS_1 = ITEMS.registerItem("bursts_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.burstShots += 1;
+            b.additiveSpeed -= 0.40;
+        }, false, p));
+        ModContent.RUBBER_BAND_1 = ITEMS.registerItem("rubber_band_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.multDamage *= 1.85;
+            b.multSpeed *= 0.70;
+            b.bonusKnockback += 1;
+        }, false, p));
+        ModContent.DRY_ICE_1 = ITEMS.registerItem("dry_ice_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.dryIceLevel = Math.max(b.dryIceLevel, 2), false, p));
+        ModContent.EXPLOSIVES_1 = ITEMS.registerItem("explosives_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.explosiveRatio += 0.25, false, p));
+        ModContent.ENERGY_SHIELD = ITEMS.registerItem("energy_shield", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.energyShield = true, true, p));
+
+        // Turret Armors
+        ModContent.BRONZE_ARMOR_1 = ITEMS.registerItem("bronze_armor_1", p -> new TurretArmorItem(0.20, false, b -> {}, p));
+        ModContent.IRON_ARMOR_1 = ITEMS.registerItem("iron_armor_1", p -> new TurretArmorItem(0.32, false, b -> {}, p));
+        ModContent.DIAMOND_ARMOR_1 = ITEMS.registerItem("diamond_armor_1", p -> new TurretArmorItem(0.48, false, b -> {}, p));
+        ModContent.THORN_ARMOR_1 = ITEMS.registerItem("thorn_armor_1", p -> new TurretArmorItem(0.40, true, b -> b.spikeDamage += 4.0, p));
+        ModContent.SLIME_ARMOR_1 = ITEMS.registerItem("slime_armor_1", p -> new TurretArmorItem(0.40, true, b -> b.slimeKnockback += 2, p));
+        ModContent.NETHERITE_ARMOR_1 = ITEMS.registerItem("netherite_armor_1", p -> new TurretArmorItem(0.56, true, b -> {
+            b.additiveDamage += 0.20;
+            b.additiveSpeed += 0.20;
+        }, p));
+
+        // Tools
+        ModContent.GLOVES = ITEMS.registerItem("gloves", p -> new TurretToolItem(TurretToolItem.Kind.GLOVES, p));
+        ModContent.WELDING_TORCH = ITEMS.registerItem("welding_torch", p -> new TurretToolItem(TurretToolItem.Kind.WELDING_TORCH, p));
+        ModContent.HAMMER = ITEMS.registerItem("hammer", p -> new TurretToolItem(TurretToolItem.Kind.HAMMER, p));
+
+        // Global Tech Upgrades & Shards
+        ModContent.TECH_DAMAGE_1 = ITEMS.registerItem("tech_damage", p -> new TechUpgradeItem(TechUpgradeItem.Stat.DAMAGE, p));
+        ModContent.TECH_SPEED_1 = ITEMS.registerItem("tech_speed", p -> new TechUpgradeItem(TechUpgradeItem.Stat.SPEED, p));
+        ModContent.TECH_HEALTH_1 = ITEMS.registerItem("tech_health", p -> new TechUpgradeItem(TechUpgradeItem.Stat.HEALTH, p));
+        ModContent.TECH_HEAL_1 = ITEMS.registerItem("tech_heal", p -> new TechUpgradeItem(TechUpgradeItem.Stat.HEAL, p));
+        ModContent.TECH_RANGE_1 = ITEMS.registerItem("tech_range", p -> new TechUpgradeItem(TechUpgradeItem.Stat.RANGE, p));
+
+        ModContent.TECH_DAMAGE_SHARD = ITEMS.registerItem("tech_damage_shard", Item::new);
+        ModContent.TECH_SPEED_SHARD = ITEMS.registerItem("tech_speed_shard", Item::new);
+        ModContent.TECH_HEALTH_SHARD = ITEMS.registerItem("tech_health_shard", Item::new);
+        ModContent.TECH_HEAL_SHARD = ITEMS.registerItem("tech_heal_shard", Item::new);
+        ModContent.TECH_RANGE_SHARD = ITEMS.registerItem("tech_range_shard", Item::new);
+
+        // Creative Tab
+        CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.silence_turrets.main"))
+                .icon(() -> new ItemStack(ModContent.getPlacerFor(TurretDefinitions.CANNON_LV1)))
+                .displayItems((params, output) -> ITEMS.getEntries().forEach(holder -> output.accept(holder.get())))
+                .build());
+    }
+
+    private void onRegisterAttributes(EntityAttributeCreationEvent event) {
+        event.put(ModContent.TURRET_ENTITY.get(), BaseTurretEntity.createAttributes().build());
+    }
+
+    private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToServer(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> TurretActionPayload.handleServer(payload, serverPlayer));
+            }
+        });
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        TurretCommands.register(event.getDispatcher());
+    }
+}

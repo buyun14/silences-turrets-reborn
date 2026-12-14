@@ -1,0 +1,187 @@
+package com.silenceturrets.progression;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.silenceturrets.SilenceTurrets;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+/**
+ * Replaces MCreator's decimal-packed GameRules (100180, 100160, 2000, 200000, 2400)
+ * and MapVariables.killnumber with a clean MC 26.3 Codec-backed SavedData.
+ */
+public final class TurretTechSavedData extends SavedData {
+    public static final int DEFAULT_MAX_DAMAGE_BONUS = 80;       // 100% -> 180%
+    public static final int DEFAULT_MAX_SPEED_BONUS = 60;        // 100% -> 160%
+    public static final int DEFAULT_MAX_HEALTH_LEVELS = 20;      // 0 -> 20 (+80 HP)
+    public static final int DEFAULT_MAX_HEAL_HUNDREDTHS = 200;   // 0.00 -> 2.00 HP/s
+    public static final int DEFAULT_MAX_RANGE_BONUS = 24;        // +0 -> +24 blocks
+
+    public static final Codec<TurretTechSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.LONG.optionalFieldOf("kill_count", 0L).forGetter(d -> d.killCount),
+            Codec.INT.optionalFieldOf("damage_bonus_percent", 0).forGetter(d -> d.damageBonusPercent),
+            Codec.INT.optionalFieldOf("speed_bonus_percent", 0).forGetter(d -> d.speedBonusPercent),
+            Codec.INT.optionalFieldOf("health_levels", 0).forGetter(d -> d.healthLevels),
+            Codec.INT.optionalFieldOf("heal_hundredths", 0).forGetter(d -> d.healHundredths),
+            Codec.INT.optionalFieldOf("range_bonus", 0).forGetter(d -> d.rangeBonus)
+    ).apply(instance, TurretTechSavedData::new));
+
+    public static final SavedDataType<TurretTechSavedData> TYPE = new SavedDataType<>(
+            SilenceTurrets.id("tech_progression"),
+            TurretTechSavedData::new,
+            CODEC,
+            null
+    );
+
+    public static final TurretTechSavedData DEFAULT_CLIENT = new TurretTechSavedData();
+
+    private long killCount;
+    private int damageBonusPercent;
+    private int speedBonusPercent;
+    private int healthLevels;
+    private int healHundredths;
+    private int rangeBonus;
+    private int revision;
+
+    public TurretTechSavedData() {
+        this(0L, 0, 0, 0, 0, 0);
+    }
+
+    private TurretTechSavedData(long killCount, int damageBonusPercent, int speedBonusPercent,
+                                int healthLevels, int healHundredths, int rangeBonus) {
+        this.killCount = Math.max(0L, killCount);
+        this.damageBonusPercent = Math.clamp(damageBonusPercent, 0, DEFAULT_MAX_DAMAGE_BONUS);
+        this.speedBonusPercent = Math.clamp(speedBonusPercent, 0, DEFAULT_MAX_SPEED_BONUS);
+        this.healthLevels = Math.clamp(healthLevels, 0, DEFAULT_MAX_HEALTH_LEVELS);
+        this.healHundredths = Math.clamp(healHundredths, 0, DEFAULT_MAX_HEAL_HUNDREDTHS);
+        this.rangeBonus = Math.clamp(rangeBonus, 0, DEFAULT_MAX_RANGE_BONUS);
+    }
+
+    public static TurretTechSavedData get(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
+        ServerLevel storageLevel = overworld != null ? overworld : level;
+        return storageLevel.getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    public long killCount() {
+        return killCount;
+    }
+
+    public int damageBonusPercent() {
+        return damageBonusPercent;
+    }
+
+    public int speedBonusPercent() {
+        return speedBonusPercent;
+    }
+
+    public int healthLevels() {
+        return healthLevels;
+    }
+
+    public int healHundredths() {
+        return healHundredths;
+    }
+
+    public int rangeBonus() {
+        return rangeBonus;
+    }
+
+    public int revision() {
+        return revision;
+    }
+
+    public double damageMultiplier() {
+        return (100 + damageBonusPercent) / 100.0;
+    }
+
+    public double attackSpeedMultiplier() {
+        return (100 + speedBonusPercent) / 100.0;
+    }
+
+    public double healthBonus() {
+        return healthLevels * 4.0;
+    }
+
+    public double healPerSecond() {
+        return healHundredths / 100.0;
+    }
+
+    public void addKills(long amount) {
+        if (amount > 0) {
+            this.killCount += amount;
+            markChanged();
+        }
+    }
+
+    public boolean consumeKills(long amount) {
+        if (amount <= 0) {
+            return true;
+        }
+        if (this.killCount < amount) {
+            return false;
+        }
+        this.killCount -= amount;
+        markChanged();
+        return true;
+    }
+
+    public boolean upgradeDamage(int deltaPercent) {
+        int next = Math.min(DEFAULT_MAX_DAMAGE_BONUS, this.damageBonusPercent + deltaPercent);
+        if (next == this.damageBonusPercent) {
+            return false;
+        }
+        this.damageBonusPercent = next;
+        markChanged();
+        return true;
+    }
+
+    public boolean upgradeSpeed(int deltaPercent) {
+        int next = Math.min(DEFAULT_MAX_SPEED_BONUS, this.speedBonusPercent + deltaPercent);
+        if (next == this.speedBonusPercent) {
+            return false;
+        }
+        this.speedBonusPercent = next;
+        markChanged();
+        return true;
+    }
+
+    public boolean upgradeHealth(int deltaLevels) {
+        int next = Math.min(DEFAULT_MAX_HEALTH_LEVELS, this.healthLevels + deltaLevels);
+        if (next == this.healthLevels) {
+            return false;
+        }
+        this.healthLevels = next;
+        markChanged();
+        return true;
+    }
+
+    public boolean upgradeHeal(int deltaHundredths) {
+        int next = Math.min(DEFAULT_MAX_HEAL_HUNDREDTHS, this.healHundredths + deltaHundredths);
+        if (next == this.healHundredths) {
+            return false;
+        }
+        this.healHundredths = next;
+        markChanged();
+        return true;
+    }
+
+    public boolean upgradeRange(int deltaBlocks) {
+        int next = Math.min(DEFAULT_MAX_RANGE_BONUS, this.rangeBonus + deltaBlocks);
+        if (next == this.rangeBonus) {
+            return false;
+        }
+        this.rangeBonus = next;
+        markChanged();
+        return true;
+    }
+
+    private void markChanged() {
+        this.revision++;
+        setDirty();
+    }
+}
