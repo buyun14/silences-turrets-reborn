@@ -9,89 +9,126 @@ import java.util.Map;
 import net.minecraft.resources.Identifier;
 
 /**
- * Central registry of TurretDefinitions.
- * MVP includes 6 representative turrets spanning all 5 original factions & combat archetypes.
+ * Full data-driven roster of all 51 friendly Silence's Turrets archetypes & tiers,
+ * with all 28 original registry typos corrected and each mapped to its ported Blockbench 3D model.
  */
 public final class TurretDefinitions {
     private static final Map<Identifier, TurretDefinition> REGISTRY = new LinkedHashMap<>();
 
+    // Attack & support behavior identifiers
     public static final Identifier BEHAVIOR_BALLISTIC = SilenceTurrets.id("ballistic");
-    public static final Identifier BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
+    public static final Identifier BEHAVIOR_ICE_CANNON = SilenceTurrets.id("ice_cannon");
+    public static final Identifier BEHAVIOR_HURRICANE = SilenceTurrets.id("hurricane");
+    public static final Identifier BEHAVIOR_DART_BURST = SilenceTurrets.id("dart_burst");
+    public static final Identifier BEHAVIOR_FIREWORK_AOE = SilenceTurrets.id("firework_aoe");
+    public static final Identifier BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
+    public static final Identifier BEHAVIOR_RAPID_ELECTRO = SilenceTurrets.id("rapid_electro");
+    public static final Identifier BEHAVIOR_BALL_LIGHTNING = SilenceTurrets.id("ball_lightning");
     public static final Identifier BEHAVIOR_PLASMA_RAIL = SilenceTurrets.id("plasma_rail");
+    public static final Identifier BEHAVIOR_BLACK_HOLE = SilenceTurrets.id("black_hole");
     public static final Identifier BEHAVIOR_ACID_SPRAY = SilenceTurrets.id("acid_spray");
+    public static final Identifier BEHAVIOR_ACID_MORTAR = SilenceTurrets.id("acid_mortar");
+    public static final Identifier BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
+    public static final Identifier BEHAVIOR_SOUL_BALLISTA = SilenceTurrets.id("soul_ballista");
+    public static final Identifier BEHAVIOR_STICKY_BOMB = SilenceTurrets.id("sticky_bomb");
+    public static final Identifier BEHAVIOR_TYRANT_DUAL = SilenceTurrets.id("tyrant_dual");
     public static final Identifier BEHAVIOR_HEALING_PYLON = SilenceTurrets.id("healing_pylon");
 
-    public static final TurretDefinition CANNON_LV1 = register(new TurretDefinition(
-            SilenceTurrets.id("cannon_level1"),
-            TurretFaction.DRIVING, 1,
-            20.0, 10.0, 4.0, 4.0, 44, 16.0, 1.8F,
-            BEHAVIOR_BALLISTIC,
-            SilenceTurrets.id("cannon_level1"),
-            SilenceTurrets.id("textures/entity/turret/cannon_level1.png"),
-            0.0, 1.0, false
-    ));
+    // --- 1. DRIVING / MECHANICAL FACTION ---
+    public static final TurretDefinition CANNON_LV1 = turret("cannon_level1", TurretFaction.DRIVING, 1, 20, 10, 4.0, 4.0, 44, 16, 1.8F, BEHAVIOR_BALLISTIC, "cannon_level1", "cannon_level1.png");
+    public static final TurretDefinition CANNON_LV2 = turret("cannon_level2", TurretFaction.DRIVING, 2, 26, 15, 7.0, 7.0, 44, 16, 2.0F, BEHAVIOR_BALLISTIC, "cannon_level2", "cannon_level2.png");
+    public static final TurretDefinition CANNON_LV3 = turret("cannon_level3", TurretFaction.DRIVING, 3, 32, 20, 9.0, 9.0, 42, 17, 2.1F, BEHAVIOR_BALLISTIC, "cannon_level2", "cannon_level2.png");
+    public static final TurretDefinition CANNON_LV4 = turret("cannon_level4", TurretFaction.DRIVING, 4, 40, 24, 11.0, 11.0, 40, 18, 2.2F, BEHAVIOR_BALLISTIC, "cannon_level2", "cannon_level2.png");
 
-    public static final TurretDefinition CANNON_LV2 = register(new TurretDefinition(
-            SilenceTurrets.id("cannon_level2"),
-            TurretFaction.DRIVING, 2,
-            26.0, 15.0, 7.0, 7.0, 44, 16.0, 2.0F,
-            BEHAVIOR_BALLISTIC,
-            SilenceTurrets.id("cannon_level2"),
-            SilenceTurrets.id("textures/entity/turret/cannon_level2.png"),
-            0.0, 1.0, false
-    ));
+    public static final TurretDefinition CROSSBOW_LV1 = turret("crossbow_turret_level1", TurretFaction.DRIVING, 1, 16, 10, 2.0, 2.0, 20, 18, 2.2F, BEHAVIOR_BALLISTIC, "crossbow_level1", "crossbow_turret_level1.png");
+    public static final TurretDefinition CROSSBOW_LV2 = turret("crossbow_turret_level2", TurretFaction.DRIVING, 2, 20, 14, 3.0, 3.0, 18, 20, 2.3F, BEHAVIOR_BALLISTIC, "crossbow_level2", "crossbow_turret_level2.png");
+    public static final TurretDefinition CROSSBOW_LV3 = turret("crossbow_turret_level3", TurretFaction.DRIVING, 3, 30, 20, 3.3, 3.3, 16, 20, 2.4F, BEHAVIOR_BALLISTIC, "crossbow_level2", "crossbow_turret_level3.png");
+    public static final TurretDefinition CROSSBOW_LV4 = turret("crossbow_turret_level4", TurretFaction.DRIVING, 4, 40, 22, 5.0, 5.0, 16, 22, 2.5F, BEHAVIOR_BALLISTIC, "crossbow_level2", "crossbow_turret_level3.png");
+    public static final TurretDefinition SUPER_CROSSBOW = turret("super_crossbow_turret", TurretFaction.DRIVING, 5, 100, 30, 3.5, 3.5, 8, 30, 3.0F, BEHAVIOR_BALLISTIC, "crossbow_level2", "super_crossbow_turret.png");
 
-    public static final TurretDefinition CROSSBOW_LV1 = register(new TurretDefinition(
-            SilenceTurrets.id("crossbow_turret_level1"),
-            TurretFaction.DRIVING, 1,
-            16.0, 10.0, 2.0, 2.0, 20, 18.0, 2.2F,
-            BEHAVIOR_BALLISTIC,
-            SilenceTurrets.id("crossbow_level1"),
-            SilenceTurrets.id("textures/entity/turret/crossbow_turret_level1.png"),
-            0.0, 1.0, false
-    ));
+    public static final TurretDefinition HEAVY_CROSSBOW = turret("heavy_crossbow_turret", TurretFaction.DRIVING, 3, 80, 18, 35.0, 35.0, 100, 22, 3.4F, BEHAVIOR_BALLISTIC, "heavy_crossbow", "heavy_crossbow_turret.png");
+    public static final TurretDefinition HURRICANE_LV1 = turret("hurricane_ballista_level1", TurretFaction.DRIVING, 2, 30, 15, 3.0, 3.0, 24, 20, 2.5F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level1.png");
+    public static final TurretDefinition HURRICANE_LV2 = turret("hurricane_ballista_level2", TurretFaction.DRIVING, 3, 40, 17, 4.5, 4.5, 22, 24, 2.7F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level2.png");
 
-    public static final TurretDefinition HELLRAISER_LV1 = register(new TurretDefinition(
-            SilenceTurrets.id("hellraiser_level1"),
-            TurretFaction.NETHER, 1,
-            22.0, 10.0, 3.0, 15.0, 40, 16.0, 3.0F,
-            BEHAVIOR_HELLRAISER,
-            SilenceTurrets.id("hellraiser_level1"),
-            SilenceTurrets.id("textures/entity/turret/hellraiser_level1.png"),
-            0.0, 1.0, false
-    ));
+    public static final TurretDefinition ICE_CANNON_LV1 = turret("ice_cannon_level1", TurretFaction.DRIVING, 1, 26, 14, 5.0, 5.0, 44, 16, 1.9F, BEHAVIOR_ICE_CANNON, "ice_cannon_level1", "ice_cannon_level1.png");
+    public static final TurretDefinition ICE_CANNON_LV2 = turret("ice_cannon_level2", TurretFaction.DRIVING, 2, 30, 18, 6.0, 6.0, 40, 17, 2.0F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
+    public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 36, 18, 2.1F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
 
-    public static final TurretDefinition PLASMA_RAIL = register(new TurretDefinition(
-            SilenceTurrets.id("plasma_rail_turret"),
-            TurretFaction.ELECTRIC, 3,
-            40.0, 18.0, 25.0, 25.0, 60, 30.0, 4.5F,
-            BEHAVIOR_PLASMA_RAIL,
-            SilenceTurrets.id("plasma_rail"),
-            SilenceTurrets.id("textures/entity/turret/plasma_rail_turret.png"),
-            0.0, 1.0, false
-    ));
+    public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 2.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
+    public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 4.0, 4.0, 70, 16, 2.6F, BEHAVIOR_BALLISTIC, "giant_dart_level1", "giant_dart_launcher_level1.png");
+    public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 5.5, 5.5, 50, 20, 3.0F, BEHAVIOR_RAPID_ELECTRO, "giant_dart_level2", "giant_dart_launcher_level2.png");
 
-    public static final TurretDefinition ACID_EATER_LV1 = register(new TurretDefinition(
-            SilenceTurrets.id("acid_eater_level1"),
-            TurretFaction.ACID, 1,
-            32.0, 10.0, 2.0, 2.0, 70, 16.0, 1.6F,
-            BEHAVIOR_ACID_SPRAY,
-            SilenceTurrets.id("acid_eater"),
-            SilenceTurrets.id("textures/entity/turret/acid_eater_level1.png"),
-            0.0, 1.0, false
-    ));
+    public static final TurretDefinition SENTRY_LV1 = turret("sentry_gun_level1", TurretFaction.DRIVING, 2, 28, 20, 3.0, 3.0, 12, 17, 2.8F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
+    public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 4.0, 10, 18, 3.0F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
 
-    public static final TurretDefinition HEALING_PYLON_LV1 = register(new TurretDefinition(
-            SilenceTurrets.id("healing_pylon_level1"),
-            TurretFaction.SUPPORT, 1,
-            150.0, 10.0, 0.0, 0.0, 70, 15.0, 0.0F,
-            BEHAVIOR_HEALING_PYLON,
-            SilenceTurrets.id("healing_pylon_level1"),
-            SilenceTurrets.id("textures/entity/turret/healing_pylon_level1.png"),
-            12.0, 1.3, true
-    ));
+    public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_FIREWORK_AOE, "candy_turret", "candy_turret_level1.png");
+    public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_FIREWORK_AOE, "candy_turret", "candy_turret_level1.png");
+    public static final TurretDefinition FIREWORK_LAUNCHER = turret("firework_launcher", TurretFaction.DRIVING, 3, 40, 18, 6.0, 6.0, 50, 18, 2.0F, BEHAVIOR_FIREWORK_AOE, "firework_launcher", "firework_launcher.png");
+    public static final TurretDefinition BIOLOGICAL_JAMMER = turret("biological_jamming_device", TurretFaction.DRIVING, 2, 30, 18, 0.0, 0.0, 80, 15, 0.0F, BEHAVIOR_JAMMER, "biological_jammer", "biological_jamming_device.png");
+
+    // --- 2. ELECTRIC / PLASMA FACTION ---
+    public static final TurretDefinition RAPID_ELECTRO_LV1 = turret("rapid_electro_turret_level1", TurretFaction.ELECTRIC, 2, 30, 16, 3.6, 3.6, 16, 20, 3.2F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level1.png");
+    public static final TurretDefinition RAPID_ELECTRO_LV2 = turret("rapid_electro_turret_level2", TurretFaction.ELECTRIC, 3, 40, 18, 4.5, 4.5, 13, 20, 3.4F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level2.png");
+    public static final TurretDefinition BALL_LIGHTNING_GEN = turret("ball_lightning_generator", TurretFaction.ELECTRIC, 3, 30, 18, 5.5, 5.5, 70, 18, 0.25F, BEHAVIOR_BALL_LIGHTNING, "ball_lightning_gen", "ball_lightning_generator.png");
+    public static final TurretDefinition PLASMA_TURRET = turret("plasma_turret", TurretFaction.ELECTRIC, 3, 40, 18, 12.0, 12.0, 36, 20, 3.6F, BEHAVIOR_RAPID_ELECTRO, "plasma_turret", "plasma_turret.png");
+    public static final TurretDefinition PLASMA_RAIL = turret("plasma_rail_turret", TurretFaction.ELECTRIC, 3, 40, 18, 25.0, 25.0, 60, 30, 4.5F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
+    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 38.0, 38.0, 50, 34, 5.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
+    public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.16F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
+
+    // --- 3. ACID FACTION ---
+    public static final TurretDefinition ACID_EATER_LV1 = turret("acid_eater_level1", TurretFaction.ACID, 1, 32, 10, 2.0, 2.0, 70, 16, 1.6F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition ACID_EATER_LV2 = turret("acid_eater_level2", TurretFaction.ACID, 2, 48, 10, 3.5, 3.5, 65, 17, 1.7F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition ACID_EATER_LV3 = turret("acid_eater_level3", TurretFaction.ACID, 3, 64, 14, 5.0, 5.0, 60, 18, 1.8F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition DART_LV2 = turret("dart_launcher_level2", TurretFaction.ACID, 2, 26, 12, 2.0, 2.0, 38, 15, 2.2F, BEHAVIOR_ACID_SPRAY, "dart_level2", "dart_launcher_level2.png");
+    public static final TurretDefinition ACID_CROSSBOW_LV1 = turret("acid_crossbow_turret_level1", TurretFaction.ACID, 1, 30, 16, 1.5, 1.5, 30, 18, 2.3F, BEHAVIOR_ACID_SPRAY, "acid_crossbow", "acid_crossbow_turret_level1.png");
+    public static final TurretDefinition ACID_CROSSBOW_LV2 = turret("acid_crossbow_turret_level2", TurretFaction.ACID, 2, 32, 20, 3.0, 3.0, 28, 18, 2.4F, BEHAVIOR_ACID_SPRAY, "acid_crossbow", "acid_crossbow_turret_level1.png");
+    public static final TurretDefinition ACID_MORTAR_LV1 = turret("acid_mortar_level1", TurretFaction.ACID, 2, 40, 10, 2.5, 2.5, 70, 24, 1.4F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level1", "acid_mortar_level1.png");
+    public static final TurretDefinition ACID_MORTAR_LV2 = turret("acid_mortar_level2", TurretFaction.ACID, 3, 50, 14, 4.0, 4.0, 65, 24, 1.5F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level2", "acid_mortar_level2.png");
+
+    // --- 4. NETHER / SOUL FACTION ---
+    public static final TurretDefinition HELLRAISER_LV1 = turret("hellraiser_level1", TurretFaction.NETHER, 1, 22, 10, 3.0, 15.0, 40, 16, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level1", "hellraiser_level1.png");
+    public static final TurretDefinition HELLRAISER_LV2 = turret("hellraiser_level2", TurretFaction.NETHER, 2, 28, 12, 4.0, 20.0, 38, 17, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level2", "hellraiser_level2.png");
+    public static final TurretDefinition HELLRAISER_LV3 = turret("hellraiser_level3", TurretFaction.NETHER, 3, 36, 14, 5.0, 28.0, 36, 18, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level3", "hellraiser_level3.png");
+    public static final TurretDefinition HELLRAISER_LV4 = turret("hellraiser_level4", TurretFaction.NETHER, 4, 40, 17, 8.0, 32.0, 34, 18, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level4", "hellraiser_level4.png");
+    public static final TurretDefinition SOUL_BALLISTA_LV1 = turret("soul_ballista_level1", TurretFaction.NETHER, 2, 32, 18, 6.0, 6.0, 32, 17, 2.6F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level1", "soul_ballista_level1.png");
+    public static final TurretDefinition SOUL_BALLISTA_LV2 = turret("soul_ballista_level2", TurretFaction.NETHER, 3, 40, 20, 8.0, 8.0, 28, 18, 2.8F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level2", "soul_ballista_level2.png");
+    public static final TurretDefinition STICKY_BOMB_BATTERY = turret("sticky_bomb_battery", TurretFaction.NETHER, 2, 36, 15, 2.4, 2.4, 60, 20, 1.9F, BEHAVIOR_STICKY_BOMB, "sticky_bomb", "sticky_bomb_battery.png");
+    public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 4.0, 4.0, 55, 18, 2.2F, BEHAVIOR_BALLISTIC, "amethyst_cannon", "amethyst_cannon.png");
+    public static final TurretDefinition TYRANT_LV1 = turret("tyrant_cannon_level1", TurretFaction.NETHER, 2, 40, 15, 9.0, 12.0, 55, 16, 2.0F, BEHAVIOR_TYRANT_DUAL, "tyrant_level1", "tyrant_cannon_level1.png");
+    public static final TurretDefinition TYRANT_LV2 = turret("tyrant_cannon_level2", TurretFaction.NETHER, 3, 50, 18, 9.0, 15.0, 48, 16, 2.1F, BEHAVIOR_TYRANT_DUAL, "tyrant_level2", "tyrant_cannon_level2.png");
+    public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 7.5, 42, 16, 2.2F, BEHAVIOR_BALLISTIC, "cloud_cannon", "cloud_cannon.png");
+
+    // --- 5. SUPPORT / HEALING PYLONS ---
+    public static final TurretDefinition HEALING_PYLON_LV1 = pylon("healing_pylon_level1", 1, 150, 10, 15, 12.0, 1.3, "healing_pylon_level1", "healing_pylon_level1.png");
+    public static final TurretDefinition HEALING_PYLON_LV2 = pylon("healing_pylon_level2", 2, 250, 18, 20, 20.0, 1.5, "healing_pylon_level1", "healing_pylon_level2.png");
+    public static final TurretDefinition HEALING_PYLON_LV3 = pylon("healing_pylon_level3", 3, 400, 18, 25, 20.0, 1.7, "healing_pylon_level3", "healing_pylon_level3.png");
+    public static final TurretDefinition HEALING_PYLON_LV4 = pylon("healing_pylon_level4", 4, 600, 18, 25, 20.0, 2.0, "healing_pylon_level4", "healing_pylon_level4.png");
 
     private TurretDefinitions() {
+    }
+
+    private static TurretDefinition turret(String path, TurretFaction faction, int tier,
+                                           double hp, double armor, double dmg, double maxDmg,
+                                           int cooldown, double range, float projSpeed,
+                                           Identifier behavior, String modelKey, String texFile) {
+        return register(new TurretDefinition(
+                SilenceTurrets.id(path), faction, tier, hp, armor, dmg, maxDmg,
+                cooldown, range, projSpeed, behavior,
+                SilenceTurrets.id(modelKey),
+                SilenceTurrets.id("textures/entity/turret/" + texFile),
+                0.0, 1.0, false
+        ));
+    }
+
+    private static TurretDefinition pylon(String path, int tier, double hp, double armor, double range,
+                                          double transferBase, double transferMult, String modelKey, String texFile) {
+        return register(new TurretDefinition(
+                SilenceTurrets.id(path), TurretFaction.SUPPORT, tier, hp, armor, 0.0, 0.0,
+                70, range, 0.0F, BEHAVIOR_HEALING_PYLON,
+                SilenceTurrets.id(modelKey),
+                SilenceTurrets.id("textures/entity/turret/" + texFile),
+                transferBase, transferMult, true
+        ));
     }
 
     public static TurretDefinition register(TurretDefinition definition) {

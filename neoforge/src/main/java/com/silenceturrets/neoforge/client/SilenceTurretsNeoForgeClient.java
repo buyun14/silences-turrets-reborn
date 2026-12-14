@@ -2,6 +2,7 @@ package com.silenceturrets.neoforge.client;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.BaseTurretRenderer;
+import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.model.PortedTurretModels;
@@ -27,6 +28,7 @@ public final class SilenceTurretsNeoForgeClient {
     private void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
         event.registerEntityRenderer(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
+        event.registerEntityRenderer(ModContent.FIELD_ORB_ENTITY.get(), FieldOrbRenderer::new);
     }
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

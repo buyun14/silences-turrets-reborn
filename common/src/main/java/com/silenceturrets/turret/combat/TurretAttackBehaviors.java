@@ -6,6 +6,7 @@ import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import java.util.HashMap;
 import java.util.List;
@@ -19,21 +20,34 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Strategy registry implementing all 5 MVP turret combat & support archetypes.
+ * Strategy registry implementing all 17 Silence's Turrets combat & support archetypes.
  */
 public final class TurretAttackBehaviors {
     private static final Map<Identifier, TurretAttackBehavior> BEHAVIORS = new HashMap<>();
 
     static {
         register(TurretDefinitions.BEHAVIOR_BALLISTIC, TurretAttackBehaviors::ballisticAttack);
-        register(TurretDefinitions.BEHAVIOR_HELLRAISER, TurretAttackBehaviors::hellraiserBeamAttack);
+        register(TurretDefinitions.BEHAVIOR_ICE_CANNON, TurretAttackBehaviors::iceCannonAttack);
+        register(TurretDefinitions.BEHAVIOR_HURRICANE, TurretAttackBehaviors::hurricaneAttack);
+        register(TurretDefinitions.BEHAVIOR_DART_BURST, TurretAttackBehaviors::dartBurstAttack);
+        register(TurretDefinitions.BEHAVIOR_FIREWORK_AOE, TurretAttackBehaviors::fireworkAoeAttack);
+        register(TurretDefinitions.BEHAVIOR_JAMMER, TurretAttackBehaviors::jammerPulse);
+        register(TurretDefinitions.BEHAVIOR_RAPID_ELECTRO, TurretAttackBehaviors::rapidElectroAttack);
+        register(TurretDefinitions.BEHAVIOR_BALL_LIGHTNING, TurretAttackBehaviors::ballLightningAttack);
         register(TurretDefinitions.BEHAVIOR_PLASMA_RAIL, TurretAttackBehaviors::plasmaRailAttack);
+        register(TurretDefinitions.BEHAVIOR_BLACK_HOLE, TurretAttackBehaviors::blackHoleAttack);
         register(TurretDefinitions.BEHAVIOR_ACID_SPRAY, TurretAttackBehaviors::acidSprayAttack);
+        register(TurretDefinitions.BEHAVIOR_ACID_MORTAR, TurretAttackBehaviors::acidMortarAttack);
+        register(TurretDefinitions.BEHAVIOR_HELLRAISER, TurretAttackBehaviors::hellraiserBeamAttack);
+        register(TurretDefinitions.BEHAVIOR_SOUL_BALLISTA, TurretAttackBehaviors::soulBallistaAttack);
+        register(TurretDefinitions.BEHAVIOR_STICKY_BOMB, TurretAttackBehaviors::stickyBombAttack);
+        register(TurretDefinitions.BEHAVIOR_TYRANT_DUAL, TurretAttackBehaviors::tyrantDualAttack);
         register(TurretDefinitions.BEHAVIOR_HEALING_PYLON, TurretAttackBehaviors::healingPylonPulse);
     }
 
@@ -49,38 +63,136 @@ public final class TurretAttackBehaviors {
     }
 
     private static boolean ballisticAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
-        if (target == null) {
-            return false;
-        }
-        fireVolley(level, turret, target, stats, 0, 0);
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, 0.0F, 0, 0);
         level.playSound(null, turret.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.BLOCKS, 0.7F, 1.0F);
         return true;
     }
 
-    private static boolean acidSprayAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
-        if (target == null) {
-            return false;
+    private static boolean iceCannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, 0.0F, Math.max(2, stats.dryIceLevel()), Math.max(15, stats.frailtyPercent()));
+        if (ModContent.HYPOTHERMIA != null) {
+            target.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, Math.max(0, turret.getDefinition().tier() - 1)));
         }
-        fireVolley(level, turret, target, stats, 4, 0);
+        level.sendParticles(ParticleTypes.SNOWFLAKE, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.25, 0.25, 0.25, 0.05);
+        level.playSound(null, turret.blockPosition(), SoundEvents.SNOW_GOLEM_SHOOT, SoundSource.BLOCKS, 0.8F, 0.8F);
+        return true;
+    }
+
+    private static boolean hurricaneAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, 0.0F, stats.dryIceLevel(), Math.max(20, stats.frailtyPercent()));
+        Vec3 push = target.position().subtract(turret.position()).multiply(1.0, 0.0, 1.0).normalize();
+        target.push(push.x * 0.65, 0.25, push.z * 0.65);
+        level.playSound(null, turret.blockPosition(), SoundEvents.BREEZE_SHOOT, SoundSource.BLOCKS, 0.7F, 1.2F);
+        return true;
+    }
+
+    private static boolean dartBurstAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.getEyePosition();
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        float speed = turret.getDefinition().projectileSpeed();
+        for (int i = -2; i <= 2; i++) {
+            double angle = i * 0.14;
+            Vec3 fanned = new Vec3(aim.x + angle * aim.z, aim.y, aim.z - angle * aim.x);
+            spawnSingleProjectile(level, turret, origin, fanned, speed, stats, 0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent());
+        }
+        level.playSound(null, turret.blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.BLOCKS, 0.7F, 1.4F);
+        return true;
+    }
+
+    private static boolean fireworkAoeAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, (float) Math.max(0.65, stats.explosiveRatio()), stats.dryIceLevel(), stats.frailtyPercent());
+        level.sendParticles(ParticleTypes.FIREWORK, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.2, 0.2, 0.2, 0.08);
+        level.playSound(null, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 0.7F, 1.1F);
+        return true;
+    }
+
+    private static boolean jammerPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        AABB area = target.getBoundingBox().inflate(4.5);
+        for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (enemy instanceof Enemy && !(enemy instanceof BaseTurretEntity) && !(enemy instanceof Player)) {
+                enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
+                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
+                enemy.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
+            }
+        }
+        spawnBeamParticles(level, turret.getEyePosition(), target.getBoundingBox().getCenter(), ParticleTypes.WITCH, 10);
+        level.playSound(null, turret.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.7F, 1.6F);
+        return true;
+    }
+
+    private static boolean rapidElectroAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 12, 0.0F, stats.dryIceLevel(), stats.frailtyPercent());
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.2, 0.2, 0.2, 0.06);
+        level.playSound(null, turret.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.3F, 1.9F);
+        return true;
+    }
+
+    private static boolean ballLightningAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.getEyePosition();
+        Vec3 dir = target.getBoundingBox().getCenter().subtract(origin);
+        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BALL_LIGHTNING, origin, dir, (float) stats.damage(), 3.8, 80);
+        level.playSound(null, turret.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.BLOCKS, 0.35F, 1.8F);
+        return true;
+    }
+
+    private static boolean blackHoleAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.getEyePosition();
+        Vec3 dir = target.getBoundingBox().getCenter().subtract(origin);
+        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BLACK_HOLE, origin, dir, (float) stats.damage(), 5.0, 100);
+        level.playSound(null, turret.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.7F, 0.6F);
+        return true;
+    }
+
+    private static boolean acidSprayAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        int stacks = 3 + turret.getDefinition().tier() * 2;
+        fireVolley(level, turret, target, stats, stacks, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent());
         level.sendParticles(ParticleTypes.SNEEZE, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
         level.playSound(null, turret.blockPosition(), SoundEvents.LLAMA_SPIT, SoundSource.BLOCKS, 0.7F, 1.2F);
         return true;
     }
 
-    /**
-     * Hellraiser ramp-up beam (faithful to Die1JZongProcedure):
-     * Each hit adds +5 Hatred stacks; damage scales up to maxDamage with Wither I + taunt + lifesteal.
-     */
-    private static boolean hellraiserBeamAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
-        if (target == null) {
-            return false;
+    private static boolean acidMortarAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        double splashRadius = 4.0 + turret.getDefinition().tier();
+        AABB blast = target.getBoundingBox().inflate(splashRadius);
+        int stacks = 5 + turret.getDefinition().tier() * 2;
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, blast)) {
+            if (!(mob instanceof BaseTurretEntity) && !(mob instanceof Player) && mob.isAlive()) {
+                mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage());
+                if (ModContent.ACID_ETCHING != null) {
+                    MobEffectInstance existing = mob.getEffect(ModContent.ACID_ETCHING);
+                    int next = existing != null ? Math.min(40, existing.getAmplifier() + stacks) : (stacks - 1);
+                    mob.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING, 140, next));
+                }
+                if (ModContent.HYPOTHERMIA != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, 0));
+                }
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(level, mob);
+                }
+            }
         }
+        level.sendParticles(ParticleTypes.SNEEZE, target.getX(), target.getY() + 0.5, target.getZ(), 18, splashRadius * 0.4, 0.5, splashRadius * 0.4, 0.08);
+        level.playSound(null, target.blockPosition(), SoundEvents.SPLASH_POTION_BREAK, SoundSource.BLOCKS, 0.9F, 0.7F);
+        return true;
+    }
+
+    private static boolean hellraiserBeamAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
         int existingHatred = 0;
         if (ModContent.HATRED != null) {
             MobEffectInstance current = target.getEffect(ModContent.HATRED);
-            if (current != null) {
-                existingHatred = current.getAmplifier();
-            }
+            if (current != null) existingHatred = current.getAmplifier();
         }
         double rampedDamage = Math.min(stats.maxDamage(), stats.damage() + (existingHatred / 2.0));
         boolean hit = target.hurtServer(level, level.damageSources().inFire(), (float) rampedDamage);
@@ -89,29 +201,59 @@ public final class TurretAttackBehaviors {
             if (ModContent.HATRED != null) {
                 target.addEffect(new MobEffectInstance(ModContent.HATRED, 200, Math.min(100, existingHatred + 5)));
             }
-            if (target instanceof Mob mob) {
-                mob.setTarget(turret);
-            }
-            if (stats.lifesteal() > 0.0) {
-                turret.heal((float) stats.lifesteal());
-            }
+            if (target instanceof Mob mob) mob.setTarget(turret);
+            if (stats.lifesteal() > 0.0) turret.heal((float) stats.lifesteal());
             turret.notifyTargetHit(level, target, rampedDamage);
-            if (!target.isAlive()) {
-                turret.onTurretKill(level, target);
-            }
+            if (!target.isAlive()) turret.onTurretKill(level, target);
         }
         spawnBeamParticles(level, turret.getEyePosition(), target.getBoundingBox().getCenter(), ParticleTypes.FLAME, 12);
         level.playSound(null, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.6F, 1.3F);
         return true;
     }
 
-    /**
-     * Plasma Rail Turret: instant piercing energy rail with Paralysis & electric sparks.
-     */
-    private static boolean plasmaRailAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
-        if (target == null) {
-            return false;
+    private static boolean soulBallistaAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent());
+        if (ModContent.SOUL_BURNING != null) {
+            target.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 140, turret.getDefinition().tier() * 2));
         }
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
+        level.playSound(null, turret.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.8F, 1.2F);
+        return true;
+    }
+
+    private static boolean stickyBombAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        fireVolley(level, turret, target, stats, 0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent());
+        if (ModContent.STICKY_BOMB != null) {
+            MobEffectInstance current = target.getEffect(ModContent.STICKY_BOMB);
+            int nextAmp = current != null ? Math.min(8, current.getAmplifier() + 1) : 1;
+            target.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB, 50, nextAmp));
+        }
+        level.playSound(null, turret.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.BLOCKS, 0.7F, 0.9F);
+        return true;
+    }
+
+    /**
+     * Tyrant Cannon dual-mode: close-range melee bite with 5 HP lifesteal, or heavy ranged cannon shot.
+     */
+    private static boolean tyrantDualAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        if (turret.distanceToSqr(target) <= 20.25) { // <= 4.5 blocks: melee chomp + lifesteal
+            double meleeDmg = Math.max(stats.maxDamage(), stats.damage());
+            if (target.hurtServer(level, level.damageSources().mobAttack(turret), (float) meleeDmg)) {
+                turret.heal((float) (5.0 + stats.lifesteal()));
+                level.sendParticles(ParticleTypes.CRIMSON_SPORE, target.getX(), target.getY() + 0.8, target.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
+                if (!target.isAlive()) turret.onTurretKill(level, target);
+            }
+            level.playSound(null, turret.blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.BLOCKS, 0.8F, 1.1F);
+            return true;
+        }
+        return ballisticAttack(level, turret, target, stats);
+    }
+
+    private static boolean plasmaRailAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
         Vec3 from = turret.getEyePosition();
         Vec3 to = target.getBoundingBox().getCenter();
         Vec3 dir = to.subtract(from).normalize();
@@ -122,21 +264,15 @@ public final class TurretAttackBehaviors {
         int hits = 0;
         int maxHits = 2 + stats.pierce();
         for (LivingEntity entity : candidates) {
-            if (hits >= maxHits) {
-                break;
-            }
-            if (entity instanceof BaseTurretEntity || entity instanceof Player || !entity.isAlive()) {
-                continue;
-            }
+            if (hits >= maxHits) break;
+            if (entity instanceof BaseTurretEntity || entity instanceof Player || !entity.isAlive()) continue;
             if (entity.getBoundingBox().inflate(0.6).clip(from, from.add(dir.scale(beamLength))).isPresent()) {
                 if (entity.hurtServer(level, level.damageSources().magic(), (float) stats.damage())) {
                     if (ModContent.PARALYSIS != null) {
                         entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 20, 0));
                     }
                     turret.notifyTargetHit(level, entity, stats.damage());
-                    if (!entity.isAlive()) {
-                        turret.onTurretKill(level, entity);
-                    }
+                    if (!entity.isAlive()) turret.onTurretKill(level, entity);
                     hits++;
                 }
             }
@@ -146,11 +282,6 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
-    /**
-     * Healing Pylon (faithful to HealTower*genxinKProcedure):
-     * Transfers its own high HP pool multiplied by definition multiplier to heal nearby damaged turrets,
-     * and broadcasts Dry Ice / Frailty aura to nearby hostiles.
-     */
     private static boolean healingPylonPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity ignoredTarget, TurretStatsSnapshot stats) {
         TurretDefinition def = turret.getDefinition();
         double availableSelfHp = Math.max(0.0, turret.getHealth() - 2.0);
@@ -161,9 +292,7 @@ public final class TurretAttackBehaviors {
         double spentHeal = 0.0;
         if (healBudget > 0.0) {
             for (BaseTurretEntity ally : level.getEntitiesOfClass(BaseTurretEntity.class, area)) {
-                if (ally == turret || !ally.isAlive() || ally.getDefinition().supportPylon()) {
-                    continue;
-                }
+                if (ally == turret || !ally.isAlive() || ally.getDefinition().supportPylon()) continue;
                 float missing = ally.getMaxHealth() - ally.getHealth();
                 if (missing > 0.25F && healBudget > 0.0) {
                     float applied = (float) Math.min(missing, healBudget);
@@ -179,13 +308,14 @@ public final class TurretAttackBehaviors {
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, turret.getX(), turret.getY() + 1.2, turret.getZ(), 4, 0.3, 0.3, 0.3, 0.05);
             }
         }
+        // Lv4 Pylon self-regeneration
+        if (def.tier() >= 4 && turret.getHealth() < turret.getMaxHealth()) {
+            turret.heal(2.0F);
+        }
 
-        // Aura debuffs from pylon's equipped modules
         if (stats.dryIceLevel() > 0 || stats.frailtyPercent() > 0) {
             for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, area)) {
-                if (mob instanceof BaseTurretEntity || mob instanceof Player || !mob.isAlive()) {
-                    continue;
-                }
+                if (mob instanceof BaseTurretEntity || mob instanceof Player || !mob.isAlive()) continue;
                 if (stats.dryIceLevel() > 0) {
                     mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, Math.min(3, stats.dryIceLevel() - 1)));
                 }
@@ -198,36 +328,36 @@ public final class TurretAttackBehaviors {
     }
 
     private static void fireVolley(ServerLevel level, BaseTurretEntity turret, LivingEntity target,
-                                   TurretStatsSnapshot stats, int acidStacks, int paralysisTicks) {
+                                   TurretStatsSnapshot stats, int acidStacks, int paralysisTicks,
+                                   float minExplosive, int dryIce, int frailty) {
         Vec3 origin = turret.getEyePosition();
         Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
         float speed = turret.getDefinition().projectileSpeed();
-        if (stats.pierce() > 0) {
-            speed = Math.max(speed, 3.6F);
-        }
+        if (stats.pierce() > 0) speed = Math.max(speed, 3.6F);
+        float explosive = Math.max(minExplosive, (float) stats.explosiveRatio());
 
-        spawnSingleProjectile(level, turret, origin, aim, speed, stats, acidStacks, paralysisTicks);
+        spawnSingleProjectile(level, turret, origin, aim, speed, stats, acidStacks, paralysisTicks, explosive, dryIce, frailty);
 
         if (stats.multishot()) {
-            // Exact +-0.27 perpendicular horizontal fan from JNPgenxinK02Procedure
             Vec3 leftAim = new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x);
             Vec3 rightAim = new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x);
-            spawnSingleProjectile(level, turret, origin, leftAim, speed, stats, acidStacks, paralysisTicks);
-            spawnSingleProjectile(level, turret, origin, rightAim, speed, stats, acidStacks, paralysisTicks);
+            spawnSingleProjectile(level, turret, origin, leftAim, speed, stats, acidStacks, paralysisTicks, explosive, dryIce, frailty);
+            spawnSingleProjectile(level, turret, origin, rightAim, speed, stats, acidStacks, paralysisTicks, explosive, dryIce, frailty);
         }
     }
 
     private static void spawnSingleProjectile(ServerLevel level, BaseTurretEntity turret, Vec3 origin, Vec3 direction,
-                                              float speed, TurretStatsSnapshot stats, int acidStacks, int paralysisTicks) {
+                                              float speed, TurretStatsSnapshot stats, int acidStacks, int paralysisTicks,
+                                              float explosive, int dryIce, int frailty) {
         TurretProjectileEntity proj = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
                 .configure(
                         (float) stats.damage(),
                         stats.knockback(),
                         stats.pierce(),
-                        (float) stats.explosiveRatio(),
+                        explosive,
                         stats.fireSeconds(),
-                        stats.dryIceLevel(),
-                        stats.frailtyPercent(),
+                        dryIce,
+                        frailty,
                         acidStacks,
                         paralysisTicks,
                         stats.lifesteal()

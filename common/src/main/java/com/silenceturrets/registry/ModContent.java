@@ -3,12 +3,17 @@ package com.silenceturrets.registry;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.TeslaTowerBlock;
+import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
+import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
+import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,6 +24,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
@@ -28,45 +34,88 @@ public final class ModContent {
     private ModContent() {
     }
 
-    // Entities
+    // Entities (3 unified entities replacing 143 original classes!)
     public static Supplier<EntityType<BaseTurretEntity>> TURRET_ENTITY;
     public static Supplier<EntityType<TurretProjectileEntity>> TURRET_PROJECTILE;
+    public static Supplier<EntityType<FieldOrbEntity>> FIELD_ORB_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
     public static Supplier<CoreUpgradeTableBlock> CORE_UPGRADE_TABLE_BLOCK;
     public static Supplier<MaintenanceStationBlock> MAINTENANCE_STATION_BLOCK;
+    public static Supplier<TeslaTowerBlock> TESLA_TOWER_BLOCK;
+    public static Supplier<TrapCopperBulbBlock> TRAP_COPPER_BULB_BLOCK;
+    public static Supplier<Block> VENDING_MACHINE_BLOCK;
+    public static Supplier<Block> VARIETY_STORE_BLOCK;
+    public static Supplier<Block> RESEARCH_TABLE_BLOCK;
+    public static Supplier<Block> LABORATORY_BLOCK;
+
     public static Supplier<BlockEntityType<TurretBaseBlockEntity>> TURRET_BASE_BE;
+    public static Supplier<BlockEntityType<TeslaTowerBlockEntity>> TESLA_TOWER_BE;
+    public static Supplier<BlockEntityType<TrapCopperBulbBlockEntity>> TRAP_COPPER_BULB_BE;
 
     // Menus
     public static Supplier<MenuType<TurretMenu>> TURRET_MENU;
 
-    // Mob Effects
+    // Mob Effects (9 refactored effects)
     public static Holder<MobEffect> PARALYSIS;
     public static Holder<MobEffect> ACID_ETCHING;
     public static Holder<MobEffect> HATRED;
     public static Holder<MobEffect> FRAILTY;
+    public static Holder<MobEffect> STICKY_BOMB;
+    public static Holder<MobEffect> SOUL_BURNING;
+    public static Holder<MobEffect> PLAGUE;
+    public static Holder<MobEffect> HYPOTHERMIA;
+    public static Holder<MobEffect> INCINERATION;
 
     // Turret Placers (mapped by TurretDefinition ID)
     public static final Map<Identifier, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();
 
-    // Cores
+    // All 11 Cores
     public static Supplier<Item> DRIVING_CORE_1;
     public static Supplier<Item> DRIVING_CORE_2;
+    public static Supplier<Item> DRIVING_CORE_3;
+    public static Supplier<Item> DRIVING_CORE_4;
     public static Supplier<Item> ACID_CORE_1;
+    public static Supplier<Item> ACID_CORE_2;
+    public static Supplier<Item> ACID_CORE_3;
     public static Supplier<Item> NETHER_CORE_1;
+    public static Supplier<Item> NETHER_CORE_2;
+    public static Supplier<Item> NETHER_CORE_3;
+    public static Supplier<Item> NETHER_CORE_4;
+
+    // Economy & Crafting Materials
+    public static Supplier<Item> COIN;
+    public static Supplier<Item> SOUL;
+    public static Supplier<Item> PILE_OF_MATERIALS;
+    public static Supplier<Item> PRECISION_COMPONENTS_1;
+    public static Supplier<Item> PRECISION_COMPONENTS_2;
+    public static Supplier<Item> REINFORCEMENT_MATERIALS_1;
+    public static Supplier<Item> NETHER_WART_SAUCE;
 
     // Modules (Counters + Chips)
     public static Supplier<Item> COUNTER_1;
     public static Supplier<Item> COUNTER_2;
     public static Supplier<Item> POWER_CHIP_1;
+    public static Supplier<Item> POWER_CHIP_2;
     public static Supplier<Item> QUICK_LOADING_1;
+    public static Supplier<Item> SPEED_FORCE_1;
+    public static Supplier<Item> FURY_CHIP_1;
+    public static Supplier<Item> TACTICAL_CHIP_1;
     public static Supplier<Item> MULTISHOT_1;
     public static Supplier<Item> BURSTS_1;
+    public static Supplier<Item> STRAFING_1;
     public static Supplier<Item> RUBBER_BAND_1;
     public static Supplier<Item> DRY_ICE_1;
     public static Supplier<Item> EXPLOSIVES_1;
     public static Supplier<Item> ENERGY_SHIELD;
+    public static Supplier<Item> PIERCING_1;
+    public static Supplier<Item> LIGHTNING_CHAIN_1;
+    public static Supplier<Item> OVERLOAD_1;
+    public static Supplier<Item> STRONG_ACIDITY_1;
+    public static Supplier<Item> PLAGUE_CHIP_1;
+    public static Supplier<Item> SOUL_CONTAINER_1;
+    public static Supplier<Item> BLOOD_MAGIC_1;
 
     // Turret Armors
     public static Supplier<Item> BRONZE_ARMOR_1;

@@ -4,13 +4,22 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.TeslaTowerBlock;
+import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
+import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
+import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.command.TurretCommands;
 import com.silenceturrets.effect.AcidEtchingMobEffect;
 import com.silenceturrets.effect.FrailtyMobEffect;
 import com.silenceturrets.effect.HatredMobEffect;
+import com.silenceturrets.effect.HypothermiaMobEffect;
+import com.silenceturrets.effect.IncinerationMobEffect;
 import com.silenceturrets.effect.ParalysisMobEffect;
+import com.silenceturrets.effect.PlagueMobEffect;
+import com.silenceturrets.effect.SoulBurningMobEffect;
+import com.silenceturrets.effect.StickyBombMobEffect;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
 import com.silenceturrets.item.TurretModuleItem;
@@ -23,6 +32,7 @@ import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -88,23 +98,35 @@ public final class SilenceTurretsNeoForge {
                 p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
         DeferredBlock<MaintenanceStationBlock> maintStation = BLOCKS.registerBlock("maintenance_station", MaintenanceStationBlock::new,
                 p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<TeslaTowerBlock> teslaTower = BLOCKS.registerBlock("tesla_electric_tower", TeslaTowerBlock::new,
+                p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion());
+        DeferredBlock<TrapCopperBulbBlock> trapBulb = BLOCKS.registerBlock("trap_copper_bulb", TrapCopperBulbBlock::new,
+                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
         ModContent.MAINTENANCE_STATION_BLOCK = maintStation;
+        ModContent.TESLA_TOWER_BLOCK = teslaTower;
+        ModContent.TRAP_COPPER_BULB_BLOCK = trapBulb;
 
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
         ITEMS.registerSimpleBlockItem("maintenance_station", maintStation);
+        ITEMS.registerSimpleBlockItem("tesla_electric_tower", teslaTower);
+        ITEMS.registerSimpleBlockItem("trap_copper_bulb", trapBulb);
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(
-                "turret_base",
-                () -> new BlockEntityType<>(TurretBaseBlockEntity::new, turretBase.get())
-        );
+                "turret_base", () -> new BlockEntityType<>(TurretBaseBlockEntity::new, turretBase.get()));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<TeslaTowerBlockEntity>> teslaBe = BLOCK_ENTITIES.register(
+                "tesla_electric_tower", () -> new BlockEntityType<>(TeslaTowerBlockEntity::new, teslaTower.get()));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<TrapCopperBulbBlockEntity>> trapBe = BLOCK_ENTITIES.register(
+                "trap_copper_bulb", () -> new BlockEntityType<>(TrapCopperBulbBlockEntity::new, trapBulb.get()));
         ModContent.TURRET_BASE_BE = baseBe;
+        ModContent.TESLA_TOWER_BE = teslaBe;
+        ModContent.TRAP_COPPER_BULB_BE = trapBe;
 
-        // Entities (2 unified classes instead of 143!)
+        // Entities (3 unified classes replacing 143 MCreator entities!)
         DeferredHolder<EntityType<?>, EntityType<BaseTurretEntity>> turretEntity = ENTITIES.register("turret", () ->
                 EntityType.Builder.of(BaseTurretEntity::new, MobCategory.MISC)
                         .sized(0.85F, 1.15F)
@@ -117,39 +139,75 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(1)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("turret_projectile"))));
+        DeferredHolder<EntityType<?>, EntityType<FieldOrbEntity>> orbEntity = ENTITIES.register("field_orb", () ->
+                EntityType.Builder.of(FieldOrbEntity::new, MobCategory.MISC)
+                        .sized(0.8F, 0.8F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("field_orb"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
+        ModContent.FIELD_ORB_ENTITY = orbEntity;
 
-        // Mob Effects
+        // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
         ModContent.ACID_ETCHING = MOB_EFFECTS.register("acid_etching", AcidEtchingMobEffect::new);
         ModContent.HATRED = MOB_EFFECTS.register("hatred", HatredMobEffect::new);
         ModContent.FRAILTY = MOB_EFFECTS.register("frailty", FrailtyMobEffect::new);
+        ModContent.STICKY_BOMB = MOB_EFFECTS.register("sticky_bomb", StickyBombMobEffect::new);
+        ModContent.SOUL_BURNING = MOB_EFFECTS.register("soul_burning", SoulBurningMobEffect::new);
+        ModContent.PLAGUE = MOB_EFFECTS.register("plague", PlagueMobEffect::new);
+        ModContent.HYPOTHERMIA = MOB_EFFECTS.register("hypothermia", HypothermiaMobEffect::new);
+        ModContent.INCINERATION = MOB_EFFECTS.register("incineration", IncinerationMobEffect::new);
 
         // Menu
         ModContent.TURRET_MENU = MENUS.register("turret_menu", () -> Services.PLATFORM.createExtendedMenuType(TurretMenu::new));
 
-        // Turret Placers (auto-registered from TurretDefinitions!)
+        // All 51 Turret Placers auto-registered from TurretDefinitions!
         for (TurretDefinition def : TurretDefinitions.all()) {
             DeferredItem<Item> placer = ITEMS.registerItem(def.id().getPath() + "_placer",
                     props -> new TurretPlacerItem(def, props));
             ModContent.TURRET_PLACERS.put(def.id(), placer);
         }
 
-        // Cores
+        // All 11 Cores
         ModContent.DRIVING_CORE_1 = ITEMS.registerItem("driving_core_1", Item::new);
         ModContent.DRIVING_CORE_2 = ITEMS.registerItem("driving_core_2", Item::new);
+        ModContent.DRIVING_CORE_3 = ITEMS.registerItem("driving_core_3", Item::new);
+        ModContent.DRIVING_CORE_4 = ITEMS.registerItem("driving_core_4", Item::new);
         ModContent.ACID_CORE_1 = ITEMS.registerItem("acid_core_1", Item::new);
+        ModContent.ACID_CORE_2 = ITEMS.registerItem("acid_core_2", Item::new);
+        ModContent.ACID_CORE_3 = ITEMS.registerItem("acid_core_3", Item::new);
         ModContent.NETHER_CORE_1 = ITEMS.registerItem("nether_core_1", Item::new);
+        ModContent.NETHER_CORE_2 = ITEMS.registerItem("nether_core_2", Item::new);
+        ModContent.NETHER_CORE_3 = ITEMS.registerItem("nether_core_3", Item::new);
+        ModContent.NETHER_CORE_4 = ITEMS.registerItem("nether_core_4", Item::new);
 
-        // Counters & Chips
+        // Economy & Crafting Materials
+        ModContent.COIN = ITEMS.registerItem("coin", Item::new);
+        ModContent.SOUL = ITEMS.registerItem("soul", Item::new);
+        ModContent.PILE_OF_MATERIALS = ITEMS.registerItem("pile_of_materials", Item::new);
+        ModContent.PRECISION_COMPONENTS_1 = ITEMS.registerItem("precision_components_1", Item::new);
+        ModContent.PRECISION_COMPONENTS_2 = ITEMS.registerItem("precision_components_2", Item::new);
+        ModContent.REINFORCEMENT_MATERIALS_1 = ITEMS.registerItem("reinforcement_materials_1", Item::new);
+        ModContent.NETHER_WART_SAUCE = ITEMS.registerItem("nether_wart_sauce", Item::new);
+
+        // Counters & Chips (22 modules)
         ModContent.COUNTER_1 = ITEMS.registerItem("counter_1", p -> new TurretModuleItem(ITurretModule.SlotKind.COUNTER, b -> b.killMultiplier += 1, false, p));
         ModContent.COUNTER_2 = ITEMS.registerItem("counter_2", p -> new TurretModuleItem(ITurretModule.SlotKind.COUNTER, b -> {
             b.killMultiplier += 2;
             b.techDropMultiplier = Math.max(b.techDropMultiplier, 1.5);
         }, false, p));
         ModContent.POWER_CHIP_1 = ITEMS.registerItem("power_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveDamage += 0.25, false, p));
+        ModContent.POWER_CHIP_2 = ITEMS.registerItem("power_chip_2", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveDamage += 0.40, false, p));
         ModContent.QUICK_LOADING_1 = ITEMS.registerItem("quick_loading_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveSpeed += 0.20, false, p));
+        ModContent.SPEED_FORCE_1 = ITEMS.registerItem("speed_force_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.multSpeed *= 1.40, false, p));
+        ModContent.FURY_CHIP_1 = ITEMS.registerItem("fury_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.additiveDamage += 0.20;
+            b.additiveSpeed += 0.20;
+            b.bonusKnockback += 1;
+        }, false, p));
+        ModContent.TACTICAL_CHIP_1 = ITEMS.registerItem("tactical_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.bonusKnockback += 2, false, p));
         ModContent.MULTISHOT_1 = ITEMS.registerItem("multishot_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.multishot = true;
             b.additiveDamage -= 0.30;
@@ -157,6 +215,10 @@ public final class SilenceTurretsNeoForge {
         ModContent.BURSTS_1 = ITEMS.registerItem("bursts_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.burstShots += 1;
             b.additiveSpeed -= 0.40;
+        }, false, p));
+        ModContent.STRAFING_1 = ITEMS.registerItem("strafing_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.additiveSpeed += 1.00;
+            b.spreadDegrees += 12.0F;
         }, false, p));
         ModContent.RUBBER_BAND_1 = ITEMS.registerItem("rubber_band_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.multDamage *= 1.85;
@@ -166,6 +228,19 @@ public final class SilenceTurretsNeoForge {
         ModContent.DRY_ICE_1 = ITEMS.registerItem("dry_ice_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.dryIceLevel = Math.max(b.dryIceLevel, 2), false, p));
         ModContent.EXPLOSIVES_1 = ITEMS.registerItem("explosives_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.explosiveRatio += 0.25, false, p));
         ModContent.ENERGY_SHIELD = ITEMS.registerItem("energy_shield", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.energyShield = true, true, p));
+        ModContent.PIERCING_1 = ITEMS.registerItem("piercing_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.additiveDamage += 0.15;
+            b.pierce += 2;
+        }, false, p));
+        ModContent.LIGHTNING_CHAIN_1 = ITEMS.registerItem("lightning_chain_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.explosiveRatio += 0.35, false, p));
+        ModContent.OVERLOAD_1 = ITEMS.registerItem("overload_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveSpeed += 0.35, false, p));
+        ModContent.STRONG_ACIDITY_1 = ITEMS.registerItem("strong_acidity_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveDamage += 0.30, false, p));
+        ModContent.PLAGUE_CHIP_1 = ITEMS.registerItem("plague_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.frailtyPercent += 20, false, p));
+        ModContent.SOUL_CONTAINER_1 = ITEMS.registerItem("soul_container_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.lifesteal += 2.0, false, p));
+        ModContent.BLOOD_MAGIC_1 = ITEMS.registerItem("blood_magic_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.additiveDamage += 0.15;
+            b.lifesteal += 2.5;
+        }, false, p));
 
         // Turret Armors
         ModContent.BRONZE_ARMOR_1 = ITEMS.registerItem("bronze_armor_1", p -> new TurretArmorItem(0.20, false, b -> {}, p));
