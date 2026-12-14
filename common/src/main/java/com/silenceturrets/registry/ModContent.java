@@ -123,6 +123,8 @@ public final class ModContent {
     public static Supplier<Item> PLAGUE_CHIP_1;
     public static Supplier<Item> SOUL_CONTAINER_1;
     public static Supplier<Item> BLOOD_MAGIC_1;
+    public static Supplier<Item> LARGE_FIREWORKS_1;
+    public static Supplier<Item> LARGE_FIREWORKS_2;
 
     // Turret Armors
     public static Supplier<Item> BRONZE_ARMOR_1;

@@ -246,5 +246,7 @@
   "advancements.silence_turrets.turret_armor.title": "Reinforced Defense",
   "advancements.silence_turrets.turret_armor.description": "Craft any Turret Armor to fortify your turrets",
   "advancements.silence_turrets.nether_core_1.title": "Add a Touch of... Magic",
-  "advancements.silence_turrets.nether_core_1.description": "Craft a Level 1 Nether Core to unlock Nether & Soul turrets"
+  "advancements.silence_turrets.nether_core_1.description": "Craft a Level 1 Nether Core to unlock Nether & Soul turrets",
+  "item.silence_turrets.large_fireworks_1": "Module: Large Fireworks (Level 1)",
+  "item.silence_turrets.large_fireworks_2": "Module: Large Fireworks (Level 2)"
 }

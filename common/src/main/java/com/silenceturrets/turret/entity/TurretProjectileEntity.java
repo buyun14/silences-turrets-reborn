@@ -3,6 +3,8 @@ package com.silenceturrets.turret.entity;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ProjectileStyle;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -11,6 +13,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -25,11 +28,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Unified high-performance turret projectile replacing 67 duplicate MCreator arrow classes.
- * Syncs a single compact ProjectileStyle ID for full 3D model switching, spin animation,
- * zero-server-cost client-side particle trails, and distinctive faction impact mechanics.
+ * Supports dynamic 3D model styles, zero-server-cost client particle trails, configurable
+ * delayed/agile homing guidance, zero-destruction firework AOE bursts, and parabolic mortars.
  */
 public class TurretProjectileEntity extends AbstractArrow {
     private static final EntityDataAccessor<Integer> DATA_STYLE =
@@ -50,11 +54,21 @@ public class TurretProjectileEntity extends AbstractArrow {
     // Signature projectile traits
     private double mortarSplashRadius = 0.0;
     private boolean mortarHypothermia = false;
+    private double fireworkBurstRadius = 0.0;
     private int stickyBombLevel = 0;
     private int soulBurningLevel = 0;
     private int hypothermiaLevel = 0;
     private boolean candyPop = false;
     private boolean cloudLift = false;
+
+    // Lightweight server-side homing missile guidance
+    private int homingStartTick = -1;
+    private int homingIntervalTicks = 4;
+    private int homingMaxUpdates = -1; // -1 = unlimited
+    private int homingUpdatesDone = 0;
+    private double homingSpeed = 0.9;
+    private double homingRetargetRadius = 0.0;
+    private int homingTargetId = -1;
 
     public TurretProjectileEntity(EntityType<? extends TurretProjectileEntity> type, Level level) {
         super(type, level);
@@ -99,6 +113,23 @@ public class TurretProjectileEntity extends AbstractArrow {
         this.acidStacks = acidStacks;
         this.paralysisTicks = paralysisTicks;
         this.lifesteal = lifesteal;
+        return this;
+    }
+
+    public TurretProjectileEntity setHoming(int startTick, int intervalTicks, int maxUpdates,
+                                            double speed, double retargetRadius, @Nullable LivingEntity target) {
+        this.homingStartTick = startTick;
+        this.homingIntervalTicks = Math.max(1, intervalTicks);
+        this.homingMaxUpdates = maxUpdates;
+        this.homingSpeed = speed;
+        this.homingRetargetRadius = Math.max(0.0, retargetRadius);
+        this.homingTargetId = target != null ? target.getId() : -1;
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setFireworkBurst(double radius) {
+        this.fireworkBurstRadius = radius;
         return this;
     }
 
@@ -156,9 +187,63 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             return;
         }
-        if (this.tickCount > maxLifeTicks) {
-            this.discard();
+
+        if (this.level() instanceof ServerLevel serverLevel) {
+            if (this.tickCount > maxLifeTicks) {
+                if (fireworkBurstRadius > 0.0) {
+                    detonateFirework(serverLevel, this.position());
+                }
+                this.discard();
+                return;
+            }
+            if (homingStartTick >= 0
+                    && this.tickCount >= homingStartTick
+                    && (this.tickCount - homingStartTick) % homingIntervalTicks == 0
+                    && (homingMaxUpdates < 0 || homingUpdatesDone < homingMaxUpdates)) {
+                steerTowardTarget(serverLevel);
+            }
         }
+    }
+
+    private void steerTowardTarget(ServerLevel serverLevel) {
+        LivingEntity target = resolveHomingTarget(serverLevel);
+        if (target == null) {
+            return;
+        }
+        Vec3 aimPoint = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.7, target.getZ());
+        Vec3 delta = aimPoint.subtract(this.position());
+        double lenSqr = delta.lengthSqr();
+        if (lenSqr < 1.0E-4) {
+            return;
+        }
+        Vec3 vel = delta.scale(homingSpeed / Math.sqrt(lenSqr));
+        this.setDeltaMovement(vel);
+        double horiz = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
+        this.setYRot((float) (Mth.atan2(vel.x, vel.z) * (180.0 / Math.PI)));
+        this.setXRot((float) (Mth.atan2(vel.y, horiz) * (180.0 / Math.PI)));
+        this.needsSync = true;
+        this.homingUpdatesDone++;
+    }
+
+    @Nullable
+    private LivingEntity resolveHomingTarget(ServerLevel serverLevel) {
+        if (homingTargetId >= 0) {
+            Entity existing = serverLevel.getEntity(homingTargetId);
+            if (existing instanceof LivingEntity living && living.isAlive() && !living.isRemoved() && canDamageTarget(living)) {
+                return living;
+            }
+        }
+        if (homingRetargetRadius <= 0.0) {
+            return null;
+        }
+        AABB search = this.getBoundingBox().inflate(homingRetargetRadius);
+        List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(LivingEntity.class, search,
+                e -> e.isAlive() && !e.isRemoved() && canDamageTarget(e));
+        LivingEntity best = nearby.stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr))
+                .orElse(null);
+        this.homingTargetId = best != null ? best.getId() : -1;
+        return best;
     }
 
     private boolean isShooterHostile() {
@@ -172,6 +257,9 @@ public class TurretProjectileEntity extends AbstractArrow {
         boolean hostileShooter = isShooterHostile();
         if (hostileShooter) {
             if (target instanceof BaseTurretEntity other && other.getDefinition().hostile()) {
+                return false;
+            }
+            if (target instanceof Player player && (player.isCreative() || player.isSpectator())) {
                 return false;
             }
             return target instanceof LivingEntity;
@@ -205,6 +293,16 @@ public class TurretProjectileEntity extends AbstractArrow {
             return;
         }
 
+        if (fireworkBurstRadius > 0.0) {
+            detonateFirework(serverLevel, result.getLocation());
+            if (this.pierceRemaining > 0) {
+                this.pierceRemaining--;
+            } else {
+                this.discard();
+            }
+            return;
+        }
+
         if (mortarSplashRadius > 0.0) {
             detonateMortar(serverLevel, result.getLocation());
             this.discard();
@@ -222,6 +320,66 @@ public class TurretProjectileEntity extends AbstractArrow {
             this.pierceRemaining--;
         } else {
             this.discard();
+        }
+    }
+
+    /**
+     * Faithful zero-block-destruction Firework Launcher detonation:
+     * - Triggers vanilla NONE explosion VFX/SFX at impact point
+     * - Deals i-frame-bypassing explosion damage across 1.75-block radius (so triple salvos never lose hits)
+     * - Propagates Dry Ice, Fire/Incineration, and Frailty chip effects across all affected enemies
+     */
+    private void detonateFirework(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.explode(this, impactPos.x, impactPos.y, impactPos.z, 0.0F, false, Level.ExplosionInteraction.NONE);
+        }
+        int sparkCount = getStyle() == ProjectileStyle.LARGE_FIREWORK ? 12 : 7;
+        serverLevel.sendParticles(ParticleTypes.FIREWORK, impactPos.x, impactPos.y + 0.1, impactPos.z,
+                sparkCount, 0.35, 0.35, 0.35, 0.14);
+
+        AABB blast = new AABB(impactPos, impactPos).inflate(fireworkBurstRadius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            // Bypass 10-tick damage invulnerability so multi-rocket firework salvos deal full damage
+            mob.setInvulnerableTime(0);
+            boolean hit = mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), turretDamage);
+            if (!hit) {
+                continue;
+            }
+            if (turretKnockback > 0) {
+                Vec3 push = mob.position().subtract(impactPos).multiply(1.0, 0.0, 1.0);
+                if (push.lengthSqr() > 1.0E-4) {
+                    push = push.normalize();
+                    mob.push(push.x * turretKnockback * 0.3, 0.18, push.z * turretKnockback * 0.3);
+                }
+            }
+            if (dryIceLevel > 0) {
+                if (ModContent.HYPOTHERMIA != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(2, dryIceLevel - 1)));
+                }
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, Math.min(3, dryIceLevel - 1)));
+                mob.extinguishFire();
+            } else if (fireSeconds > 0) {
+                mob.igniteForSeconds(fireSeconds);
+                if (ModContent.INCINERATION != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.INCINERATION, 200, 0));
+                }
+            }
+            if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
+                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, frailtyPercent - 1));
+            }
+            if (owner instanceof BaseTurretEntity turret) {
+                if (lifesteal > 0.0 && turret.isAlive()) {
+                    turret.heal((float) lifesteal);
+                }
+                turret.notifyTargetHit(serverLevel, mob, turretDamage);
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(serverLevel, mob);
+                }
+            }
         }
     }
 
@@ -265,7 +423,6 @@ public class TurretProjectileEntity extends AbstractArrow {
             living.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB, 50, nextAmp));
         }
         if (candyPop) {
-            // Authentic candy turret random flavor burst (frost / burn / frailty)
             int roll = this.random.nextInt(3);
             if (roll == 0 && ModContent.HYPOTHERMIA != null) {
                 living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 60, 0));
@@ -342,7 +499,9 @@ public class TurretProjectileEntity extends AbstractArrow {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         if (this.level() instanceof ServerLevel serverLevel) {
-            if (mortarSplashRadius > 0.0) {
+            if (fireworkBurstRadius > 0.0) {
+                detonateFirework(serverLevel, result.getLocation());
+            } else if (mortarSplashRadius > 0.0) {
                 detonateMortar(serverLevel, result.getLocation());
             } else {
                 Vec3 loc = result.getLocation();

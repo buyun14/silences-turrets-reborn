@@ -32,6 +32,7 @@ public final class TurretStatsBuilder {
     public boolean energyShield = false;
     public int killMultiplier = 0;
     public double techDropMultiplier = 1.0;
+    public double largeFireworksBonus = 0.0;
 
     public TurretStatsSnapshot build(TurretDefinition def, TurretTechSavedData tech) {
         double techDamageMult = tech.damageMultiplier();
@@ -80,7 +81,8 @@ public final class TurretStatsBuilder {
                 Math.max(0, frailtyPercent),
                 energyShield,
                 Math.max(0, killMultiplier),
-                Math.max(1.0, techDropMultiplier)
+                Math.max(1.0, techDropMultiplier),
+                Math.max(0.0, largeFireworksBonus)
         );
     }
 }

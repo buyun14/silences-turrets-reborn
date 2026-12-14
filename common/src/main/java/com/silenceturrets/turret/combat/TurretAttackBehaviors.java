@@ -166,16 +166,102 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Firework Launcher signature behavior (Firework1genxinK02 + FireworkAfeiFFFF + LargeFireworks02):
+     * - Triple fan salvo (center + ±0.27 lateral wing rockets) with iconic t+0/t+1/t+2 launch whoosh
+     * - Zero-gravity fan-out followed by delayed homing curve at tick 24 (every 4 ticks for friendly,
+     *   single lock-on turn for hostile modified launcher so players can dodge!)
+     * - Zero-destruction explosion + 1.75-block i-frame-bypassing AOE on entity OR block impact
+     * - Explosives chip mastery (1 + 1.5x) & Large Fireworks Lv1/Lv2 immediate agile homing bonus salvo
+     */
     private static boolean fireworkAoeAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        ProjectileStyle style = turret.getDefinition().hostile()
-                ? ProjectileStyle.FIREWORK_HOSTILE
-                : ProjectileStyle.FIREWORK;
-        fireVolley(level, turret, target, stats, style, 0, 0,
-                (float) Math.max(0.75, stats.explosiveRatio()), stats.dryIceLevel(), stats.frailtyPercent(), 0, 1,
-                p -> p.setNoGravity(true));
-        level.sendParticles(ParticleTypes.FIREWORK, turret.getX(), turret.getEyeY(), turret.getZ(), 6, 0.2, 0.2, 0.2, 0.08);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.75F, 1.05F);
+        boolean hostile = turret.getDefinition().hostile();
+        ProjectileStyle style = hostile ? ProjectileStyle.FIREWORK_HOSTILE : ProjectileStyle.FIREWORK;
+
+        Vec3 origin = turret.position().add(0.0, 0.75, 0.0);
+        Vec3 targetAim = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.7, target.getZ());
+        Vec3 aim = targetAim.subtract(origin);
+
+        // Faithful explosives chip mastery: 1 + 1.5 * explosives
+        float rocketDmg = (float) (stats.damage() * (1.0 + 1.5 * stats.explosiveRatio()));
+        double rangeScale = Math.max(1.0, stats.range() / 18.0);
+        float centerSpeed = (float) (0.8 * rangeScale);
+        float wingSpeed = (float) (0.9 * rangeScale);
+        int maxHomingUpdates = hostile ? 1 : -1;
+        double retargetRadius = hostile ? 0.0 : 10.0;
+        int lifeTicks = hostile ? 50 : 60;
+
+        // 1. Center rocket + left/right ±0.27 fan rockets
+        Vec3[] dirs = stats.multishot()
+                ? new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x),
+                        new Vec3(aim.x + 0.48 * aim.z, aim.y, aim.z - 0.48 * aim.x),
+                        new Vec3(aim.x - 0.48 * aim.z, aim.y, aim.z + 0.48 * aim.x)
+                }
+                : new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                };
+
+        for (int i = 0; i < dirs.length; i++) {
+            float spd = (i == 0) ? centerSpeed : wingSpeed;
+            TurretProjectileEntity rocket = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                    .setStyle(style)
+                    .configure(
+                            rocketDmg,
+                            1 + stats.knockback(),
+                            stats.pierce(),
+                            0.0F,
+                            stats.fireSeconds(),
+                            stats.dryIceLevel(),
+                            stats.frailtyPercent(),
+                            0,
+                            0,
+                            stats.lifesteal()
+                    )
+                    .setFireworkBurst(1.75)
+                    .setHoming(24, 4, maxHomingUpdates, 0.9, retargetRadius, target)
+                    .setMaxLifeTicks(lifeTicks);
+            rocket.shoot(dirs[i].x, dirs[i].y, dirs[i].z, spd, stats.spreadDegrees());
+            level.addFreshEntity(rocket);
+        }
+
+        // 2. Large Fireworks Lv1 / Lv2 signature bonus salvo (2 agile rockets homing from tick 4 every 5 ticks)
+        if (!hostile && stats.largeFireworksBonus() > 0.0) {
+            double techMult = com.silenceturrets.progression.TurretTechSavedData.get(level).damageMultiplier()
+                    * TurretConfig.globalDamageMultiplier();
+            float largeDmg = (float) (stats.largeFireworksBonus() * techMult * Math.max(1.0, stats.damage() / 6.0));
+            for (int j = 0; j < 2; j++) {
+                float randSpeed = 0.6F + level.getRandom().nextFloat() * 0.4F;
+                TurretProjectileEntity large = TurretProjectileEntity.create(level, turret, origin.x, origin.y + 0.1, origin.z)
+                        .setStyle(ProjectileStyle.LARGE_FIREWORK)
+                        .configure(
+                                largeDmg,
+                                1 + stats.knockback(),
+                                0,
+                                0.0F,
+                                stats.fireSeconds(),
+                                stats.dryIceLevel(),
+                                stats.frailtyPercent(),
+                                0,
+                                0,
+                                stats.lifesteal()
+                        )
+                        .setFireworkBurst(2.0)
+                        .setHoming(4, 5, -1, 1.0, 12.0, target)
+                        .setMaxLifeTicks(45);
+                large.shoot(aim.x, aim.y, aim.z, randSpeed, 12.0F);
+                level.addFreshEntity(large);
+            }
+        }
+
+        level.sendParticles(ParticleTypes.FIREWORK, origin.x, origin.y, origin.z, 6, 0.25, 0.2, 0.25, 0.08);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.95F, 1.0F);
+        turret.queueTripleLaunchSound();
         return true;
     }
 

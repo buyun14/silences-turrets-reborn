@@ -289,6 +289,10 @@ public final class SilenceTurretsNeoForge {
             b.additiveDamage += 0.15;
             b.lifesteal += 2.5;
         }, false, p));
+        ModContent.LARGE_FIREWORKS_1 = ITEMS.registerItem("large_fireworks_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP,
+                b -> b.largeFireworksBonus += 2.0, false, p));
+        ModContent.LARGE_FIREWORKS_2 = ITEMS.registerItem("large_fireworks_2", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP,
+                b -> b.largeFireworksBonus += 3.2, false, p));
 
         // Turret Armors
         ModContent.BRONZE_ARMOR_1 = ITEMS.registerItem("bronze_armor_1", p -> new TurretArmorItem(0.20, false, b -> {}, p));

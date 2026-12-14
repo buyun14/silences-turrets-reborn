@@ -93,6 +93,7 @@ public class BaseTurretEntity extends PathfinderMob {
     private int burstDelayTicks = 0;
     private int standbyTicks = 0;
     private int passiveRegenTicks = 0;
+    private int queuedLaunchSounds = 0;
     private int dummyLastHitTick = -200;
     private double dummyWindowDamage = 0.0;
     private int dummyWindowStartTick = 0;
@@ -156,6 +157,10 @@ public class BaseTurretEntity extends PathfinderMob {
 
     public BlockPos getEffectiveBasePos() {
         return this.basePos != null ? this.basePos : this.blockPosition();
+    }
+
+    public void queueTripleLaunchSound() {
+        this.queuedLaunchSounds = Math.max(this.queuedLaunchSounds, 2);
     }
 
     public SimpleContainer getTurretInventory() {
@@ -237,6 +242,15 @@ public class BaseTurretEntity extends PathfinderMob {
 
         TurretStatsSnapshot stats = getStats();
         TurretDefinition def = getDefinition();
+
+        // Zero-allocation staggered launch sound playback (iconic triple whoosh for Firework Launcher)
+        if (queuedLaunchSounds > 0) {
+            queuedLaunchSounds--;
+            if (!TurretConfig.muteTurretSounds()) {
+                serverLevel.playSound(null, this.blockPosition(), net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F + queuedLaunchSounds * 0.08F);
+            }
+        }
 
         // Training dummy: auto-reset HP after 3s out of combat and never fires
         if (def.trainingDummy()) {

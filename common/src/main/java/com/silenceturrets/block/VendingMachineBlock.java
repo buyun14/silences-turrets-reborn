@@ -63,7 +63,8 @@ public class VendingMachineBlock extends Block {
                         ModContent.MULTISHOT_1, ModContent.BURSTS_1, ModContent.STRAFING_1,
                         ModContent.RUBBER_BAND_1, ModContent.DRY_ICE_1, ModContent.EXPLOSIVES_1,
                         ModContent.ENERGY_SHIELD, ModContent.PIERCING_1, ModContent.LIGHTNING_CHAIN_1,
-                        ModContent.OVERLOAD_1, ModContent.STRONG_ACIDITY_1
+                        ModContent.OVERLOAD_1, ModContent.STRONG_ACIDITY_1,
+                        ModContent.LARGE_FIREWORKS_1, ModContent.LARGE_FIREWORKS_2
                 );
                 Item rolled = pool.get(serverLevel.getRandom().nextInt(pool.size())).get();
                 ItemStack reward = new ItemStack(rolled);

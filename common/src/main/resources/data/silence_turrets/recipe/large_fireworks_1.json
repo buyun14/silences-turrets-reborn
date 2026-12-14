@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "FGF",
+    " P "
+  ],
+  "key": {
+    "F": "minecraft:firework_rocket",
+    "G": "minecraft:gunpowder",
+    "P": "silence_turrets:precision_components_1"
+  },
+  "result": {
+    "id": "silence_turrets:large_fireworks_1"
+  }
+}

@@ -108,6 +108,10 @@ def generate():
                  {"I": mc("iron_ingot"), "R": mc("redstone"), "C": mc("comparator")}, st("counter_1"))
     write_shaped("counter_2", [" G ", "DCD", " G "],
                  {"G": mc("gold_ingot"), "D": mc("diamond"), "C": st("counter_1")}, st("counter_2"))
+    write_shaped("large_fireworks_1", [" F ", "FGF", " P "],
+                 {"F": mc("firework_rocket"), "G": mc("gunpowder"), "P": st("precision_components_1")}, st("large_fireworks_1"))
+    write_shaped("large_fireworks_2", [" F ", "DLD", " P "],
+                 {"F": mc("firework_rocket"), "D": mc("diamond"), "L": st("large_fireworks_1"), "P": st("precision_components_2")}, st("large_fireworks_2"))
 
     # --- 6. Base Turret Armors ---
     write_shaped("bronze_armor_1", ["C C", "CCC", "CCC"], {"C": mc("copper_ingot")}, st("bronze_armor_1"))

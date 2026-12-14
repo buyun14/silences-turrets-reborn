@@ -156,6 +156,8 @@ ITEM_TEXTURE_MAP = {
     "rubber_band_1": "rubber_band.png",
     "dry_ice_1": "coldwind.png",
     "explosives_1": "explosive2.png",
+    "large_fireworks_1": "largefireworks1.png",
+    "large_fireworks_2": "largefireworks1.png",
     "energy_shield": "energy_shield.png",
     "piercing_1": "cjd.png",
     "lightning_chain_1": "chain1.png",
