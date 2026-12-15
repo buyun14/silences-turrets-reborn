@@ -5,6 +5,7 @@ import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
 import com.silenceturrets.block.LaboratoryBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.ResearchTableBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
@@ -139,6 +140,18 @@ public final class SilenceTurretsNeoForge {
                 p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
         DeferredBlock<LaboratoryBlock> laboratory = BLOCKS.registerBlock("laboratory", LaboratoryBlock::new,
                 p -> p.strength(4.0F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<ProjectileCatalystBlock> blazeCatalyst = BLOCKS.registerBlock("blaze_catalyst",
+                p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, p),
+                p -> p.strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14));
+        DeferredBlock<ProjectileCatalystBlock> soulCatalyst = BLOCKS.registerBlock("soul_catalyst",
+                p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.SOUL, p),
+                p -> p.strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12));
+        DeferredBlock<ProjectileCatalystBlock> voltCatalyst = BLOCKS.registerBlock("volt_catalyst",
+                p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.VOLT, p),
+                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 13));
+        DeferredBlock<ProjectileCatalystBlock> frostCatalyst = BLOCKS.registerBlock("frost_catalyst",
+                p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.FROST, p),
+                p -> p.strength(2.5F, 5.0F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 11));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
@@ -149,6 +162,10 @@ public final class SilenceTurretsNeoForge {
         ModContent.VARIETY_STORE_BLOCK = () -> varietyStore.get();
         ModContent.RESEARCH_TABLE_BLOCK = () -> researchTable.get();
         ModContent.LABORATORY_BLOCK = () -> laboratory.get();
+        ModContent.BLAZE_CATALYST_BLOCK = () -> blazeCatalyst.get();
+        ModContent.SOUL_CATALYST_BLOCK = () -> soulCatalyst.get();
+        ModContent.VOLT_CATALYST_BLOCK = () -> voltCatalyst.get();
+        ModContent.FROST_CATALYST_BLOCK = () -> frostCatalyst.get();
 
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
@@ -159,6 +176,10 @@ public final class SilenceTurretsNeoForge {
         ITEMS.registerSimpleBlockItem("variety_store", varietyStore);
         ITEMS.registerSimpleBlockItem("research_table", researchTable);
         ITEMS.registerSimpleBlockItem("laboratory", laboratory);
+        ITEMS.registerSimpleBlockItem("blaze_catalyst", blazeCatalyst);
+        ITEMS.registerSimpleBlockItem("soul_catalyst", soulCatalyst);
+        ITEMS.registerSimpleBlockItem("volt_catalyst", voltCatalyst);
+        ITEMS.registerSimpleBlockItem("frost_catalyst", frostCatalyst);
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(

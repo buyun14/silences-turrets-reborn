@@ -1,13 +1,16 @@
 package com.silenceturrets.turret.entity;
 
+import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.ProjectileStyle;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -43,6 +46,9 @@ import org.jetbrains.annotations.Nullable;
 public class TurretProjectileEntity extends AbstractArrow {
     private static final EntityDataAccessor<Integer> DATA_STYLE =
             SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CATALYST_MASK =
+            SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
+    private static final int CATALYST_STEAM_BIT = 16;
 
     public enum DamageKind {
         ARROW,
@@ -110,6 +116,9 @@ public class TurretProjectileEntity extends AbstractArrow {
     private boolean acidRequiresExistingForRamp = false;
     private boolean candyPop = false;
     private boolean cloudLift = false;
+    private boolean catalystBlazeSplash = false;
+    private boolean catalystSteam = false;
+    private boolean alchemyConcoction = false;
 
     // Lightweight server-side homing missile guidance
     private int homingStartTick = -1;
@@ -129,6 +138,7 @@ public class TurretProjectileEntity extends AbstractArrow {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_STYLE, ProjectileStyle.CANNONBALL.id());
+        builder.define(DATA_CATALYST_MASK, 0);
     }
 
     public static TurretProjectileEntity create(ServerLevel level, BaseTurretEntity shooter,
@@ -146,6 +156,11 @@ public class TurretProjectileEntity extends AbstractArrow {
 
     public TurretProjectileEntity setStyle(ProjectileStyle style) {
         this.entityData.set(DATA_STYLE, style.id());
+        return this;
+    }
+
+    public TurretProjectileEntity setAlchemyConcoction(boolean enabled) {
+        this.alchemyConcoction = enabled;
         return this;
     }
 
@@ -347,10 +362,31 @@ public class TurretProjectileEntity extends AbstractArrow {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
-            // Client-only trail particles: rich faction visuals with ZERO server TPS/packet cost!
+            // Client-only trail particles: rich faction visuals + live Catalyst Gate transformation trails!
             ProjectileStyle style = getStyle();
-            ParticleOptions trail = style.trailParticle();
-            if (trail != null && (this.tickCount % style.trailIntervalTicks() == 0)) {
+            int catMask = this.entityData.get(DATA_CATALYST_MASK);
+            ParticleOptions trail;
+            int interval;
+            if ((catMask & CATALYST_STEAM_BIT) != 0) {
+                trail = ParticleTypes.CLOUD;
+                interval = 1;
+            } else if ((catMask & ProjectileCatalystBlock.Kind.SOUL.bitMask()) != 0) {
+                trail = ParticleTypes.SOUL_FIRE_FLAME;
+                interval = 1;
+            } else if ((catMask & ProjectileCatalystBlock.Kind.VOLT.bitMask()) != 0) {
+                trail = ParticleTypes.ELECTRIC_SPARK;
+                interval = 1;
+            } else if ((catMask & ProjectileCatalystBlock.Kind.FROST.bitMask()) != 0) {
+                trail = ParticleTypes.SNOWFLAKE;
+                interval = 1;
+            } else if ((catMask & ProjectileCatalystBlock.Kind.BLAZE.bitMask()) != 0) {
+                trail = ParticleTypes.FLAME;
+                interval = 1;
+            } else {
+                trail = style.trailParticle();
+                interval = style.trailIntervalTicks();
+            }
+            if (trail != null && (this.tickCount % interval == 0)) {
                 Vec3 v = this.getDeltaMovement();
                 this.level().addParticle(trail,
                         this.getX() - v.x * 0.25,
@@ -362,6 +398,9 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (!isShooterHostile()) {
+                checkCatalystPassThrough(serverLevel);
+            }
             if (noGravityUntilTick > 0 && this.tickCount == noGravityUntilTick) {
                 this.setNoGravity(false);
             }
@@ -388,6 +427,79 @@ public class TurretProjectileEntity extends AbstractArrow {
                 steerTowardTarget(serverLevel);
             }
         }
+    }
+
+    private void checkCatalystPassThrough(ServerLevel serverLevel) {
+        BlockPos pos = this.blockPosition();
+        ProjectileCatalystBlock cat = null;
+        if (serverLevel.getBlockState(pos).getBlock() instanceof ProjectileCatalystBlock c) {
+            cat = c;
+        } else if (serverLevel.getBlockState(pos.below()).getBlock() instanceof ProjectileCatalystBlock c) {
+            cat = c;
+        }
+        if (cat == null) {
+            return;
+        }
+        ProjectileCatalystBlock.Kind kind = cat.kind();
+        int mask = this.entityData.get(DATA_CATALYST_MASK);
+        if ((mask & kind.bitMask()) != 0) {
+            return;
+        }
+        int nextMask = mask | kind.bitMask();
+        boolean isFrostShot = this.dryIceLevel > 0 || this.iceFrostTier > 0 || this.damageKind == DamageKind.FREEZE;
+
+        switch (kind) {
+            case BLAZE -> {
+                if (isFrostShot) {
+                    // Ice shot passing through Blaze Torchwood converts into scalding Steam Bolt!
+                    this.turretDamage *= 1.35F;
+                    this.turretKnockback += 2;
+                    this.catalystSteam = true;
+                    nextMask |= CATALYST_STEAM_BIT;
+                    serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 8, 0.25, 0.25, 0.25, 0.05);
+                    if (!TurretConfig.muteTurretSounds()) {
+                        serverLevel.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.55F, 1.3F);
+                    }
+                } else {
+                    this.turretDamage *= 1.45F;
+                    this.fireSeconds = Math.max(this.fireSeconds, 5);
+                    this.catalystBlazeSplash = true;
+                    serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(), this.getZ(), 6, 0.2, 0.2, 0.2, 0.04);
+                    if (!TurretConfig.muteTurretSounds()) {
+                        serverLevel.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.45F, 1.35F);
+                    }
+                }
+            }
+            case SOUL -> {
+                this.turretDamage *= 1.75F;
+                this.soulBurningLevel = Math.max(this.soulBurningLevel, 6);
+                this.damageKind = DamageKind.MAGIC;
+                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
+                if (!TurretConfig.muteTurretSounds()) {
+                    serverLevel.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.65F, 1.35F);
+                }
+            }
+            case VOLT -> {
+                this.turretDamage *= 1.25F;
+                this.lightningChainCount += 2;
+                this.paralysisTicks = Math.max(this.paralysisTicks, 35);
+                this.damageKind = DamageKind.LIGHTNING;
+                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.06);
+                if (!TurretConfig.muteTurretSounds()) {
+                    serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.55F, 1.65F);
+                }
+            }
+            case FROST -> {
+                this.turretDamage *= 1.20F;
+                this.dryIceLevel = Math.max(this.dryIceLevel, 2);
+                this.hypothermiaLevel = Math.max(this.hypothermiaLevel, 1);
+                serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
+                if (!TurretConfig.muteTurretSounds()) {
+                    serverLevel.playSound(null, pos, SoundEvents.POWDER_SNOW_PLACE, SoundSource.BLOCKS, 0.6F, 1.45F);
+                }
+            }
+        }
+        this.entityData.set(DATA_CATALYST_MASK, nextMask);
     }
 
     private void steerTowardTarget(ServerLevel serverLevel) {
@@ -1042,6 +1154,39 @@ public class TurretProjectileEntity extends AbstractArrow {
                         SoundSource.BLOCKS, 0.7F, 1.15F);
             }
         }
+        if (catalystBlazeSplash) {
+            float flameSplash = turretDamage * 0.30F;
+            for (LivingEntity nearby : serverLevel.getEntitiesOfClass(LivingEntity.class, living.getBoundingBox().inflate(1.6))) {
+                if (nearby != living && nearby.isAlive() && canDamageTarget(nearby)) {
+                    nearby.setInvulnerableTime(0);
+                    nearby.hurtServer(serverLevel, serverLevel.damageSources().onFire(), flameSplash);
+                    nearby.igniteForSeconds(3);
+                    if (!nearby.isAlive() && owner instanceof BaseTurretEntity turret) {
+                        turret.onTurretKill(serverLevel, nearby);
+                    }
+                }
+            }
+            serverLevel.sendParticles(ParticleTypes.FLAME, living.getX(), living.getY() + 0.5, living.getZ(), 8, 0.45, 0.35, 0.45, 0.05);
+        }
+        if (catalystSteam) {
+            living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+            serverLevel.sendParticles(ParticleTypes.CLOUD, living.getX(), living.getY() + 0.5, living.getZ(), 10, 0.5, 0.4, 0.5, 0.08);
+        }
+        if (alchemyConcoction && ModContent.STICKY_BOMB != null) {
+            BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 0));
+            if (ModContent.FRAILTY != null) {
+                living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 120, 2));
+            }
+            com.silenceturrets.effect.StickyBombMobEffect.attachBomb(living, ownerTurret, Math.max(4.0, turretDamage * 0.5), 0.12);
+            serverLevel.sendParticles(ParticleTypes.WITCH, living.getX(), living.getY() + 0.6, living.getZ(), 12, 0.45, 0.4, 0.45, 0.06);
+        }
+        // Trigger Cross-Faction Elemental Reactions!
+        BaseTurretEntity ownerTurretForReact = owner instanceof BaseTurretEntity t ? t : null;
+        ElementalReactionHandler.Element reactElem = resolveReactionElement();
+        if (reactElem != null) {
+            ElementalReactionHandler.tryReact(serverLevel, ownerTurretForReact, living, turretDamage, reactElem);
+        }
         if (owner instanceof BaseTurretEntity turret) {
             if (lifesteal > 0.0 && turret.isAlive()) {
                 turret.heal((float) lifesteal);
@@ -1290,6 +1435,33 @@ public class TurretProjectileEntity extends AbstractArrow {
             var sound = ModContent.SOUND_ACID_SPLASH != null ? ModContent.SOUND_ACID_SPLASH.get() : SoundEvents.SPLASH_POTION_BREAK;
             serverLevel.playSound(null, this.blockPosition(), sound, SoundSource.BLOCKS, 0.9F, 0.8F);
         }
+    }
+
+    @Nullable
+    private ElementalReactionHandler.Element resolveReactionElement() {
+        if (this.damageKind == DamageKind.LIGHTNING || this.paralysisTicks > 0 || this.lightningChainCount > 0) {
+            return ElementalReactionHandler.Element.ELECTRIC;
+        }
+        if (this.acidStacks > 0) {
+            return ElementalReactionHandler.Element.ACID;
+        }
+        if (this.fireSeconds > 0 || this.catalystBlazeSplash) {
+            return ElementalReactionHandler.Element.FIRE;
+        }
+        if (this.dryIceLevel > 0 || this.hypothermiaLevel > 0 || this.iceFrostTier > 0 || this.damageKind == DamageKind.FREEZE) {
+            return ElementalReactionHandler.Element.CRYO;
+        }
+        if (this.soulBurningLevel > 0) {
+            return ElementalReactionHandler.Element.SOUL;
+        }
+        ProjectileStyle s = getStyle();
+        if (s == ProjectileStyle.CANNONBALL || s == ProjectileStyle.HEAVY_BOLT
+                || s == ProjectileStyle.SENTRY_SHELL || s == ProjectileStyle.TYRANT_SHELL
+                || s == ProjectileStyle.GIANT_DART_1 || s == ProjectileStyle.FIREWORK
+                || s == ProjectileStyle.LARGE_FIREWORK) {
+            return ElementalReactionHandler.Element.KINETIC_HEAVY;
+        }
+        return null;
     }
 
     private void spawnImpactBurst(ServerLevel serverLevel, double x, double y, double z) {

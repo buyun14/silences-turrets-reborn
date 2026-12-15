@@ -68,6 +68,8 @@ public final class TurretAttackBehaviors {
         register(TurretDefinitions.BEHAVIOR_TYRANT_DUAL, TurretAttackBehaviors::tyrantDualAttack);
         register(TurretDefinitions.BEHAVIOR_CLOUD_CANNON, TurretAttackBehaviors::cloudCannonAttack);
         register(TurretDefinitions.BEHAVIOR_HEALING_PYLON, TurretAttackBehaviors::healingPylonPulse);
+        register(TurretDefinitions.BEHAVIOR_ALCHEMIST_BREW, TurretAttackBehaviors::alchemistBrewPulse);
+        register(TurretDefinitions.BEHAVIOR_TACTICAL_RADAR, TurretAttackBehaviors::tacticalRadarPulse);
     }
 
     private TurretAttackBehaviors() {
@@ -1254,6 +1256,99 @@ public final class TurretAttackBehaviors {
                     }
                 }
             }
+        }
+        return true;
+    }
+
+    /**
+     * BTD6-inspired Alchemist Brew Tower:
+     * - Splashes Berserker Brew onto up to 3 nearest friendly offensive turrets (+25% DMG, +20% SPD, +2 Range, Frailty dip for 7.5s)
+     * - Periodically lobs an Unstable Concoction flask at the highest-HP enemy within range (+4 blocks) that detonates for 12% MaxHP!
+     */
+    private static boolean alchemistBrewPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        double buffRange = stats.range();
+        AABB area = turret.getBoundingBox().inflate(buffRange);
+        Vec3 origin = turret.position().add(0.0, 1.05, 0.0);
+
+        int maxTargets = stats.multishot() ? 4 : 3;
+        List<BaseTurretEntity> allies = level.getEntitiesOfClass(BaseTurretEntity.class, area,
+                        ally -> ally != turret && ally.isAlive()
+                                && !ally.getDefinition().hostile()
+                                && !ally.getDefinition().trainingDummy()
+                                && !ally.getDefinition().supportPylon())
+                .stream()
+                .sorted(java.util.Comparator.<BaseTurretEntity>comparingInt(a -> a.hasAlchemistBrew() ? 1 : 0)
+                        .thenComparingDouble(turret::distanceToSqr))
+                .limit(maxTargets)
+                .toList();
+
+        boolean buffedAny = false;
+        for (BaseTurretEntity ally : allies) {
+            ally.applyAlchemistBrew(150);
+            buffedAny = true;
+            Vec3 dst = ally.position().add(0.0, 0.85, 0.0);
+            for (int step = 1; step <= 8; step++) {
+                double frac = step / 8.0;
+                Vec3 pt = origin.lerp(dst, frac).add(0.0, Math.sin(frac * Math.PI) * 0.9, 0.0);
+                level.sendParticles(ParticleTypes.WITCH, pt.x, pt.y, pt.z, 1, 0.04, 0.04, 0.04, 0.0);
+            }
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, dst.x, dst.y + 0.3, dst.z, 5, 0.3, 0.3, 0.3, 0.04);
+        }
+        if (buffedAny) {
+            playTurretSound(level, turret.blockPosition(), SoundEvents.SPLASH_POTION_BREAK, 0.55F, 1.25F);
+        }
+
+        // Secondary offensive skill: toss Unstable Concoction flask at the tankiest enemy within range + 4
+        int cycle = turret.nextAttackCycle();
+        if (cycle % 2 == 0) {
+            AABB enemyArea = turret.getBoundingBox().inflate(buffRange + 4.0);
+            LivingEntity tank = level.getEntitiesOfClass(LivingEntity.class, enemyArea,
+                            e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity))
+                    .stream()
+                    .max(java.util.Comparator.comparingDouble(LivingEntity::getHealth))
+                    .orElse(null);
+            if (tank != null) {
+                Vec3 aim = tank.getBoundingBox().getCenter().subtract(origin).add(0.0, 0.35, 0.0);
+                spawnSingleProjectile(level, turret, origin, aim, 1.15F, stats, ProjectileStyle.ALCHEMY_FLASK,
+                        0, 0, 0.0F, stats.dryIceLevel(), Math.max(2, stats.frailtyPercent()), 0, 0,
+                        p -> p.setAlchemyConcoction(true).setDamageKind(TurretProjectileEntity.DamageKind.MAGIC));
+                playTurretSound(level, turret.blockPosition(), SoundEvents.SPLASH_POTION_THROW, 0.65F, 0.95F);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * BTD6 Monkey Village / Radar Scanner inspired Tactical Radar Tower:
+     * - Grants constant +3 Range & +10% Attack Speed aura to all friendly turrets within range
+     * - Strips Invisibility & applies Glowing outline to hostile mobs within range + 4 blocks
+     * - Redstone signal on its pedestal triggers Call-to-Arms Overclock (+45% SPD, +15% DMG for 8s)!
+     */
+    private static boolean tacticalRadarPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        double auraRange = stats.range();
+        AABB area = turret.getBoundingBox().inflate(auraRange);
+        for (BaseTurretEntity ally : level.getEntitiesOfClass(BaseTurretEntity.class, area)) {
+            if (ally == turret || !ally.isAlive() || ally.getDefinition().hostile() || ally.getDefinition().trainingDummy()) {
+                continue;
+            }
+            ally.applyRadarAura(50);
+        }
+
+        // Camo / Stealth Reveal scan
+        AABB scanArea = turret.getBoundingBox().inflate(auraRange + 4.0);
+        boolean revealed = false;
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, scanArea)) {
+            if (mob instanceof Enemy && !(mob instanceof BaseTurretEntity) && mob.isAlive()) {
+                if (mob.hasEffect(MobEffects.INVISIBILITY)) {
+                    mob.removeEffect(MobEffects.INVISIBILITY);
+                }
+                mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 65, 0, true, false));
+                revealed = true;
+            }
+        }
+        if (revealed && turret.tickCount % 60 < 30) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, turret.getX(), turret.getY() + 1.35, turret.getZ(),
+                    4, 0.35, 0.15, 0.35, 0.03);
         }
         return true;
     }

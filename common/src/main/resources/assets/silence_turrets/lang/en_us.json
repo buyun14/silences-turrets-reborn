@@ -258,5 +258,13 @@
   "gui.silence_turrets.inferno.single": "Single",
   "gui.silence_turrets.inferno.multi": "Multi",
   "message.silence_turrets.inferno_mode_single": "Inferno Tower set to: [Single-Target] (Exponential ramp-up beam)",
-  "message.silence_turrets.inferno_mode_multi": "Inferno Tower set to: [Multi-Target] (Synchronized multi-beams)"
+  "message.silence_turrets.inferno_mode_multi": "Inferno Tower set to: [Multi-Target] (Synchronized multi-beams)",
+  "block.silence_turrets.blaze_catalyst": "Blaze Catalyst Pillar (x1.45 Flame / Steam)",
+  "block.silence_turrets.soul_catalyst": "Soulflame Catalyst Pillar (x1.75 Blue Fire)",
+  "block.silence_turrets.volt_catalyst": "Volt Coil Catalyst (x1.25 Lightning Chain)",
+  "block.silence_turrets.frost_catalyst": "Frost Prism Catalyst (x1.20 Hypothermia)",
+  "turret.silence_turrets.alchemist_brew_tower": "Alchemist Brew Tower",
+  "item.silence_turrets.alchemist_brew_tower_placer": "Alchemist Brew Tower (Berserker Brew + Unstable Concoction)",
+  "turret.silence_turrets.tactical_radar_tower": "Tactical Radar Tower",
+  "item.silence_turrets.tactical_radar_tower_placer": "Tactical Radar Tower (Range/Camo Aura + Redstone Overclock)"
 }

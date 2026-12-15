@@ -13,6 +13,7 @@ import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.ai.TurretTargeting;
+import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.TurretAttackBehaviors;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
@@ -86,6 +87,14 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<String> DATA_INFERNO_TARGETS =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_BUFF_FLAGS =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+
+    public static final int BUFF_ALCHEMIST_BREW = 1;
+    public static final int BUFF_RADAR_AURA = 2;
+    public static final int BUFF_RADAR_OVERCLOCK = 4;
+    public static final int BUFF_HIGH_GROUND = 8;
+    public static final int BUFF_REDSTONE_HOLD = 16;
 
     private final SimpleContainer inventory = new SimpleContainer(INVENTORY_SIZE) {
         @Override
@@ -138,6 +147,13 @@ public class BaseTurretEntity extends PathfinderMob {
     private float lastSyncedInfernoHeat = -1.0F;
     private String lastSyncedInfernoTargets = "";
     private final List<Integer> infernoMultiTargetIds = new ArrayList<>();
+    private int alchemistBuffTicks = 0;
+    private int radarAuraTicks = 0;
+    private int radarOverclockTicks = 0;
+    private int radarCallCooldown = 0;
+    private boolean highGroundActive = false;
+    private boolean redstoneSuppressed = false;
+    private int lastSyncedBuffFlags = 0;
     @Nullable
     private LivingEntity lockedTarget;
     @Nullable
@@ -168,6 +184,7 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_INFERNO_CRYO, false);
         builder.define(DATA_INFERNO_HEAT, 0.0F);
         builder.define(DATA_INFERNO_TARGETS, "");
+        builder.define(DATA_BUFF_FLAGS, 0);
     }
 
     public void setDefinition(TurretDefinition def) {
@@ -332,6 +349,112 @@ public class BaseTurretEntity extends PathfinderMob {
         }
     }
 
+    public void applyAlchemistBrew(int ticks) {
+        boolean wasActive = this.alchemistBuffTicks > 0;
+        this.alchemistBuffTicks = Math.max(this.alchemistBuffTicks, ticks);
+        if (!wasActive) {
+            this.statsDirty = true;
+        }
+    }
+
+    public void applyRadarAura(int ticks) {
+        boolean wasActive = this.radarAuraTicks > 0;
+        this.radarAuraTicks = Math.max(this.radarAuraTicks, ticks);
+        if (!wasActive) {
+            this.statsDirty = true;
+        }
+    }
+
+    public void applyRadarOverclock(int ticks) {
+        boolean wasActive = this.radarOverclockTicks > 0;
+        this.radarOverclockTicks = Math.max(this.radarOverclockTicks, ticks);
+        if (!wasActive) {
+            this.statsDirty = true;
+        }
+    }
+
+    public int getBuffFlags() {
+        return this.entityData.get(DATA_BUFF_FLAGS);
+    }
+
+    public boolean hasAlchemistBrew() {
+        return (getBuffFlags() & BUFF_ALCHEMIST_BREW) != 0;
+    }
+
+    public boolean hasRadarAura() {
+        return (getBuffFlags() & BUFF_RADAR_AURA) != 0;
+    }
+
+    public boolean hasRadarOverclock() {
+        return (getBuffFlags() & BUFF_RADAR_OVERCLOCK) != 0;
+    }
+
+    public boolean hasHighGroundBonus() {
+        return (getBuffFlags() & BUFF_HIGH_GROUND) != 0;
+    }
+
+    public boolean isRedstoneSuppressed() {
+        return (getBuffFlags() & BUFF_REDSTONE_HOLD) != 0;
+    }
+
+    public int getComparatorSignal() {
+        if (isInfernoTower()) {
+            return Mth.clamp(Math.round(getInfernoHeat() * 15.0F), 0, 15);
+        }
+        if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(getDefinition().attackBehaviorId())) {
+            return radarCallCooldown <= 0 ? 15 : Math.max(1, 15 - (radarCallCooldown * 14) / 500);
+        }
+        float ratio = this.getMaxHealth() > 0.0F ? (this.getHealth() / this.getMaxHealth()) : 0.0F;
+        return Mth.clamp(Math.round(ratio * 15.0F), 1, 15);
+    }
+
+    private void syncBuffFlags() {
+        int flags = 0;
+        if (alchemistBuffTicks > 0) flags |= BUFF_ALCHEMIST_BREW;
+        if (radarAuraTicks > 0) flags |= BUFF_RADAR_AURA;
+        if (radarOverclockTicks > 0) flags |= BUFF_RADAR_OVERCLOCK;
+        if (highGroundActive) flags |= BUFF_HIGH_GROUND;
+        if (redstoneSuppressed) flags |= BUFF_REDSTONE_HOLD;
+        if (flags != lastSyncedBuffFlags) {
+            lastSyncedBuffFlags = flags;
+            this.entityData.set(DATA_BUFF_FLAGS, flags);
+        }
+    }
+
+    private boolean computeHighGroundStatus(ServerLevel level) {
+        if (getDefinition().supportPylon() || getDefinition().trainingDummy()) {
+            return false;
+        }
+        // 1. Direct combat elevation check (>= 4 blocks above active target)
+        LivingEntity active = this.lockedTarget;
+        if (active == null && infernoPrimaryTargetId >= 0) {
+            Entity e = level.getEntity(infernoPrimaryTargetId);
+            if (e instanceof LivingEntity living && living.isAlive()) {
+                active = living;
+            }
+        }
+        if (active != null && active.isAlive()) {
+            return (this.getY() - active.getY()) >= 4.0;
+        }
+        // 2. Idle watchtower perch check: open air drop >= 4 blocks on at least 2 cardinal edges
+        BlockPos base = getEffectiveBasePos();
+        int openDrops = 0;
+        int[][] dirs = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+        for (int[] d : dirs) {
+            boolean clear = true;
+            for (int dy = 0; dy <= 3; dy++) {
+                if (!level.getBlockState(base.offset(d[0], -dy, d[1])).isAir()) {
+                    clear = false;
+                    break;
+                }
+            }
+            if (clear) {
+                openDrops++;
+            }
+        }
+        return openDrops >= 2;
+    }
+
     public TargetPriority getTargetPriority() {
         return TargetPriority.byId(this.entityData.get(DATA_TARGET_PRIORITY));
     }
@@ -371,6 +494,24 @@ public class BaseTurretEntity extends PathfinderMob {
         if (candySugarBoost > 0.0) {
             builder.additiveSpeed += candySugarBoost;
         }
+        if (alchemistBuffTicks > 0) {
+            builder.additiveDamage += 0.25;
+            builder.additiveSpeed += 0.20;
+            builder.bonusRange += 2.0;
+            builder.frailtyPercent = Math.max(builder.frailtyPercent, 15);
+        }
+        if (radarAuraTicks > 0) {
+            builder.bonusRange += 3.0;
+            builder.additiveSpeed += 0.10;
+        }
+        if (radarOverclockTicks > 0) {
+            builder.additiveSpeed += 0.45;
+            builder.additiveDamage += 0.15;
+        }
+        if (highGroundActive) {
+            builder.additiveDamage += 0.12;
+            builder.bonusRange += def.baseRange() * 0.15;
+        }
         this.cachedStats = builder.build(def, tech);
         this.lastTechRevision = tech.revision();
         this.lastConfigRevision = TurretConfig.revision();
@@ -401,14 +542,88 @@ public class BaseTurretEntity extends PathfinderMob {
         this.setDeltaMovement(0.0, Math.min(0.0, this.getDeltaMovement().y), 0.0);
 
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
-            if (this.level().isClientSide() && this.isAlive() && isInfernoTower()) {
-                tickClientInfernoParticles();
+            if (this.level().isClientSide() && this.isAlive()) {
+                if (isInfernoTower()) {
+                    tickClientInfernoParticles();
+                }
+                if (hasAlchemistBrew() && this.tickCount % 6 == 0) {
+                    this.level().addParticle(ParticleTypes.WITCH,
+                            this.getX() + (this.random.nextDouble() - 0.5) * 0.7,
+                            this.getY() + 0.6 + this.random.nextDouble() * 0.6,
+                            this.getZ() + (this.random.nextDouble() - 0.5) * 0.7,
+                            0.0, 0.04, 0.0);
+                }
+                if (hasRadarOverclock() && this.tickCount % 4 == 0) {
+                    this.level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                            this.getX() + (this.random.nextDouble() - 0.5) * 0.8,
+                            this.getY() + 0.7 + this.random.nextDouble() * 0.6,
+                            this.getZ() + (this.random.nextDouble() - 0.5) * 0.8,
+                            0.0, 0.05, 0.0);
+                }
             }
             return;
         }
 
-        TurretStatsSnapshot stats = getStats();
+        // Tick temporary aura/overclock timers & update stats cleanly only on expiry
+        if (alchemistBuffTicks > 0 && --alchemistBuffTicks == 0) {
+            statsDirty = true;
+        }
+        if (radarAuraTicks > 0 && --radarAuraTicks == 0) {
+            statsDirty = true;
+        }
+        if (radarOverclockTicks > 0 && --radarOverclockTicks == 0) {
+            statsDirty = true;
+        }
+        if (radarCallCooldown > 0) {
+            radarCallCooldown--;
+        }
+
         TurretDefinition def = getDefinition();
+
+        // Redstone pedestal control & Tactical Radar Call-to-Arms Overclock (checked every 10t)
+        if (this.tickCount % 10 == 0 && !def.hostile() && !def.trainingDummy()) {
+            BlockPos bp = getEffectiveBasePos();
+            boolean powered = serverLevel.hasNeighborSignal(bp);
+            if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(def.attackBehaviorId())) {
+                redstoneSuppressed = false;
+                if (powered && radarCallCooldown <= 0) {
+                    radarCallCooldown = 500; // 25s cooldown
+                    AABB ocArea = this.getBoundingBox().inflate(12.0);
+                    for (BaseTurretEntity ally : serverLevel.getEntitiesOfClass(BaseTurretEntity.class, ocArea)) {
+                        if (ally != this && ally.isAlive() && !ally.getDefinition().hostile() && !ally.getDefinition().trainingDummy()) {
+                            ally.applyRadarOverclock(160); // 8s +45% SPD, +15% DMG!
+                        }
+                    }
+                    serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 1.35, this.getZ(),
+                            28, 2.2, 0.5, 2.2, 0.14);
+                    serverLevel.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.4, this.getZ(),
+                            14, 1.5, 0.4, 1.5, 0.08);
+                    if (!TurretConfig.muteTurretSounds()) {
+                        serverLevel.playSound(null, bp, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.9F, 1.35F);
+                    }
+                }
+            } else {
+                if (powered != redstoneSuppressed) {
+                    redstoneSuppressed = powered;
+                    if (redstoneSuppressed) {
+                        this.lockedTarget = null;
+                        resetInfernoLock();
+                    }
+                }
+            }
+        }
+
+        // High-Ground Elevation Bonus check every 20t
+        if (this.tickCount % 20 == 0) {
+            boolean nextHigh = computeHighGroundStatus(serverLevel);
+            if (nextHigh != highGroundActive) {
+                highGroundActive = nextHigh;
+                statsDirty = true;
+            }
+        }
+        syncBuffFlags();
+
+        TurretStatsSnapshot stats = getStats();
 
         // Tick lightweight per-turret delayed actions (zero global queue, auto-cleared on death/unload)
         if (!delayedActions.isEmpty()) {
@@ -476,6 +691,11 @@ public class BaseTurretEntity extends PathfinderMob {
             } else if (stack.getItem() instanceof ITurretArmor armor) {
                 armor.onTurretTick(serverLevel, this, stack);
             }
+        }
+
+        // Redstone Hold-Fire cleanly suspends combat for powered pedestals
+        if (redstoneSuppressed) {
+            return;
         }
 
         // Dedicated continuous CoC Inferno / Cryo Inferno Tower beam state machine
@@ -752,6 +972,8 @@ public class BaseTurretEntity extends PathfinderMob {
 
         if (hit) {
             notifyTargetHit(level, target, damage);
+            ElementalReactionHandler.tryReact(level, this, target, damage,
+                    cryo ? ElementalReactionHandler.Element.CRYO : ElementalReactionHandler.Element.FIRE);
             // Built-in Lv2+ continuous siphon lifesteal + module lifesteal
             double builtInHeal = tier <= 1 ? 0.0 : (tier == 2 ? 0.25 : (tier == 3 ? 0.40 : 0.60));
             double totalHeal = builtInHeal + stats.lifesteal() * 0.25;

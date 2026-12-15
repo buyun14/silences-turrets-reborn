@@ -1,6 +1,7 @@
 package com.silenceturrets.turret.entity;
 
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
@@ -173,6 +174,7 @@ public class FieldOrbEntity extends Entity {
             if (dealDamage) {
                 target.setInvulnerableTime(0);
                 if (target.hurtServer(level, level.damageSources().magic(), pulseDamage)) {
+                    ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.VOID);
                     if (shooter != null) {
                         if (target instanceof Mob mob) {
                             mob.setTarget(shooter);
@@ -198,6 +200,7 @@ public class FieldOrbEntity extends Entity {
             }
             target.setInvulnerableTime(0);
             if (target.hurtServer(level, level.damageSources().lightningBolt(), pulseDamage)) {
+                ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.ELECTRIC);
                 int paraTicks = (int) Math.round((pulseDamage * 2.4 - target.getMaxHealth() / 20.0) * (1.0 + paralysisBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
                     target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 0));

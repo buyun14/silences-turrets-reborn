@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IRI",
+    "ECE",
+    "DDD"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone_block",
+    "E": "minecraft:ender_eye",
+    "C": "silence_turrets:driving_core_3",
+    "D": "minecraft:deepslate_bricks"
+  },
+  "result": {
+    "id": "silence_turrets:tactical_radar_tower_placer"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/tactical_radar_tower_3d",
+  "textures": {
+    "0": "silence_turrets:block/tactical_radar_tower_item",
+    "particle": "silence_turrets:block/tactical_radar_tower_item"
+  }
+}

@@ -52,7 +52,9 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
             "textures/entity/turret/healing_pylon_level1.png",
             "textures/entity/turret/healing_pylon_level2.png",
             "textures/entity/turret/healing_pylon_level3.png",
-            "textures/entity/turret/healing_pylon_level4.png"
+            "textures/entity/turret/healing_pylon_level4.png",
+            "textures/entity/turret/alchemist_brew_tower.png",
+            "textures/entity/turret/tactical_radar_tower.png"
     );
 
     private final Map<Identifier, DynamicTurretModel> models = new HashMap<>();

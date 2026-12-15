@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/alchemist_brew_tower_3d",
+  "textures": {
+    "0": "silence_turrets:block/alchemist_brew_tower_item",
+    "particle": "silence_turrets:block/alchemist_brew_tower_item"
+  }
+}

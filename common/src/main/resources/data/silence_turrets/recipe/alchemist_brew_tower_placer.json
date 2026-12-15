@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "NCN",
+    "III"
+  ],
+  "key": {
+    "B": "minecraft:brewing_stand",
+    "G": "minecraft:glowstone_dust",
+    "N": "minecraft:gold_ingot",
+    "C": "silence_turrets:driving_core_2",
+    "I": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "silence_turrets:alchemist_brew_tower_placer"
+  }
+}

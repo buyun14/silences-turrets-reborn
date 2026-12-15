@@ -40,7 +40,8 @@ public enum ProjectileStyle {
     PLASMA_ORB(25, "cannonball", "plasma_orb.png", 1.15F, 20.0F, 1, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK),
     ACID_BOLT(26, "bolt", "bolt.png", 1.0F, 0.0F, 1, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
     ACID_DART(27, "bolt", "bolt.png", 0.8F, 0.0F, 2, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
-    HELL_ORB(28, "hell_orb", "hell_orb.png", 1.05F, 18.0F, 1, ParticleTypes.FLAME, ParticleTypes.LAVA);
+    HELL_ORB(28, "hell_orb", "hell_orb.png", 1.05F, 18.0F, 1, ParticleTypes.FLAME, ParticleTypes.LAVA),
+    ALCHEMY_FLASK(29, "cannonball", "alchemy_flask.png", 0.78F, 24.0F, 1, ParticleTypes.WITCH, ParticleTypes.WITCH);
 
     private static final ProjectileStyle[] BY_ID = values();
 

@@ -47,6 +47,8 @@ public final class TurretDefinitions {
     public static final Identifier BEHAVIOR_TYRANT_DUAL = SilenceTurrets.id("tyrant_dual");
     public static final Identifier BEHAVIOR_CLOUD_CANNON = SilenceTurrets.id("cloud_cannon");
     public static final Identifier BEHAVIOR_HEALING_PYLON = SilenceTurrets.id("healing_pylon");
+    public static final Identifier BEHAVIOR_ALCHEMIST_BREW = SilenceTurrets.id("alchemist_brew");
+    public static final Identifier BEHAVIOR_TACTICAL_RADAR = SilenceTurrets.id("tactical_radar");
 
     // --- 1. DRIVING / MECHANICAL FACTION ---
     public static final TurretDefinition CANNON_LV1 = turret("cannon_level1", TurretFaction.DRIVING, 1, 20, 10, 4.0, 4.0, 44, 16, 1.7F, BEHAVIOR_CANNON, "cannon_level1", "cannon_level1.png");
@@ -117,6 +119,20 @@ public final class TurretDefinitions {
     public static final TurretDefinition HEALING_PYLON_LV2 = pylon("healing_pylon_level2", 2, 250, 18, 20, 20.0, 1.5, "healing_pylon_level1", "healing_pylon_level2.png");
     public static final TurretDefinition HEALING_PYLON_LV3 = pylon("healing_pylon_level3", 3, 400, 18, 25, 20.0, 1.7, "healing_pylon_level3", "healing_pylon_level3.png");
     public static final TurretDefinition HEALING_PYLON_LV4 = pylon("healing_pylon_level4", 4, 600, 18, 25, 20.0, 2.0, "healing_pylon_level4", "healing_pylon_level4.png");
+    public static final TurretDefinition ALCHEMIST_BREW_TOWER = register(new TurretDefinition(
+            SilenceTurrets.id("alchemist_brew_tower"), TurretFaction.SUPPORT, 2, 48, 14, 4.0, 4.0,
+            75, 10, 1.15F, BEHAVIOR_ALCHEMIST_BREW,
+            SilenceTurrets.id("alchemist_brew_tower"),
+            SilenceTurrets.id("textures/entity/turret/alchemist_brew_tower.png"),
+            0.0, 1.0, true
+    ));
+    public static final TurretDefinition TACTICAL_RADAR_TOWER = register(new TurretDefinition(
+            SilenceTurrets.id("tactical_radar_tower"), TurretFaction.SUPPORT, 3, 60, 18, 0.0, 0.0,
+            30, 11, 0.0F, BEHAVIOR_TACTICAL_RADAR,
+            SilenceTurrets.id("tactical_radar_tower"),
+            SilenceTurrets.id("textures/entity/turret/tactical_radar_tower.png"),
+            0.0, 1.0, true
+    ));
 
     // --- 6. HOSTILE MODIFIED TURRETS (3 wild enemy variants) ---
     public static final TurretDefinition MODIFIED_FIREWORK_LAUNCHER = special(

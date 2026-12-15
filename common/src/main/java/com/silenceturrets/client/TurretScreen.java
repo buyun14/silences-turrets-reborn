@@ -145,6 +145,21 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
 
         BaseTurretEntity turret = this.menu.getTurret();
         if (turret != null) {
+            // Live tactical buff badges in upper-right header
+            StringBuilder badges = new StringBuilder();
+            if (turret.isRedstoneSuppressed()) badges.append("[RS] ");
+            if (turret.hasRadarOverclock()) badges.append("[OC!] ");
+            if (turret.hasAlchemistBrew()) badges.append("[BREW] ");
+            if (turret.hasRadarAura()) badges.append("[RAD] ");
+            if (turret.hasHighGroundBonus()) badges.append("[HI]");
+            if (!badges.isEmpty()) {
+                int color = turret.isRedstoneSuppressed() ? 0xFFFF5555
+                        : (turret.hasRadarOverclock() ? 0xFFFFE066 : 0xFF50FA7B);
+                String text = badges.toString().trim();
+                int bw = this.font.width(text);
+                graphics.text(this.font, text, Math.max(92, this.imageWidth - bw - 6), this.titleLabelY, color, false);
+            }
+
             TurretStatsSnapshot s = turret.getStats();
             if (turret.isInfernoTower()) {
                 String tag = turret.isInfernoCryo() ? "CRYO" : "LAVA";

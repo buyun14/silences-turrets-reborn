@@ -258,5 +258,13 @@
   "gui.silence_turrets.inferno.single": "单目标",
   "gui.silence_turrets.inferno.multi": "多目标",
   "message.silence_turrets.inferno_mode_single": "地狱塔已切换为：【单目标聚焦】（持续递增灼烧 / 融化Boss）",
-  "message.silence_turrets.inferno_mode_multi": "地狱塔已切换为：【多目标散射】（同步锁定多道射线）"
+  "message.silence_turrets.inferno_mode_multi": "地狱塔已切换为：【多目标散射】（同步锁定多道射线）",
+  "block.silence_turrets.blaze_catalyst": "烈焰增幅柱（子弹穿门点燃×1.45）",
+  "block.silence_turrets.soul_catalyst": "灵魂蓝火柱（子弹穿门蓝火×1.75）",
+  "block.silence_turrets.volt_catalyst": "电弧增幅柱（子弹穿门闪电链×1.25）",
+  "block.silence_turrets.frost_catalyst": "寒霜折射柱（子弹穿门冻伤×1.20）",
+  "turret.silence_turrets.alchemist_brew_tower": "炼金蒸馏塔",
+  "item.silence_turrets.alchemist_brew_tower_placer": "炼金蒸馏塔（狂暴药水增幅 + 不稳定合剂）",
+  "turret.silence_turrets.tactical_radar_tower": "战术雷达塔",
+  "item.silence_turrets.tactical_radar_tower_placer": "战术雷达塔（射程显隐光环 + 红石超频战吼）"
 }

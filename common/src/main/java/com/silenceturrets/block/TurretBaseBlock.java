@@ -5,6 +5,7 @@ import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -71,6 +72,22 @@ public class TurretBaseBlock extends BaseEntityBlock {
             }
         }
         return super.useWithoutItem(state, level, pos, player, hit);
+    }
+
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+        if (level instanceof ServerLevel serverLevel && serverLevel.getBlockEntity(pos) instanceof TurretBaseBlockEntity baseBe) {
+            UUID boundUuid = baseBe.getMountedTurretUuid();
+            if (boundUuid != null && serverLevel.getEntity(boundUuid) instanceof BaseTurretEntity turret && turret.isAlive()) {
+                return turret.getComparatorSignal();
+            }
+        }
+        return 0;
     }
 
     @Override

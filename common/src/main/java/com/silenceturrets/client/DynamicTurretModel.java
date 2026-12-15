@@ -30,6 +30,10 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     @Nullable
     private final ModelPart infernoRing;
     private final boolean isInfernoSpire;
+    @Nullable
+    private final ModelPart alchemistVials;
+    @Nullable
+    private final ModelPart radarDish;
 
     public DynamicTurretModel(ModelPart root, List<String> yawNames, List<String> pitchNames) {
         super(root);
@@ -44,6 +48,8 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
         this.infernoEye = root.hasChild("EYE") ? root.getChild("EYE") : null;
         this.infernoRing = root.hasChild("RING") ? root.getChild("RING") : null;
         this.isInfernoSpire = (infernoEye != null);
+        this.alchemistVials = root.hasChild("VIALS") ? root.getChild("VIALS") : null;
+        this.radarDish = root.hasChild("DISH") ? root.getChild("DISH") : null;
     }
 
     private static List<ModelPart> resolveParts(ModelPart root, List<String> names) {
@@ -115,6 +121,18 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
                     infernoRing.zRot = 0.35F;
                 }
             }
+            return;
+        }
+        if (alchemistVials != null) {
+            float t = state.ageInTicks;
+            alchemistVials.yRot = t * 0.075F;
+            alchemistVials.y += Mth.sin(t * 0.14F) * 0.65F;
+            return;
+        }
+        if (radarDish != null) {
+            float t = state.ageInTicks;
+            radarDish.yRot = t * 0.095F;
+            radarDish.xRot = -0.22F + Mth.sin(t * 0.06F) * 0.10F;
             return;
         }
         float yawRad = state.yRot * ((float) Math.PI / 180.0F);

@@ -70,6 +70,8 @@ public final class PortedTurretModels {
         register("test_robot", PortedTurretModels::layer_test_robot, List.of(), List.of());
         register("jammer_drone", PortedTurretModels::layer_jammer_drone, List.of(), List.of());
         register("hijacked_soul", PortedTurretModels::layer_hijacked_soul, List.of("T", "bone"), List.of());
+        register("alchemist_brew_tower", PortedTurretModels::buildAlchemistBrewTower, List.of(), List.of());
+        register("tactical_radar_tower", PortedTurretModels::buildTacticalRadarTower, List.of(), List.of());
     }
 
     private PortedTurretModels() {
@@ -2000,6 +2002,63 @@ public final class PortedTurretModels {
                 .texOffs(56, 16).addBox(-1.0F, -1.0F, r - 1.0F, 2.0F, 2.0F, 2.0F)
                 .texOffs(56, 16).addBox(-1.0F, -1.0F, -r - 1.0F, 2.0F, 2.0F, 2.0F);
         root.addOrReplaceChild("RING", ring, PartPose.offset(0.0F, pivotY, 0.0F));
+
+        return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    /**
+     * BTD6-inspired Alchemist Brew Tower: brass-obsidian alchemy furnace + glowing elixir cauldron + 3 orbiting vials.
+     */
+    private static LayerDefinition buildAlchemistBrewTower() {
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition root = meshdefinition.getRoot();
+
+        root.addOrReplaceChild("BASE", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-6.0F, -3.0F, -6.0F, 12.0F, 3.0F, 12.0F)
+                .texOffs(0, 16).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 7.0F, 8.0F)
+                .texOffs(0, 44).addBox(-5.0F, -12.0F, -5.0F, 10.0F, 2.0F, 10.0F)
+                .texOffs(32, 16).addBox(-3.0F, -13.0F, -3.0F, 6.0F, 2.0F, 6.0F)
+                .texOffs(0, 32).addBox(-5.5F, -18.0F, -1.0F, 2.0F, 9.0F, 2.0F)
+                .texOffs(0, 32).addBox(3.5F, -18.0F, -1.0F, 2.0F, 9.0F, 2.0F)
+                .texOffs(32, 28).addBox(-5.0F, -19.0F, -1.0F, 10.0F, 2.0F, 2.0F),
+                PartPose.offset(0.0F, 24.0F, 0.0F));
+
+        root.addOrReplaceChild("VIALS", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(4.5F, -2.0F, -1.5F, 3.0F, 4.0F, 3.0F)
+                .texOffs(48, 0).addBox(-6.0F, -1.5F, 2.0F, 3.0F, 4.0F, 3.0F)
+                .texOffs(48, 0).addBox(-1.5F, -2.5F, -6.5F, 3.0F, 4.0F, 3.0F),
+                PartPose.offset(0.0F, 9.0F, 0.0F));
+
+        return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    /**
+     * BTD6-inspired Tactical Radar Tower: armored tripod mast + glowing scanner ring + continuously rotating 3D dish.
+     */
+    private static LayerDefinition buildTacticalRadarTower() {
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition root = meshdefinition.getRoot();
+
+        root.addOrReplaceChild("MAST", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-6.0F, -3.0F, -6.0F, 12.0F, 3.0F, 12.0F)
+                .texOffs(0, 16).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 6.0F, 8.0F)
+                .texOffs(32, 16).addBox(-2.0F, -17.0F, -2.0F, 4.0F, 8.0F, 4.0F)
+                .texOffs(0, 32).addBox(-5.0F, -10.0F, -5.0F, 2.0F, 7.0F, 2.0F)
+                .texOffs(0, 32).addBox(3.0F, -10.0F, -5.0F, 2.0F, 7.0F, 2.0F)
+                .texOffs(0, 32).addBox(-5.0F, -10.0F, 3.0F, 2.0F, 7.0F, 2.0F)
+                .texOffs(0, 32).addBox(3.0F, -10.0F, 3.0F, 2.0F, 7.0F, 2.0F)
+                .texOffs(32, 28).addBox(-3.0F, -15.0F, -3.0F, 6.0F, 2.0F, 6.0F),
+                PartPose.offset(0.0F, 24.0F, 0.0F));
+
+        root.addOrReplaceChild("DISH", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F)
+                .texOffs(0, 44).addBox(-5.0F, -4.0F, 1.5F, 10.0F, 7.0F, 2.0F)
+                .texOffs(24, 44).addBox(-6.0F, -5.5F, 0.5F, 12.0F, 2.0F, 2.0F)
+                .texOffs(24, 44).addBox(-6.0F, 2.5F, 0.5F, 12.0F, 2.0F, 2.0F)
+                .texOffs(8, 32).addBox(-6.0F, -3.5F, 0.5F, 2.0F, 6.0F, 2.0F)
+                .texOffs(8, 32).addBox(4.0F, -3.5F, 0.5F, 2.0F, 6.0F, 2.0F)
+                .texOffs(48, 8).addBox(-1.0F, -1.0F, -4.5F, 2.0F, 2.0F, 5.0F),
+                PartPose.offset(0.0F, 5.5F, 0.0F));
 
         return LayerDefinition.create(meshdefinition, 64, 64);
     }

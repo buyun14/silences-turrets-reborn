@@ -58,6 +58,10 @@ public final class ModContent {
     public static Supplier<Block> VARIETY_STORE_BLOCK;
     public static Supplier<Block> RESEARCH_TABLE_BLOCK;
     public static Supplier<Block> LABORATORY_BLOCK;
+    public static Supplier<Block> BLAZE_CATALYST_BLOCK;
+    public static Supplier<Block> SOUL_CATALYST_BLOCK;
+    public static Supplier<Block> VOLT_CATALYST_BLOCK;
+    public static Supplier<Block> FROST_CATALYST_BLOCK;
 
     public static Supplier<BlockEntityType<TurretBaseBlockEntity>> TURRET_BASE_BE;
     public static Supplier<BlockEntityType<TeslaTowerBlockEntity>> TESLA_TOWER_BE;
