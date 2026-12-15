@@ -1,5 +1,8 @@
 package com.silenceturrets.item;
 
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.world.level.Level;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -21,8 +24,8 @@ public class CatalystBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
         String key = "tooltip.silence_turrets.catalyst." + kind.name().toLowerCase();
         tooltip.add(Component.translatable(key).withStyle(switch (kind) {
             case BLAZE -> ChatFormatting.GOLD;

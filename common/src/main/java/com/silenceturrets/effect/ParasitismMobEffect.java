@@ -20,16 +20,16 @@ public class ParasitismMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return;
         }
         entity.makeStuckInBlock(Blocks.AIR.defaultBlockState(), SNARE_FACTOR);
-        return true;
+        return;
     }
 }

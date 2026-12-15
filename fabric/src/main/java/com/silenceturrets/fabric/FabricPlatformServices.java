@@ -1,17 +1,17 @@
 package com.silenceturrets.fabric;
 
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.fabricmc.api.EnvType;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
 import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +20,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 /**
- * Fabric 26.3 platform SPI implementation sharing 100% of :common gameplay code.
+ * Fabric 1.20.1 (Fabric API 0.92.13) platform SPI implementation sharing :common gameplay code.
  */
 public final class FabricPlatformServices implements PlatformServices {
     @Override
@@ -40,10 +40,10 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public void openTurretMenu(ServerPlayer player, BaseTurretEntity turret) {
-        player.openMenu(new ExtendedScreenHandlerFactory<Integer>() {
+        player.openMenu(new ExtendedScreenHandlerFactory() {
             @Override
-            public Integer getScreenOpeningData(ServerPlayer sp) {
-                return turret.getId();
+            public void writeScreenOpeningData(ServerPlayer sp, FriendlyByteBuf buf) {
+                buf.writeVarInt(turret.getId());
             }
 
             @Override
@@ -59,33 +59,30 @@ public final class FabricPlatformServices implements PlatformServices {
     }
 
     @Override
-    public void sendToServer(CustomPacketPayload payload) {
+    public void sendToServer(TurretActionPayload payload) {
         if (FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT) {
             return;
         }
         ClientBridge.send(payload);
     }
 
-    @Override
-    public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        ServerPlayNetworking.send(player, payload);
+    public void sendToPlayer(ServerPlayer player, TurretActionPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, TurretActionPayload.CHANNEL_ID, buf);
     }
 
-    @Override
-    public void sendToAllPlayers(MinecraftServer server, CustomPacketPayload payload) {
+    public void sendToAllPlayers(MinecraftServer server, TurretActionPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            ServerPlayNetworking.send(player, payload);
+            ServerPlayNetworking.send(player, TurretActionPayload.CHANNEL_ID, buf);
         }
     }
 
     @Override
     public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
-        return new ExtendedScreenHandlerType<>((syncId, inv, data) -> {
-            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(
-                    io.netty.buffer.Unpooled.buffer(), inv.player.registryAccess());
-            buf.writeVarInt(data);
-            return factory.create(syncId, inv, buf);
-        }, ByteBufCodecs.VAR_INT);
+        return new ExtendedScreenHandlerType<>(factory::create);
     }
 
     /** Lazily loaded so dedicated servers never touch client-only Fabric networking classes. */
@@ -93,8 +90,11 @@ public final class FabricPlatformServices implements PlatformServices {
         private ClientBridge() {
         }
 
-        static void send(CustomPacketPayload payload) {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(payload);
+        static void send(TurretActionPayload payload) {
+            FriendlyByteBuf buf = PacketByteBufs.create();
+            payload.encode(buf);
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+                    .send(TurretActionPayload.CHANNEL_ID, buf);
         }
     }
 }

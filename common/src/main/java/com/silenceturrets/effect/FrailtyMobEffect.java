@@ -22,29 +22,28 @@ public class FrailtyMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return true;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel)) {
-            return true;
+            return;
         }
         float current = entity.getHealth();
         Float last = LAST_HEALTH.put(entity.getUUID(), current);
         if (last == null || !entity.isAlive() || current >= last) {
-            return true;
+            return;
         }
         float taken = last - current;
         float extraDamage = taken * ((amplifier + 1) / 100.0F);
         if (extraDamage > 0.01F) {
             entity.setHealth(Math.max(0.0F, current - extraDamage));
         }
-        return true;
+        return;
     }
 
-    @Override
     public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
         LAST_HEALTH.remove(entity.getUUID());
     }

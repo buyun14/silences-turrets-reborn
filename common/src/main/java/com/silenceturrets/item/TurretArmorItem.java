@@ -1,5 +1,8 @@
 package com.silenceturrets.item;
 
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.world.level.Level;
 import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.TurretStatsBuilder;
 import java.util.List;
@@ -43,8 +46,8 @@ public class TurretArmorItem extends Item implements ITurretArmor {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
         TurretStatsBuilder probe = new TurretStatsBuilder();
         applyModifiers(stack, probe);
         tooltip.add(Component.translatable("tooltip.silence_turrets.slot.armor").withStyle(ChatFormatting.YELLOW));

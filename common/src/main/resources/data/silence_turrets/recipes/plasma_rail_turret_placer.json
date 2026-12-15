@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EEE",
+    "CTC",
+    "DDD"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:end_rod"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:plasma_turret_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:plasma_rail_turret_placer"
+  }
+}

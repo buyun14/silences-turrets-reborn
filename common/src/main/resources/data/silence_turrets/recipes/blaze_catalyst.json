@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "RLR",
+    "OOO"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:blaze_powder"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    },
+    "L": {
+      "item": "minecraft:oak_log"
+    },
+    "O": {
+      "item": "minecraft:blackstone"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "silence_turrets:blaze_catalyst"
+  }
+}

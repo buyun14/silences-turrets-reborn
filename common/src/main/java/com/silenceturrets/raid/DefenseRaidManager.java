@@ -1,7 +1,5 @@
 package com.silenceturrets.raid;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
@@ -15,7 +13,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -54,22 +51,6 @@ import org.jetbrains.annotations.Nullable;
  * Includes live ServerBossEvent progress bar, anti-stall straggler rescue, and rich economy/chip rewards.
  */
 public final class DefenseRaidManager extends SavedData {
-    public static final Codec<DefenseRaidManager> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.BOOL.optionalFieldOf("active", false).forGetter(d -> d.active),
-            BlockPos.CODEC.optionalFieldOf("beacon_pos", BlockPos.ZERO).forGetter(d -> d.beaconPos),
-            Codec.INT.optionalFieldOf("tier", 1).forGetter(d -> d.tier),
-            Codec.INT.optionalFieldOf("current_wave", 0).forGetter(d -> d.currentWave),
-            Codec.INT.optionalFieldOf("total_waves", 5).forGetter(d -> d.totalWaves),
-            Codec.INT.optionalFieldOf("cooldown_ticks", 0).forGetter(d -> d.cooldownTicks),
-            Codec.INT.optionalFieldOf("wave_elapsed_ticks", 0).forGetter(d -> d.waveElapsedTicks)
-    ).apply(instance, DefenseRaidManager::new));
-
-    public static final SavedData.Factory<DefenseRaidManager> FACTORY = new SavedData.Factory<>(
-            DefenseRaidManager::new,
-            DefenseRaidManager::load,
-            null
-    );
-
     private boolean active;
     private BlockPos beaconPos;
     private int tier;
@@ -92,14 +73,14 @@ public final class DefenseRaidManager extends SavedData {
                                int totalWaves, int cooldownTicks, int waveElapsedTicks) {
         this.active = active;
         this.beaconPos = beaconPos;
-        this.tier = Math.clamp(tier, 1, 4);
+        this.tier = net.minecraft.util.Mth.clamp(tier, 1, 4);
         this.currentWave = Math.max(0, currentWave);
         this.totalWaves = Math.max(1, totalWaves);
         this.cooldownTicks = Math.max(0, cooldownTicks);
         this.waveElapsedTicks = Math.max(0, waveElapsedTicks);
     }
 
-    public static DefenseRaidManager load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static DefenseRaidManager load(CompoundTag tag) {
         return new DefenseRaidManager(
                 tag.getBoolean("active"),
                 BlockPos.of(tag.getLong("beacon_pos")),
@@ -112,7 +93,7 @@ public final class DefenseRaidManager extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putBoolean("active", this.active);
         tag.putLong("beacon_pos", this.beaconPos.asLong());
         tag.putInt("tier", this.tier);
@@ -124,7 +105,7 @@ public final class DefenseRaidManager extends SavedData {
     }
 
     public static DefenseRaidManager get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(FACTORY, "silence_turrets_defense_raid");
+        return level.getDataStorage().computeIfAbsent(DefenseRaidManager::load, DefenseRaidManager::new, "silence_turrets_defense_raid");
     }
 
     public boolean isActive() {
@@ -153,7 +134,7 @@ public final class DefenseRaidManager extends SavedData {
         }
         this.active = true;
         this.beaconPos = pos.immutable();
-        this.tier = Math.clamp(raidTier, 1, 4);
+        this.tier = net.minecraft.util.Mth.clamp(raidTier, 1, 4);
         this.currentWave = 0;
         this.totalWaves = switch (this.tier) {
             case 1 -> 5;
@@ -461,7 +442,7 @@ public final class DefenseRaidManager extends SavedData {
 
     @Nullable
     private Mob spawnRaidMob(ServerLevel level, String vanillaEntityPath, Vec3 pos, double hpMult, boolean armored) {
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace(vanillaEntityPath));
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(new ResourceLocation(vanillaEntityPath));
         if (type == null) {
             return null;
         }
@@ -555,11 +536,11 @@ public final class DefenseRaidManager extends SavedData {
             int sec = Math.max(1, (int) Math.ceil(cooldownTicks / 20.0));
             bossBar.setColor(BossEvent.BossBarColor.BLUE);
             bossBar.setName(Component.translatable("bossbar.silence_turrets.raid_countdown", tier, currentWave + 1, totalWaves, sec));
-            bossBar.setProgress(Math.clamp(1.0F - cooldownTicks / 140.0F, 0.0F, 1.0F));
+            bossBar.setProgress(net.minecraft.util.Mth.clamp(1.0F - cooldownTicks / 140.0F, 0.0F, 1.0F));
         } else {
             bossBar.setColor(BossEvent.BossBarColor.RED);
             bossBar.setName(Component.translatable("bossbar.silence_turrets.raid_title", tier, currentWave, totalWaves, aliveMobs.size()));
-            bossBar.setProgress(Math.clamp(aliveMobs.size() / (float) Math.max(1, waveInitialCount), 0.0F, 1.0F));
+            bossBar.setProgress(net.minecraft.util.Mth.clamp(aliveMobs.size() / (float) Math.max(1, waveInitialCount), 0.0F, 1.0F));
         }
     }
 

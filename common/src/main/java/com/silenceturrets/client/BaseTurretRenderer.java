@@ -399,12 +399,13 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, DynamicTur
     private static void emitBeamVertex(PoseStack.Pose pose, VertexConsumer consumer,
                                        float x, float y, float z, float u, float v,
                                        int r, int g, int b, int a) {
-        consumer.addVertex(pose, x, y, z)
-                .setColor(r, g, b, a)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(0xF000F0)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        consumer.vertex(pose.pose(), x, y, z)
+                .color(r, g, b, a)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(0xF000F0)
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
+                .endVertex();
     }
 
     private static int lerpInt(int a, int b, float t) {
@@ -451,7 +452,7 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, DynamicTur
                 return;
             }
             VertexConsumer consumer = buffer.getBuffer(RenderType.eyes(glowTex));
-            this.getParentModel().renderToBuffer(poseStack, consumer, 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+            this.getParentModel().renderToBuffer(poseStack, consumer, 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         }
     }
 }

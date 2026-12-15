@@ -2,7 +2,6 @@ package com.silenceturrets.block;
 
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.registry.ModContent;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -24,14 +23,7 @@ import org.jetbrains.annotations.Nullable;
 public class TrapCopperBulbBlock extends BaseEntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
-    public static final MapCodec<TrapCopperBulbBlock> CODEC = simpleCodec(TrapCopperBulbBlock::new);
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
-    public TrapCopperBulbBlock(Properties properties) {
+            public TrapCopperBulbBlock(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any().setValue(LIT, true));
     }
@@ -42,7 +34,7 @@ public class TrapCopperBulbBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 

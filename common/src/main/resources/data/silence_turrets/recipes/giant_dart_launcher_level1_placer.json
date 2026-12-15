@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "CTC",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:dart_launcher_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:giant_dart_launcher_level1_placer"
+  }
+}

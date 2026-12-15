@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BMB",
+    "NCN",
+    "OOO"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "M": {
+      "item": "minecraft:magma_block"
+    },
+    "N": {
+      "item": "minecraft:nether_bricks"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "O": {
+      "item": "minecraft:blackstone"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:scattershot_turret_placer"
+  }
+}

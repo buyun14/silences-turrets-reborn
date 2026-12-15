@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "CTC",
+    "BBB"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "B": {
+      "item": "minecraft:slime_block"
+    },
+    "C": {
+      "item": "silence_turrets:acid_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:acid_mortar_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:acid_mortar_level2_placer"
+  }
+}

@@ -1,10 +1,7 @@
 package com.silenceturrets.progression;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.config.TurretConfig;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,21 +18,6 @@ public final class TurretTechSavedData extends SavedData {
     public static final int DEFAULT_MAX_HEALTH_LEVELS = 20;      // 0 -> 20 (+80 HP)
     public static final int DEFAULT_MAX_HEAL_HUNDREDTHS = 200;   // 0.00 -> 2.00 HP/s
     public static final int DEFAULT_MAX_RANGE_BONUS = 24;        // +0 -> +24 blocks
-
-    public static final Codec<TurretTechSavedData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.LONG.optionalFieldOf("kill_count", 0L).forGetter(d -> d.killCount),
-            Codec.INT.optionalFieldOf("damage_bonus_percent", 0).forGetter(d -> d.damageBonusPercent),
-            Codec.INT.optionalFieldOf("speed_bonus_percent", 0).forGetter(d -> d.speedBonusPercent),
-            Codec.INT.optionalFieldOf("health_levels", 0).forGetter(d -> d.healthLevels),
-            Codec.INT.optionalFieldOf("heal_hundredths", 0).forGetter(d -> d.healHundredths),
-            Codec.INT.optionalFieldOf("range_bonus", 0).forGetter(d -> d.rangeBonus)
-    ).apply(instance, TurretTechSavedData::new));
-
-    public static final SavedData.Factory<TurretTechSavedData> FACTORY = new SavedData.Factory<>(
-            TurretTechSavedData::new,
-            TurretTechSavedData::load,
-            null
-    );
 
     public static final TurretTechSavedData DEFAULT_CLIENT = new TurretTechSavedData();
 
@@ -61,7 +43,7 @@ public final class TurretTechSavedData extends SavedData {
         this.rangeBonus = Math.max(0, rangeBonus);
     }
 
-    public static TurretTechSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static TurretTechSavedData load(CompoundTag tag) {
         return new TurretTechSavedData(
                 tag.getLong("kill_count"),
                 tag.getInt("damage_bonus_percent"),
@@ -73,7 +55,7 @@ public final class TurretTechSavedData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putLong("kill_count", this.killCount);
         tag.putInt("damage_bonus_percent", this.damageBonusPercent);
         tag.putInt("speed_bonus_percent", this.speedBonusPercent);
@@ -87,7 +69,7 @@ public final class TurretTechSavedData extends SavedData {
         MinecraftServer server = level.getServer();
         ServerLevel overworld = server.getLevel(Level.OVERWORLD);
         ServerLevel storageLevel = overworld != null ? overworld : level;
-        return storageLevel.getDataStorage().computeIfAbsent(FACTORY, "silence_turrets_tech_progression");
+        return storageLevel.getDataStorage().computeIfAbsent(TurretTechSavedData::load, TurretTechSavedData::new, "silence_turrets_tech_progression");
     }
 
     public long killCount() {

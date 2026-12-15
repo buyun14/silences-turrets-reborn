@@ -109,8 +109,8 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
     }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
-        this.root.render(poseStack, consumer, packedLight, packedOverlay, color);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, float r, float g, float b, float a) {
+        this.root.render(poseStack, consumer, packedLight, packedOverlay, r, g, b, a);
     }
 
     @Override

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "CSC",
+    "OOO"
+  ],
+  "key": {
+    "S": {
+      "item": "silence_turrets:soul"
+    },
+    "C": {
+      "item": "minecraft:soul_lantern"
+    },
+    "O": {
+      "item": "minecraft:deepslate_bricks"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "silence_turrets:soul_catalyst"
+  }
+}

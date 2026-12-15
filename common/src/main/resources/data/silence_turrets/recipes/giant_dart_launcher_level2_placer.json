@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RRR",
+    "CTC",
+    "DDD"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:copper_block"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:giant_dart_launcher_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:giant_dart_launcher_level2_placer"
+  }
+}

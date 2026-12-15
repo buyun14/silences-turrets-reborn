@@ -75,10 +75,10 @@ public class AmethystCageEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_HOSTILE, false);
-        builder.define(DATA_SHAKING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HOSTILE, false);
+        this.entityData.define(DATA_SHAKING, false);
     }
 
     public static void spawnCage(ServerLevel level, @Nullable BaseTurretEntity owner,
@@ -219,10 +219,10 @@ public class AmethystCageEntity extends Mob {
             mob.setTarget(this);
         }
         if (ModContent.PARALYSIS != null) {
-            trapped.addEffect(new MobEffectInstance(ModContent.PARALYSIS, PULSE_INTERVAL_TICKS + 3, 0, false, false));
+            trapped.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), PULSE_INTERVAL_TICKS + 3, 0, false, false));
         }
         if (ModContent.PARASITISM != null) {
-            trapped.addEffect(new MobEffectInstance(ModContent.PARASITISM, PULSE_INTERVAL_TICKS + 4, 0, false, false));
+            trapped.addEffect(new MobEffectInstance(ModContent.PARASITISM.get(), PULSE_INTERVAL_TICKS + 4, 0, false, false));
         }
 
         // Check mid-HP shatter threshold (<15 HP => 4x shatter burst!)
@@ -251,7 +251,7 @@ public class AmethystCageEntity extends Mob {
     private void tickHostileCage(ServerLevel level, LivingEntity trapped, @Nullable BaseTurretEntity owner) {
         // Snare without hard paralysis so players can swing weapons to shatter the 10 HP crystal!
         if (ModContent.PARASITISM != null) {
-            trapped.addEffect(new MobEffectInstance(ModContent.PARASITISM, PULSE_INTERVAL_TICKS + 4, 0, false, false));
+            trapped.addEffect(new MobEffectInstance(ModContent.PARASITISM.get(), PULSE_INTERVAL_TICKS + 4, 0, false, false));
         }
         trapped.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PULSE_INTERVAL_TICKS + 4, 1, false, true));
 
@@ -354,7 +354,7 @@ public class AmethystCageEntity extends Mob {
             trapped.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 3));
             trapped.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
             if (ModContent.FRAILTY != null) {
-                trapped.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, 2));
+                trapped.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 100, 2));
             }
             if (trapped instanceof Mob mob) {
                 mob.setTarget(null);

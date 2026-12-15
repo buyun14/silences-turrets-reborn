@@ -4,7 +4,7 @@ import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +27,7 @@ public class TurretMenu extends AbstractContainerMenu {
     @Nullable
     private final BaseTurretEntity turret;
 
-    public TurretMenu(int containerId, Inventory playerInv, RegistryFriendlyByteBuf buf) {
+    public TurretMenu(int containerId, Inventory playerInv, FriendlyByteBuf buf) {
         this(containerId, playerInv, resolveTurret(playerInv, buf.readVarInt()));
     }
 

@@ -45,8 +45,8 @@ public class TurretSubmarineRenderer extends MobRenderer<TurretSubmarineEntity, 
         }
 
         @Override
-        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
-            root.render(poseStack, consumer, packedLight, packedOverlay, color);
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, float r, float g, float b, float a) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, r, g, b, a);
         }
     }
 }

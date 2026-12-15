@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,8 +28,9 @@ public class ResearchTableBlock extends Block {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                          Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
         // Salvage any chip into Precision Components (Small)
         if (stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP
                 && ModContent.PRECISION_COMPONENTS_1 != null) {
@@ -39,7 +40,7 @@ public class ResearchTableBlock extends Block {
                 if (!player.getInventory().add(out)) player.spawnAtLocation(out);
                 player.displayClientMessage(Component.literal("Salvaged: ").append(out.getHoverName()), true);
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         // Research Tech Shards using materials + 8 turret kills
@@ -66,11 +67,11 @@ public class ResearchTableBlock extends Block {
                 if (!player.getAbilities().instabuild) {
                     if (stack.getCount() < matCost) {
                         player.displayClientMessage(Component.literal("Need " + matCost + "x material to research!"), true);
-                        return ItemInteractionResult.FAIL;
+                        return InteractionResult.FAIL;
                     }
                     if (!tech.consumeKills(killCost)) {
                         player.displayClientMessage(Component.literal("Need " + killCost + " turret kills (current: " + tech.killCount() + ")"), true);
-                        return ItemInteractionResult.FAIL;
+                        return InteractionResult.FAIL;
                     }
                     stack.shrink(matCost);
                 }
@@ -78,9 +79,9 @@ public class ResearchTableBlock extends Block {
                 if (!player.getInventory().add(out)) player.spawnAtLocation(out);
                 player.displayClientMessage(Component.literal("Researched 4x ").append(out.getHoverName()), true);
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
-        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        return super.use(state, level, pos, player, hand, hit);
     }
 }

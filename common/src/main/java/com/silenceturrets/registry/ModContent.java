@@ -27,7 +27,6 @@ import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
@@ -86,16 +85,16 @@ public final class ModContent {
     public static Supplier<SoundEvent> SOUND_ACID_SPLASH;
 
     // Mob Effects (9 refactored effects)
-    public static Holder<MobEffect> PARALYSIS;
-    public static Holder<MobEffect> ACID_ETCHING;
-    public static Holder<MobEffect> HATRED;
-    public static Holder<MobEffect> FRAILTY;
-    public static Holder<MobEffect> STICKY_BOMB;
-    public static Holder<MobEffect> SOUL_BURNING;
-    public static Holder<MobEffect> PLAGUE;
-    public static Holder<MobEffect> HYPOTHERMIA;
-    public static Holder<MobEffect> INCINERATION;
-    public static Holder<MobEffect> PARASITISM;
+    public static Supplier<MobEffect> PARALYSIS;
+    public static Supplier<MobEffect> ACID_ETCHING;
+    public static Supplier<MobEffect> HATRED;
+    public static Supplier<MobEffect> FRAILTY;
+    public static Supplier<MobEffect> STICKY_BOMB;
+    public static Supplier<MobEffect> SOUL_BURNING;
+    public static Supplier<MobEffect> PLAGUE;
+    public static Supplier<MobEffect> HYPOTHERMIA;
+    public static Supplier<MobEffect> INCINERATION;
+    public static Supplier<MobEffect> PARASITISM;
 
     // Turret Placers (mapped by TurretDefinition ID)
     public static final Map<ResourceLocation, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();

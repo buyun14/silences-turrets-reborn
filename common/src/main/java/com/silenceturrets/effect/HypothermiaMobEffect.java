@@ -17,16 +17,16 @@ public class HypothermiaMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration > 0 && duration % 24 == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return;
         }
-        int clampedAmp = Math.clamp(amplifier, 0, 8);
+        int clampedAmp = net.minecraft.util.Mth.clamp(amplifier, 0, 8);
         float freezeDamage = (float) Math.pow(1.6, clampedAmp - 1);
         entity.extinguishFire();
         entity.setTicksFrozen(Math.max(entity.getTicksFrozen(), Math.min(140, 45 + clampedAmp * 25)));
@@ -35,6 +35,6 @@ public class HypothermiaMobEffect extends MobEffect {
         entity.invulnerableTime = 0;
         level.sendParticles(ParticleTypes.SNOWFLAKE, entity.getX(), entity.getY() + entity.getBbHeight() * 0.55,
                 entity.getZ(), 3, 0.3, 0.35, 0.3, 0.02);
-        return true;
+        return;
     }
 }

@@ -64,10 +64,10 @@ public class TeslaTowerBlockEntity extends BlockEntity {
 
             float hp = Math.max(1.0F, target.getHealth());
             float damage = (float) Math.min(60.0 * techDamage, (30.0 / hp) * techDamage);
-            int paralysisTicks = (int) Math.clamp(Math.round(300.0 / hp), 4, 80);
+            int paralysisTicks = (int) net.minecraft.util.Mth.clamp(Math.round(300.0 / hp), 4, 80);
 
             if (ModContent.PARALYSIS != null) {
-                target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paralysisTicks, 0));
+                target.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paralysisTicks, 0));
             }
             target.invulnerableTime = 0;
             target.hurt(serverLevel.damageSources().lightningBolt(), damage);
@@ -82,7 +82,7 @@ public class TeslaTowerBlockEntity extends BlockEntity {
         }
 
         if (zappedAny && !TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, pos, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.35F, 1.85F);
+            serverLevel.playSound(null, pos, SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 0.35F, 1.85F);
         }
     }
 }

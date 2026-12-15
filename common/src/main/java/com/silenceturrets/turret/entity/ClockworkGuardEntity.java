@@ -61,7 +61,7 @@ public class ClockworkGuardEntity extends PathfinderMob {
         guard.ownerTurretUuid = barracks.getUUID();
         guard.rallyPos = rally.immutable();
         guard.slashDamage = (float) Math.max(2.0, damage);
-        guard.armorProt = Math.clamp(prot, 0.0, 0.75);
+        guard.armorProt = net.minecraft.util.Mth.clamp(prot, 0.0, 0.75);
         guard.lifesteal = Math.max(0.0, lifesteal);
         var hpAttr = guard.getAttribute(Attributes.MAX_HEALTH);
         if (hpAttr != null) {

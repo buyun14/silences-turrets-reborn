@@ -1,14 +1,14 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev'
+    id 'net.neoforged.moddev.legacyforge'
 }
 
 base {
     archivesName = "${mod_id}-common"
 }
 
-neoForge {
-    neoFormVersion = project.neoform_version
+legacyForge {
+    version = project.forge_version
 }
 
 dependencies {

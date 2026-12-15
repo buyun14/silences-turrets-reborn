@@ -49,15 +49,15 @@ public final class TurretConfig {
             double shardChance,
             double soulChance
     ) {
-        globalDamageMultiplier = Math.clamp(damageMult, 0.1, 10.0);
-        globalAttackSpeedMultiplier = Math.clamp(attackSpeedMult, 0.1, 5.0);
-        globalHealthMultiplier = Math.clamp(healthMult, 0.1, 10.0);
+        globalDamageMultiplier = net.minecraft.util.Mth.clamp(damageMult, 0.1, 10.0);
+        globalAttackSpeedMultiplier = net.minecraft.util.Mth.clamp(attackSpeedMult, 0.1, 5.0);
+        globalHealthMultiplier = net.minecraft.util.Mth.clamp(healthMult, 0.1, 10.0);
 
-        maxTechDamageBonusPercent = Math.clamp(maxTechDamageBonus, 0, 500);
-        maxTechSpeedBonusPercent = Math.clamp(maxTechSpeedBonus, 0, 500);
-        maxTechHealthLevels = Math.clamp(maxTechHealthLv, 0, 200);
-        maxTechHealHundredths = Math.clamp(maxTechHealHund, 0, 2000);
-        maxTechRangeBonus = Math.clamp(maxTechRange, 0, 64);
+        maxTechDamageBonusPercent = net.minecraft.util.Mth.clamp(maxTechDamageBonus, 0, 500);
+        maxTechSpeedBonusPercent = net.minecraft.util.Mth.clamp(maxTechSpeedBonus, 0, 500);
+        maxTechHealthLevels = net.minecraft.util.Mth.clamp(maxTechHealthLv, 0, 200);
+        maxTechHealHundredths = net.minecraft.util.Mth.clamp(maxTechHealHund, 0, 2000);
+        maxTechRangeBonus = net.minecraft.util.Mth.clamp(maxTechRange, 0, 64);
 
         hostileFireworkLauncherSpawn = spawnFirework;
         hostileAmethystCannonSpawn = spawnAmethyst;
@@ -66,8 +66,8 @@ public final class TurretConfig {
         muteTurretSounds = muteSounds;
         allowFriendlyFire = friendlyFire;
         enablePassiveOutOfCombatRegen = passiveRegen;
-        techShardDropChance = Math.clamp(shardChance, 0.0, 1.0);
-        soulDropChance = Math.clamp(soulChance, 0.0, 1.0);
+        techShardDropChance = net.minecraft.util.Mth.clamp(shardChance, 0.0, 1.0);
+        soulDropChance = net.minecraft.util.Mth.clamp(soulChance, 0.0, 1.0);
 
         revision++;
     }

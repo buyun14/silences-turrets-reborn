@@ -75,8 +75,8 @@ public class RollingLogEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_TRAVEL_YAW, 0.0F);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_TRAVEL_YAW, 0.0F);
     }
 
     public float getTravelYaw() {

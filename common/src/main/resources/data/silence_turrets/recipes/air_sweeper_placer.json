@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BWB",
+    "PCP",
+    "III"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:feather"
+    },
+    "W": {
+      "item": "minecraft:feather"
+    },
+    "P": {
+      "item": "minecraft:copper_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:air_sweeper_placer"
+  }
+}

@@ -126,7 +126,7 @@ public final class TurretTargeting {
         // Amethyst Cannon smart crowd-control: prefer uncaged targets (without PARASITISM) first!
         if (TurretDefinitions.BEHAVIOR_AMETHYST_CANNON.equals(turret.getDefinition().attackBehaviorId())
                 && ModContent.PARASITISM != null) {
-            baseComparator = Comparator.<LivingEntity>comparingInt(e -> e.hasEffect(ModContent.PARASITISM) ? 1 : 0)
+            baseComparator = Comparator.<LivingEntity>comparingInt(e -> e.hasEffect(ModContent.PARASITISM.get()) ? 1 : 0)
                     .thenComparing(baseComparator);
         }
         // Phase 4 Tactical Laser Target Designator: force friendly turrets within 24 blocks to prioritize marked target!

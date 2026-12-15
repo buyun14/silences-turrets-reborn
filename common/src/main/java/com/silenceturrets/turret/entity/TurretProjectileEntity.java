@@ -163,13 +163,13 @@ public class TurretProjectileEntity extends AbstractArrow {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_STYLE, ProjectileStyle.CANNONBALL.id());
-        builder.define(DATA_CATALYST_MASK, 0);
-        builder.define(DATA_SHOCKWAVE_AGE, 0);
-        builder.define(DATA_SHOCKWAVE_RADIUS, 5.2F);
-        builder.define(DATA_SHOCKWAVE_CRYO, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_STYLE, ProjectileStyle.CANNONBALL.id());
+        this.entityData.define(DATA_CATALYST_MASK, 0);
+        this.entityData.define(DATA_SHOCKWAVE_AGE, 0);
+        this.entityData.define(DATA_SHOCKWAVE_RADIUS, 5.2F);
+        this.entityData.define(DATA_SHOCKWAVE_CRYO, false);
     }
 
     public static TurretProjectileEntity create(ServerLevel level, BaseTurretEntity shooter,
@@ -619,7 +619,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 this.damageKind = DamageKind.MAGIC;
                 serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
                 if (!TurretConfig.muteTurretSounds()) {
-                    serverLevel.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.65F, 1.35F);
+                    serverLevel.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 0.65F, 1.35F);
                 }
             }
             case VOLT -> {
@@ -831,7 +831,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (hellraiserHatredStep > 0) {
             int existingHatred = 0;
             if (ModContent.HATRED != null) {
-                MobEffectInstance cur = living.getEffect(ModContent.HATRED);
+                MobEffectInstance cur = living.getEffect(ModContent.HATRED.get());
                 if (cur != null) existingHatred = cur.getAmplifier();
             }
             float ramped = (float) Math.min(hellraiserMaxDamage, turretDamage + (existingHatred / 2.0));
@@ -841,7 +841,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (damaged) {
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
                 if (ModContent.HATRED != null) {
-                    living.addEffect(new MobEffectInstance(ModContent.HATRED, 200, Math.min(100, existingHatred + hellraiserHatredStep)));
+                    living.addEffect(new MobEffectInstance(ModContent.HATRED.get(), 200, Math.min(100, existingHatred + hellraiserHatredStep)));
                 }
                 if (owner instanceof BaseTurretEntity turret) {
                     if (living instanceof net.minecraft.world.entity.Mob m) {
@@ -944,7 +944,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 serverLevel.sendParticles(ParticleTypes.CRIT, living.getX(), living.getY() + living.getBbHeight() * 0.5,
                         living.getZ(), 6, 0.2, 0.2, 0.2, 0.25);
                 if (flightMult >= 2.5) {
-                    serverLevel.sendParticles(ParticleTypes.GUST, living.getX(), living.getY() + living.getBbHeight() * 0.5,
+                    serverLevel.sendParticles(ParticleTypes.CLOUD, living.getX(), living.getY() + living.getBbHeight() * 0.5,
                             living.getZ(), 2, 0.25, 0.25, 0.25, 0.05);
                 }
                 if (!TurretConfig.muteTurretSounds()) {
@@ -1029,7 +1029,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 } else {
                     int paraTicks = (int) Math.max(0.0, 7.0 - mob.getMaxHealth() / 20.0);
                     if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-                        mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 0));
+                        mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 0));
                     }
                     mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20, 0));
                 }
@@ -1037,10 +1037,10 @@ public class TurretProjectileEntity extends AbstractArrow {
                     mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, dryIceLevel - 1)));
                 }
                 if (fireSeconds > 0) {
-                    mob.igniteForSeconds(fireSeconds);
+                    mob.setSecondsOnFire(fireSeconds);
                 }
                 if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, frailtyPercent - 1));
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 80, frailtyPercent - 1));
                 }
                 if (owner instanceof BaseTurretEntity turret) {
                     if (lifesteal > 0.0 && turret.isAlive()) {
@@ -1091,7 +1091,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 double paraBase = turretDamage * (isDirect ? 2.7 : 2.0) - mob.getMaxHealth() / 6.0;
                 int paraTicks = (int) Math.round(paraBase * (1.0 + electricParaBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 5));
                 }
                 int weakTicks = (int) Math.round((isDirect ? 32.0 : 20.0) * (1.0 + (isDirect ? 1.0 : 2.0) * electricParaBonus));
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, isDirect ? 1 : 0));
@@ -1118,7 +1118,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         serverLevel.sendParticles(ParticleTypes.END_ROD, impactPos.x, impactPos.y + 0.25, impactPos.z,
                 8, plasmaBlastRadius * 0.3, 0.35, plasmaBlastRadius * 0.3, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.55F, 1.35F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 0.55F, 1.35F);
         }
     }
 
@@ -1137,7 +1137,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (next.hurt(serverLevel.damageSources().lightningBolt(), chainDmg)) {
                 int paraTicks = (int) Math.round((chainDmg * 2.5 - next.getMaxHealth() / 15.0) * (1.0 + paraBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-                    next.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                    next.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 5));
                 }
                 next.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (int) Math.round(12.0 * (1.0 + 2.0 * paraBonus)), 0));
                 if (owner instanceof BaseTurretEntity turret) {
@@ -1224,18 +1224,18 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             if (dryIceLevel > 0) {
                 if (ModContent.HYPOTHERMIA != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(2, dryIceLevel - 1)));
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 200, Math.min(2, dryIceLevel - 1)));
                 }
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, Math.min(3, dryIceLevel - 1)));
                 mob.extinguishFire();
             } else if (fireSeconds > 0) {
-                mob.igniteForSeconds(fireSeconds);
+                mob.setSecondsOnFire(fireSeconds);
                 if (ModContent.INCINERATION != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.INCINERATION, 200, 0));
+                    mob.addEffect(new MobEffectInstance(ModContent.INCINERATION.get(), 200, 0));
                 }
             }
             if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, frailtyPercent - 1));
+                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 100, frailtyPercent - 1));
             }
             if (owner instanceof BaseTurretEntity turret) {
                 if (lifesteal > 0.0 && turret.isAlive()) {
@@ -1266,9 +1266,9 @@ public class TurretProjectileEntity extends AbstractArrow {
                         if (!(victim instanceof net.minecraft.world.entity.monster.Enemy) && !(victim instanceof BaseTurretEntity)) {
                             continue;
                         }
-                        victim.igniteForSeconds(3);
+                        victim.setSecondsOnFire(3);
                         if (ModContent.INCINERATION != null) {
-                            victim.addEffect(new MobEffectInstance(ModContent.INCINERATION, 80, 0));
+                            victim.addEffect(new MobEffectInstance(ModContent.INCINERATION.get(), 80, 0));
                         }
                         victim.invulnerableTime = 0;
                         if (victim.hurt(serverLevel.damageSources().onFire(), napalmTickDmg)) {
@@ -1296,19 +1296,19 @@ public class TurretProjectileEntity extends AbstractArrow {
             living.push(dir.x * 0.55, 0.52, dir.z * 0.55);
         }
         if (fireSeconds > 0) {
-            living.igniteForSeconds(fireSeconds);
+            living.setSecondsOnFire(fireSeconds);
         }
         if (dryIceLevel > 0) {
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, dryIceLevel - 1)));
         }
         if (hypothermiaLevel > 0 && ModContent.HYPOTHERMIA != null) {
-            living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, hypothermiaLevel - 1));
+            living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 80, hypothermiaLevel - 1));
         }
         if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
-            living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, frailtyPercent - 1));
+            living.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 80, frailtyPercent - 1));
         }
         if (acidStacks > 0 && ModContent.ACID_ETCHING != null) {
-            boolean hasExisting = living.hasEffect(ModContent.ACID_ETCHING);
+            boolean hasExisting = living.hasEffect(ModContent.ACID_ETCHING.get());
             double ramp = (!acidRequiresExistingForRamp || hasExisting) ? acidRampAdd : 0.0;
             com.silenceturrets.effect.AcidEtchingMobEffect.applyAcid(living, acidDurationTicks, acidStacks, ramp, acidCapBonus);
             if (acidSlowAmp >= 0) {
@@ -1319,15 +1319,15 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
         }
         if (plagueLevel > 0 && ModContent.PLAGUE != null) {
-            living.addEffect(new MobEffectInstance(ModContent.PLAGUE, 200, Math.max(0, plagueLevel - 1)));
+            living.addEffect(new MobEffectInstance(ModContent.PLAGUE.get(), 200, Math.max(0, plagueLevel - 1)));
         }
         if (paralysisTicks > 0 && ModContent.PARALYSIS != null) {
-            living.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paralysisTicks, 0));
+            living.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paralysisTicks, 0));
         }
         if (this.damageKind == DamageKind.LIGHTNING && (electricWeakTicks > 0 || electricMaxHpDivisor > 0.0)) {
             int dynPara = (int) Math.round((turretDamage * 3.5 - living.getMaxHealth() / electricMaxHpDivisor) * (1.0 + electricParaBonus));
             if (dynPara > 0 && ModContent.PARALYSIS != null) {
-                living.addEffect(new MobEffectInstance(ModContent.PARALYSIS, dynPara, 5));
+                living.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), dynPara, 5));
             }
             if (electricWeakTicks > 0) {
                 int wTicks = (int) Math.round(electricWeakTicks * (1.0 + 2.0 * electricParaBonus));
@@ -1338,9 +1338,9 @@ public class TurretProjectileEntity extends AbstractArrow {
             triggerLightningChain(serverLevel, living, owner, lightningChainCount, turretDamage * 0.5F, electricParaBonus);
         }
         if (soulBurningLevel > 0 && ModContent.SOUL_BURNING != null) {
-            MobEffectInstance cur = living.getEffect(ModContent.SOUL_BURNING);
+            MobEffectInstance cur = living.getEffect(ModContent.SOUL_BURNING.get());
             int nextAmp = cur != null ? Math.min(soulBurningCap, cur.getAmplifier() + soulBurningLevel) : Math.min(soulBurningCap, soulBurningLevel - 1);
-            living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 120, Math.max(0, nextAmp)));
+            living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING.get(), 120, Math.max(0, nextAmp)));
             if (swarmSoulSplit) {
                 com.silenceturrets.effect.SoulBurningMobEffect.markSwarmSoul(living);
             }
@@ -1370,11 +1370,11 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (candyPop) {
             int roll = this.random.nextInt(3);
             if (roll == 0 && ModContent.HYPOTHERMIA != null) {
-                living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 60, 0));
+                living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 60, 0));
             } else if (roll == 1 && ModContent.INCINERATION != null) {
-                living.addEffect(new MobEffectInstance(ModContent.INCINERATION, 60, 0));
+                living.addEffect(new MobEffectInstance(ModContent.INCINERATION.get(), 60, 0));
             } else if (ModContent.FRAILTY != null) {
-                living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, 19));
+                living.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 80, 19));
             }
         }
         if (explosiveRatio > 0.0F) {
@@ -1399,7 +1399,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 if (nearby != living && nearby.isAlive() && canDamageTarget(nearby)) {
                     nearby.invulnerableTime = 0;
                     nearby.hurt(serverLevel.damageSources().onFire(), flameSplash);
-                    nearby.igniteForSeconds(3);
+                    nearby.setSecondsOnFire(3);
                     if (!nearby.isAlive() && owner instanceof BaseTurretEntity turret) {
                         turret.onTurretKill(serverLevel, nearby);
                     }
@@ -1415,7 +1415,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
             living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 0));
             if (ModContent.FRAILTY != null) {
-                living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 120, 2));
+                living.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 120, 2));
             }
             com.silenceturrets.effect.StickyBombMobEffect.attachBomb(living, ownerTurret, Math.max(4.0, turretDamage * 0.5), 0.12);
             serverLevel.sendParticles(ParticleTypes.WITCH, living.getX(), living.getY() + 0.6, living.getZ(), 12, 0.45, 0.4, 0.45, 0.06);
@@ -1471,9 +1471,9 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (hit) {
                 mob.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 70, 0));
                 if (ModContent.FRAILTY != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, 1));
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 80, 1));
                 }
-                mob.igniteForSeconds(Math.max(3, fireSeconds));
+                mob.setSecondsOnFire(Math.max(3, fireSeconds));
                 ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, steamDmg, ElementalReactionHandler.Element.FIRE);
                 if (ownerTurret != null) {
                     if (lifesteal > 0.0 && ownerTurret.isAlive()) {
@@ -1505,7 +1505,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
             }
             if (dryIceLevel > 0 && ModContent.HYPOTHERMIA != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(3, dryIceLevel - 1)));
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 200, Math.min(3, dryIceLevel - 1)));
             }
             mob.extinguishFire();
             mob.setTicksFrozen(Math.max(mob.getTicksFrozen(), 40));
@@ -1561,7 +1561,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             int coreSlowAmp = Math.min(4, 1 + (int) Math.ceil(dryIceLevel / 2.0));
             mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, coreSlowAmp));
             if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, frailtyPercent - 1));
+                mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 100, frailtyPercent - 1));
             }
             double kbResist = mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
             double kbScale = Math.min(1.85, 0.48 * (2.0 + turretKnockback) * Math.max(0.0, 1.0 - kbResist));
@@ -1599,7 +1599,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 int hypoAmp = inCore && dryIceLevel > 0
                         ? Math.min(3, dryIceLevel)
                         : Math.max(1, dryIceLevel - 1);
-                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, hypoAmp));
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 200, hypoAmp));
             }
             mob.extinguishFire();
             mob.setTicksFrozen(Math.max(mob.getTicksFrozen(), inCore ? 85 : 55));
@@ -1672,7 +1672,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
         serverLevel.sendParticles(ParticleTypes.CLOUD, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, 1.8, 0.6, 1.8, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 0.75F, 1.05F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.75F, 1.05F);
         }
     }
 
@@ -1696,10 +1696,10 @@ public class TurretProjectileEntity extends AbstractArrow {
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, acidWeakAmp));
             }
             if (plagueLevel > 0 && ModContent.PLAGUE != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.PLAGUE, 200, Math.max(0, plagueLevel - 1)));
+                mob.addEffect(new MobEffectInstance(ModContent.PLAGUE.get(), 200, Math.max(0, plagueLevel - 1)));
             }
             if ((mortarHypothermia || dryIceLevel > 0) && ModContent.HYPOTHERMIA != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 120, Math.max(0, dryIceLevel - 1)));
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 120, Math.max(0, dryIceLevel - 1)));
             }
             if (owner instanceof BaseTurretEntity turret) {
                 if (mob instanceof net.minecraft.world.entity.Mob m) {
@@ -1813,7 +1813,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         serverLevel.sendParticles(ParticleTypes.LAVA, impactPos.x, impactPos.y + 0.3, impactPos.z, 14, 0.6, 0.35, 0.6, 0.08);
         serverLevel.sendParticles(ParticleTypes.FLAME, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, 0.7, 0.35, 0.7, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.75F, 1.2F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.75F, 1.2F);
         }
     }
 
@@ -1856,12 +1856,12 @@ public class TurretProjectileEntity extends AbstractArrow {
                     mob.setTicksFrozen(Math.min(mob.getTicksRequiredToFreeze() + 140, mob.getTicksFrozen() + 70));
                     mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, directCore ? 2 : 1));
                     if (ModContent.HYPOTHERMIA != null) {
-                        mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 140, directCore ? 2 : 1));
+                        mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 140, directCore ? 2 : 1));
                     }
                     ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.CRYO);
                 } else {
                     if (directCore) {
-                        mob.igniteForSeconds(4);
+                        mob.setSecondsOnFire(4);
                     }
                     mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0));
                     ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.KINETIC_HEAVY);
@@ -1884,8 +1884,8 @@ public class TurretProjectileEntity extends AbstractArrow {
         serverLevel.sendParticles(eagleCryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
                 impactPos.x, impactPos.y + 0.35, impactPos.z, 36, outerRadius * 0.5, 0.55, outerRadius * 0.5, 0.14);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.4F, 0.72F);
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.75F, 0.65F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.4F, 0.72F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 0.75F, 0.65F);
         }
     }
 
@@ -1900,7 +1900,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             mob.invulnerableTime = 0;
             if (mob.hurt(serverLevel.damageSources().lightningBolt(), turretDamage)) {
                 if (ModContent.PARALYSIS != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 70, 5));
+                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), 70, 5));
                 }
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
                 ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, turretDamage, ElementalReactionHandler.Element.ELECTRIC);
@@ -1921,8 +1921,8 @@ public class TurretProjectileEntity extends AbstractArrow {
         serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, impactPos.x, impactPos.y + 0.4, impactPos.z, 40, 2.4, 0.8, 2.4, 0.22);
         serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, impactPos.x, impactPos.y + 0.5, impactPos.z, 1, 0.0, 0.0, 0.0, 0.0);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 1.0F, 0.85F);
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.1F, 1.05F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 1.0F, 0.85F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.1F, 1.05F);
         }
     }
 
@@ -1994,7 +1994,7 @@ public class TurretProjectileEntity extends AbstractArrow {
     }
 
     @Override
-    protected ItemStack getDefaultPickupItem() {
+    protected ItemStack getPickupItem() {
         return new ItemStack(Items.ARROW);
     }
 }

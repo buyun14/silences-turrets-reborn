@@ -2,34 +2,33 @@ package com.silenceturrets.network;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 /**
  * Unified C2S turret GUI action packet (replaces 30+ individual Xp*ButtonMessage packets!).
+ * MC 1.20.1 port: plain record + manual FriendlyByteBuf encode/decode (no CustomPacketPayload).
  */
-public record TurretActionPayload(int entityId, int actionId) implements CustomPacketPayload {
+public record TurretActionPayload(int entityId, int actionId) {
     public static final int ACTION_CYCLE_TARGET_MODE = 0;
     public static final int ACTION_CYCLE_PRIORITY = 1;
     public static final int ACTION_DISASSEMBLE = 2;
     public static final int ACTION_TOGGLE_INFERNO_MODE = 3;
 
-    public static final Type<TurretActionPayload> TYPE = new Type<>(SilenceTurrets.id("turret_action"));
+    public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("turret_action");
 
-    public static final StreamCodec<ByteBuf, TurretActionPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, TurretActionPayload::entityId,
-            ByteBufCodecs.VAR_INT, TurretActionPayload::actionId,
-            TurretActionPayload::new
-    );
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeVarInt(this.entityId);
+        buf.writeVarInt(this.actionId);
+    }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static TurretActionPayload decode(FriendlyByteBuf buf) {
+        int entityId = buf.readVarInt();
+        int actionId = buf.readVarInt();
+        return new TurretActionPayload(entityId, actionId);
     }
 
     public static void handleServer(TurretActionPayload payload, ServerPlayer player) {

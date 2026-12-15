@@ -70,17 +70,17 @@ public class TacticalTrapBlock extends Block {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return Shapes.empty();
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide() && kind == Kind.LANDMINE && !state.getValue(ARMED)) {
             level.scheduleTick(pos, this, 120); // 6s arming time (PvZ Potato Mine tension!)
@@ -88,7 +88,7 @@ public class TacticalTrapBlock extends Block {
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!state.getValue(ARMED)) {
             level.setBlock(pos, state.setValue(ARMED, true), 3);
             level.sendParticles(kind == Kind.LANDMINE ? ParticleTypes.FLAME : ParticleTypes.CLOUD,
@@ -100,7 +100,7 @@ public class TacticalTrapBlock extends Block {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel serverLevel) || !state.getValue(ARMED)) {
             return;
         }
@@ -128,7 +128,7 @@ public class TacticalTrapBlock extends Block {
             serverLevel.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5,
                     22, 1.2, 0.5, 1.2, 0.12);
             if (!TurretConfig.muteTurretSounds()) {
-                serverLevel.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.1F, 0.95F);
+                serverLevel.playSound(null, pos, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.1F, 0.95F);
             }
         } else {
             // Directional Spring Trap Pad: catapult hostiles violently along FACING + upward!
@@ -143,7 +143,7 @@ public class TacticalTrapBlock extends Block {
                     mob.hurtMarked = true;
                 }
             }
-            serverLevel.sendParticles(ParticleTypes.GUST, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5,
+            serverLevel.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5,
                     4, 0.3, 0.2, 0.3, 0.08);
             if (!TurretConfig.muteTurretSounds()) {
                 serverLevel.playSound(null, pos, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.9F, 1.35F);

@@ -68,9 +68,9 @@ public class SpikePileEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_CHARGES, 10);
-        builder.define(DATA_VARIANT, VARIANT_STEEL);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_CHARGES, 10);
+        this.entityData.define(DATA_VARIANT, VARIANT_STEEL);
     }
 
     public int getCharges() {
@@ -136,7 +136,7 @@ public class SpikePileEntity extends Entity {
                 mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
                 mob.setTicksFrozen(Math.min(mob.getTicksRequiredToFreeze() + 100, mob.getTicksFrozen() + 35));
                 if (ModContent.HYPOTHERMIA != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 100, 0));
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 100, 0));
                 }
                 ElementalReactionHandler.tryReact(serverLevel, owner, mob, damagePerHit, ElementalReactionHandler.Element.CRYO);
             } else if (variant == VARIANT_ACID && mob.isAlive()) {
@@ -180,7 +180,7 @@ public class SpikePileEntity extends Entity {
         level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY() + 0.25, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
         level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY() + 0.2, this.getZ(), 10, 0.6, 0.2, 0.6, 0.06);
         if (!TurretConfig.muteTurretSounds()) {
-            level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.55F, 1.35F);
+            level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.55F, 1.35F);
         }
     }
 

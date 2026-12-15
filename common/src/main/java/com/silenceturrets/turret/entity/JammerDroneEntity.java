@@ -58,7 +58,7 @@ public class JammerDroneEntity extends PathfinderMob {
 
         JammerDroneEntity drone = new JammerDroneEntity(ModContent.JAMMER_DRONE_ENTITY.get(), level);
         drone.setPos(start.x + unit.x * 0.65, start.y + unit.y * 0.4, start.z + unit.z * 0.65);
-        double speed = 0.30 * Math.clamp(range / 15.0, 0.85, 1.4);
+        double speed = 0.30 * net.minecraft.util.Mth.clamp(range / 15.0, 0.85, 1.4);
         drone.flightVelocity = unit.scale(speed);
         drone.maxLifeTicks = 90;
         level.addFreshEntity(drone);

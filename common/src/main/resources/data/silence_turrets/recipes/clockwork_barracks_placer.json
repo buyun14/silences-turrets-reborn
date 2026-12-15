@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "BCB",
+    "DDD"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "S": {
+      "item": "minecraft:iron_sword"
+    },
+    "B": {
+      "item": "minecraft:shield"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "D": {
+      "item": "minecraft:stone_bricks"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:clockwork_barracks_placer"
+  }
+}

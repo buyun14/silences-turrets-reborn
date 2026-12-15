@@ -1,5 +1,7 @@
 package com.silenceturrets.item;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
@@ -39,8 +41,8 @@ public class TurretPlacerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
         TurretDefinition live = TurretDefinitions.getOrDefault(definition.id());
         if (isBroken(stack)) {
             tooltip.add(Component.translatable("tooltip.silence_turrets.broken_tag").withStyle(ChatFormatting.RED));

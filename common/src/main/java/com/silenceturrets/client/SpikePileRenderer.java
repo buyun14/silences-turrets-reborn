@@ -49,7 +49,7 @@ public class SpikePileRenderer extends EntityRenderer<SpikePileEntity> {
                 buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity))),
                 packedLight,
                 OverlayTexture.NO_OVERLAY,
-                -1
+                1.0F, 1.0F, 1.0F, 1.0F
         );
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
@@ -64,8 +64,8 @@ public class SpikePileRenderer extends EntityRenderer<SpikePileEntity> {
         }
 
         @Override
-        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
-            root.render(poseStack, consumer, packedLight, packedOverlay, color);
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, float r, float g, float b, float a) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, r, g, b, a);
         }
     }
 }

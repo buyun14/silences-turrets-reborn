@@ -14,6 +14,7 @@ import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import com.silenceturrets.turret.ai.TurretTargeting;
 import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.TurretAttackBehaviors;
@@ -202,28 +203,28 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_DEFINITION_ID, TurretDefinitions.CANNON_LV1.id().toString());
-        builder.define(DATA_TARGET_MODE, TargetMode.HOSTILE_ONLY.id());
-        builder.define(DATA_TARGET_PRIORITY, TargetPriority.CLOSEST.id());
-        builder.define(DATA_INFERNO_MULTI_MODE, false);
-        builder.define(DATA_INFERNO_CRYO, false);
-        builder.define(DATA_INFERNO_HEAT, 0.0F);
-        builder.define(DATA_INFERNO_TARGETS, "");
-        builder.define(DATA_BUFF_FLAGS, 0);
-        builder.define(DATA_SPECIAL_STATE, 0);
-        builder.define(DATA_EAGLE_ALWAYS_ALERT, false);
-        builder.define(DATA_EAGLE_LOCK_POS, "");
-        builder.define(DATA_EAGLE_RECOIL_TICK, -100);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_DEFINITION_ID, TurretDefinitions.CANNON_LV1.id().toString());
+        this.entityData.define(DATA_TARGET_MODE, TargetMode.HOSTILE_ONLY.id());
+        this.entityData.define(DATA_TARGET_PRIORITY, TargetPriority.CLOSEST.id());
+        this.entityData.define(DATA_INFERNO_MULTI_MODE, false);
+        this.entityData.define(DATA_INFERNO_CRYO, false);
+        this.entityData.define(DATA_INFERNO_HEAT, 0.0F);
+        this.entityData.define(DATA_INFERNO_TARGETS, "");
+        this.entityData.define(DATA_BUFF_FLAGS, 0);
+        this.entityData.define(DATA_SPECIAL_STATE, 0);
+        this.entityData.define(DATA_EAGLE_ALWAYS_ALERT, false);
+        this.entityData.define(DATA_EAGLE_LOCK_POS, "");
+        this.entityData.define(DATA_EAGLE_RECOIL_TICK, -100);
     }
 
     @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose) {
+    public EntityDimensions getDimensions(Pose pose) {
         if (isEagleArtillery()) {
             return EntityDimensions.fixed(2.25F, 2.25F);
         }
-        return super.getDefaultDimensions(pose);
+        return super.getDimensions(pose);
     }
 
     @Override
@@ -898,7 +899,7 @@ public class BaseTurretEntity extends PathfinderMob {
         boolean amethystNeedsUncaged = TurretDefinitions.BEHAVIOR_AMETHYST_CANNON.equals(def.attackBehaviorId())
                 && ModContent.PARASITISM != null
                 && lockedTarget != null
-                && lockedTarget.hasEffect(ModContent.PARASITISM);
+                && lockedTarget.hasEffect(ModContent.PARASITISM.get());
         if (!TurretTargeting.isValidTarget(this, lockedTarget, stats.range()) || amethystNeedsUncaged) {
             lockedTarget = TurretTargeting.findBestTarget(this, stats.range());
         }
@@ -980,7 +981,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 case 3 -> 1.25;
                 default -> 1.35;
             };
-            double speedFactor = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.2);
+            double speedFactor = net.minecraft.util.Mth.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.2);
             infernoHeatInternal = Math.min(1.0F, infernoHeatInternal + (float) ((tierRamp * speedFactor) / 70.0));
             syncInfernoHeat(infernoHeatInternal);
 
@@ -1093,7 +1094,7 @@ public class BaseTurretEntity extends PathfinderMob {
             // 5-tick (4 Hz) synchronized swarm melt / freeze pulse across all locked targets
             if (++infernoDamageTickCounter >= 5) {
                 infernoDamageTickCounter = 0;
-                double speedScale = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.0);
+                double speedScale = net.minecraft.util.Mth.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.0);
                 double pulseDmg = stats.damage() * 0.38 * speedScale;
                 for (LivingEntity target : locked) {
                     if (target.isAlive()) {
@@ -1147,7 +1148,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 int slowAmp = stage == 1 ? 0 : (stage == 2 ? 1 : 3);
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, slowAmp, false, true));
                 if (stage >= 2 && ModContent.HYPOTHERMIA != null) {
-                    target.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80,
+                    target.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 80,
                             stage == 3 ? (1 + tier / 2) : 0, false, true));
                 }
             } else {
@@ -1160,11 +1161,11 @@ public class BaseTurretEntity extends PathfinderMob {
                     }
                 }
                 if (stage >= 3 && ModContent.INCINERATION != null) {
-                    target.addEffect(new MobEffectInstance(ModContent.INCINERATION, 60, 0, false, true));
+                    target.addEffect(new MobEffectInstance(ModContent.INCINERATION.get(), 60, 0, false, true));
                 }
             }
             if (stats.frailtyPercent() > 0 && ModContent.FRAILTY != null) {
-                target.addEffect(new MobEffectInstance(ModContent.FRAILTY, 60, Math.max(0, stats.frailtyPercent() / 20), false, true));
+                target.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 60, Math.max(0, stats.frailtyPercent() / 20), false, true));
             }
         } else {
             onTurretKill(level, target);
@@ -1196,7 +1197,7 @@ public class BaseTurretEntity extends PathfinderMob {
                     victim.setTicksFrozen(Math.min(victim.getTicksRequiredToFreeze() + 140, victim.getTicksFrozen() + 60));
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2, false, true));
                     if (ModContent.HYPOTHERMIA != null) {
-                        victim.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 100, 1, false, true));
+                        victim.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA.get(), 100, 1, false, true));
                     }
                 } else {
                     victim.setRemainingFireTicks(Math.max(victim.getRemainingFireTicks(), 100));
@@ -1216,7 +1217,7 @@ public class BaseTurretEntity extends PathfinderMob {
             level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18, 0.85, 0.65, 0.85, 0.08);
             level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.85F, 1.15F);
+                level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.85F, 1.15F);
             }
         }
     }
@@ -1283,7 +1284,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 if (!TurretConfig.muteTurretSounds()) {
                     level.playSound(null, this.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
                             SoundSource.BLOCKS, 1.25F, 0.65F + eagleShellIndex * 0.08F);
-                    level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                    level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                             SoundSource.BLOCKS, 0.55F, 1.35F);
                 }
 
@@ -1607,6 +1608,9 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void onTurretKill(ServerLevel level, LivingEntity victim) {
+        if (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING.get())) {
+            HijackedSoulEntity.spawnFromVictim(level, victim, com.silenceturrets.effect.SoulBurningMobEffect.consumeSwarmMark(victim));
+        }
         if (getDefinition().hostile()) {
             return;
         }
@@ -1625,7 +1629,7 @@ public class BaseTurretEntity extends PathfinderMob {
         }
         // Sustainable survival Soul drop from Nether turrets or Soul Burning kills
         boolean soulEligible = getDefinition().faction() == com.silenceturrets.api.TurretFaction.NETHER
-                || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING))
+                || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING.get()))
                 || level.dimension() == Level.NETHER;
         if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < TurretConfig.soulDropChance()) {
             this.spawnAtLocation(new ItemStack(ModContent.SOUL.get()));
@@ -1750,7 +1754,7 @@ public class BaseTurretEntity extends PathfinderMob {
                     disassemble(sp.serverLevel(), false);
                 } else {
                     EquipmentSlot armorSlot = this.getEquipmentSlotForItem(held);
-                    if (!held.isEmpty() && armorSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+                    if (!held.isEmpty() && armorSlot.getType() == EquipmentSlot.Type.ARMOR) {
                         ItemStack previous = this.getItemBySlot(armorSlot).copy();
                         this.setItemSlot(armorSlot, held.copyWithCount(1));
                         if (!player.getAbilities().instabuild) {
@@ -1905,7 +1909,7 @@ public class BaseTurretEntity extends PathfinderMob {
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             items.set(i, inventory.getItem(i));
         }
-        ContainerHelper.saveAllItems(tag, items, this.registryAccess());
+        ContainerHelper.saveAllItems(tag, items);
     }
 
     @Override
@@ -1925,7 +1929,7 @@ public class BaseTurretEntity extends PathfinderMob {
         long savedBase = tag.contains("BasePos") ? tag.getLong("BasePos") : Long.MIN_VALUE;
         this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, items, this.registryAccess());
+        ContainerHelper.loadAllItems(tag, items);
         // Backwards-compatible migration: move armor stored in legacy slot 2 into slot 3
         if (items.get(SLOT_ARMOR_OR_MODULE).isEmpty() && items.get(SLOT_MODULE_2).getItem() instanceof ITurretArmor) {
             items.set(SLOT_ARMOR_OR_MODULE, items.get(SLOT_MODULE_2));

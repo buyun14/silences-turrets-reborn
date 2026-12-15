@@ -1,6 +1,5 @@
 package com.silenceturrets.effect;
 
-import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,32 +30,30 @@ public class SoulBurningMobEffect extends MobEffect {
         SWARM_MARKED.add(target.getUUID());
     }
 
+    public static boolean consumeSwarmMark(LivingEntity e) {
+        return SWARM_MARKED.remove(e.getUUID());
+    }
+
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration > 0 && duration % 10 == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return;
         }
         float dmg = Math.max(0.25F, (amplifier + 1) / 8.0F);
         entity.invulnerableTime = 0;
         entity.hurt(level.damageSources().wither(), dmg);
         entity.invulnerableTime = 0;
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, entity.getX(), entity.getY() + 0.8, entity.getZ(), 2, 0.2, 0.4, 0.2, 0.02);
-        return true;
+        return;
     }
 
-    @Override
     public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
-        if (!(entity.level() instanceof ServerLevel level)) {
-            return;
-        }
-        boolean swarmSplit = SWARM_MARKED.remove(entity.getUUID());
-        if (reason == Entity.RemovalReason.KILLED) {
-            HijackedSoulEntity.spawnFromVictim(level, entity, swarmSplit);
-        }
+        // 1.20.1 has no MobEffect.onMobRemoved hook; soul spawning happens in BaseTurretEntity.onTurretKill(...).
+        SWARM_MARKED.remove(entity.getUUID());
     }
 }

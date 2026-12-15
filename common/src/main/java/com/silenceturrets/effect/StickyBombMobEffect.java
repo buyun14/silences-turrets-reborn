@@ -53,25 +53,25 @@ public class StickyBombMobEffect extends MobEffect {
         }
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
 
-        MobEffectInstance existing = target.getEffect(ModContent.STICKY_BOMB);
+        MobEffectInstance existing = target.getEffect(ModContent.STICKY_BOMB.get());
         int amp = Math.min(255, pool.count - 1);
         if (existing != null && pool.fixedPool >= 60.0) {
             // Forced detonation threshold reached: keep remaining short countdown so it cannot be infinitely stalled!
-            target.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB, Math.min(existing.getDuration(), 15), amp));
+            target.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB.get(), Math.min(existing.getDuration(), 15), amp));
         } else {
-            target.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB, 15, amp));
+            target.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB.get(), 15, amp));
         }
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration == 1;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return;
         }
         BombPool pool = BOMB_POOLS.remove(entity.getUUID());
         double nian = pool != null ? pool.fixedPool : (2.4 * (amplifier + 1));
@@ -117,12 +117,11 @@ public class StickyBombMobEffect extends MobEffect {
         level.sendParticles(ParticleTypes.EXPLOSION, entity.getX(), entity.getY() + 0.5, entity.getZ(), 4, 0.45, 0.45, 0.45, 0.05);
         level.sendParticles(ParticleTypes.LAVA, entity.getX(), entity.getY() + 0.5, entity.getZ(), 8, 0.35, 0.35, 0.35, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
-            level.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.85F, 1.15F);
+            level.playSound(null, entity.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.85F, 1.15F);
         }
-        return true;
+        return;
     }
 
-    @Override
     public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;

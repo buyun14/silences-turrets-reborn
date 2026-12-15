@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "DLD",
+    " P "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:firework_rocket"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "L": {
+      "item": "silence_turrets:large_fireworks_1"
+    },
+    "P": {
+      "item": "silence_turrets:precision_components_2"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:large_fireworks_2"
+  }
+}

@@ -81,10 +81,10 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
             poseStack.scale(s, s, s);
         }
         model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutout(style.textureId())),
-                packedLight, OverlayTexture.NO_OVERLAY, -1);
+                packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         if (style == ProjectileStyle.GIANT_DART_2) {
             model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.eyes(GIANT_DART_2_GLOW)),
-                    0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+                    0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         }
         poseStack.popPose();
     }
@@ -161,12 +161,13 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
 
     private static void vtx(PoseStack.Pose pose, VertexConsumer c,
                             float x, float y, float z, float u, float v, int r, int g, int b, int a) {
-        c.addVertex(pose, x, y, z)
-                .setColor(r, g, b, a)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(0xF000F0)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+        c.vertex(pose.pose(), x, y, z)
+                .color(r, g, b, a)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(0xF000F0)
+                .normal(pose.normal(), 0.0F, 1.0F, 0.0F)
+                .endVertex();
     }
 
     @Override
@@ -183,8 +184,8 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
         }
 
         @Override
-        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
-            this.root.render(poseStack, consumer, packedLight, packedOverlay, color);
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, float r, float g, float b, float a) {
+            this.root.render(poseStack, consumer, packedLight, packedOverlay, r, g, b, a);
         }
     }
 }

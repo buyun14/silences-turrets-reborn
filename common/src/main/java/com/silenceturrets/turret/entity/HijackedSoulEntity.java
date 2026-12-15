@@ -62,7 +62,7 @@ public class HijackedSoulEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    protected void defineSynchedData() {
     }
 
     @Override
@@ -129,7 +129,7 @@ public class HijackedSoulEntity extends Entity {
         serverLevel.addFreshEntity(bolt);
 
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.55F, 1.35F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 0.55F, 1.35F);
         }
     }
 

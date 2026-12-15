@@ -182,7 +182,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
         level.addFreshEntity(torpedo);
 
         level.sendParticles(ParticleTypes.BUBBLE_POP, belly.x, belly.y, belly.z, 8, 0.25, 0.2, 0.25, 0.05);
-        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW.value(),
+        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW,
                 this.getSoundSource(), 0.7F, 1.15F);
         double speedMult = Math.max(0.25, tech.attackSpeedMultiplier()
                 * com.silenceturrets.config.TurretConfig.globalAttackSpeedMultiplier());

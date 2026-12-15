@@ -4,10 +4,10 @@ import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.List;
 import java.util.UUID;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -33,25 +33,17 @@ import org.jetbrains.annotations.Nullable;
  */
 public class TurretBaseBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 4.0, 15.0);
-
-    public static final MapCodec<TurretBaseBlock> CODEC = simpleCodec(TurretBaseBlock::new);
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
-
     public TurretBaseBlock(Properties properties) {
         super(properties);
     }
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
     }
 
@@ -62,7 +54,8 @@ public class TurretBaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel && player.getMainHandItem().isEmpty()
                 && serverLevel.getBlockEntity(pos) instanceof TurretBaseBlockEntity baseBe) {
             UUID boundUuid = baseBe.getMountedTurretUuid();
@@ -78,16 +71,16 @@ public class TurretBaseBlock extends BaseEntityBlock {
                 return InteractionResult.SUCCESS;
             }
         }
-        return super.useWithoutItem(state, level, pos, player, hit);
+        return super.use(state, level, pos, player, hand, hit);
     }
 
     @Override
-    protected boolean hasAnalogOutputSignal(BlockState state) {
+    public boolean hasAnalogOutputSignal(BlockState state) {
         return true;
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel && serverLevel.getBlockEntity(pos) instanceof TurretBaseBlockEntity baseBe) {
             UUID boundUuid = baseBe.getMountedTurretUuid();
             if (boundUuid != null && serverLevel.getEntity(boundUuid) instanceof BaseTurretEntity turret && turret.isAlive()) {
@@ -98,15 +91,15 @@ public class TurretBaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (level instanceof ServerLevel serverLevel) {
             disassembleMountedTurret(serverLevel, pos);
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
             disassembleMountedTurret(serverLevel, pos);
         }

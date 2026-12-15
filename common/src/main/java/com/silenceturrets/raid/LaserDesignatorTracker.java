@@ -36,7 +36,7 @@ public final class LaserDesignatorTracker {
         DESIGNATED_UNTIL.put(target.getUUID(), expiry);
         target.addEffect(new MobEffectInstance(MobEffects.GLOWING, durationTicks, 0));
         if (ModContent.FRAILTY != null) {
-            target.addEffect(new MobEffectInstance(ModContent.FRAILTY, durationTicks, 1)); // +20% focus damage!
+            target.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), durationTicks, 1)); // +20% focus damage!
         }
         emitLaserColumn(level, target);
         if (!TurretConfig.muteTurretSounds()) {

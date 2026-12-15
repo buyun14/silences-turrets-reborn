@@ -82,8 +82,8 @@ public class FieldOrbEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_KIND, KIND_BLACK_HOLE);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_KIND, KIND_BLACK_HOLE);
     }
 
     public int getKind() {
@@ -203,7 +203,7 @@ public class FieldOrbEntity extends Entity {
                 ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.ELECTRIC);
                 int paraTicks = (int) Math.round((pulseDamage * 2.4 - target.getMaxHealth() / 20.0) * (1.0 + paralysisBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-                    target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 0));
+                    target.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 0));
                 }
                 int weakTicks = (int) Math.round(15.0 * (1.0 + 2.0 * paralysisBonus));
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, 0));

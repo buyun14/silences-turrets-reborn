@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AAA",
+    "CTC",
+    "GGG"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level2_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:amethyst_cannon_placer"
+  }
+}

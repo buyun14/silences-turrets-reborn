@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "CTC",
+    " A "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:slime_block"
+    },
+    "A": {
+      "item": "minecraft:copper_block"
+    },
+    "C": {
+      "item": "silence_turrets:acid_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:acid_crossbow_turret_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:acid_crossbow_turret_level2_placer"
+  }
+}

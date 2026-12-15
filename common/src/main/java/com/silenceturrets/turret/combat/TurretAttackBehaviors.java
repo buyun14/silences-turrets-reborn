@@ -106,7 +106,7 @@ public final class TurretAttackBehaviors {
 
         if (isCannon) {
             level.sendParticles(ParticleTypes.SMOKE, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.15, 0.15, 0.15, 0.04);
-            playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), 0.35F, 1.55F);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE, 0.35F, 1.55F);
         } else if (isSentry) {
             playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.45F, 1.85F);
         } else {
@@ -366,7 +366,7 @@ public final class TurretAttackBehaviors {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
         level.sendParticles(ParticleTypes.CLOUD, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.06);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_SHOOT, 0.75F, 1.2F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, 0.75F, 1.2F);
         return true;
     }
 
@@ -446,7 +446,7 @@ public final class TurretAttackBehaviors {
             if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
                 spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
             }
-            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.75F, 1.15F);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, 0.75F, 1.15F);
             return true;
         }
 
@@ -458,11 +458,11 @@ public final class TurretAttackBehaviors {
             p.setDamageKind(TurretProjectileEntity.DamageKind.LIGHTNING);
         });
         if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-            target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+            target.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 5));
         }
         target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 15, 0));
         SoundEvent electroSfx = ModContent.SOUND_PLASMA_RAIL != null
-                ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+                ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER;
         playTurretSound(level, turret.blockPosition(), electroSfx, 0.45F, 1.55F);
 
         // Lv2 Secondary Weapon (every 3rd cycle): Emissive Electric Hover-Saw!
@@ -478,7 +478,7 @@ public final class TurretAttackBehaviors {
                     .setMaxLifeTicks(28);
             eSaw.shoot(sawAim.x, sawAim.y, sawAim.z, 1.4F, 0.0F);
             level.addFreshEntity(eSaw);
-            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.7F, 1.4F);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, 0.7F, 1.4F);
         }
         return true;
     }
@@ -507,7 +507,7 @@ public final class TurretAttackBehaviors {
 
         float directDmg = hostile ? 1.0F : (float) stats.damage();
         float blastDmg = hostile ? (float) stats.damage() : (float) ((lv2 ? 3.0 : 2.0) * dmgMult);
-        double blastRadius = hostile ? 2.25 : (lv2 ? 2.5 + Math.clamp(2.0 * (dmgMult - 1.0), 0.0, 3.0) : 2.0);
+        double blastRadius = hostile ? 2.25 : (lv2 ? 2.5 + net.minecraft.util.Mth.clamp(2.0 * (dmgMult - 1.0), 0.0, 3.0) : 2.0);
         int airburstTick = hostile ? Math.max(3, (int) Math.round(dist / 1.5)) : -1;
 
         Vec3[] dirs = (!hostile && stats.multishot())
@@ -561,7 +561,7 @@ public final class TurretAttackBehaviors {
         } else {
             // Stage 2: 7-pellet candy shotgun burst!
             float pelletDmg = (float) ((def.tier() >= 3 ? 3.5 : 2.0) * dmgMult);
-            float pelletSpeed = (float) (1.0 * Math.clamp(stats.range() / 17.0, 0.85, 1.4));
+            float pelletSpeed = (float) (1.0 * net.minecraft.util.Mth.clamp(stats.range() / 17.0, 0.85, 1.4));
             for (int i = 0; i < 7; i++) {
                 TurretProjectileEntity pellet = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
                         .setStyle(ProjectileStyle.CANDY_PELLET)
@@ -602,13 +602,13 @@ public final class TurretAttackBehaviors {
 
         // Faithful explosives chip mastery: 1 + 1.5 * explosives
         float rocketDmg = (float) (stats.damage() * (1.0 + 1.5 * stats.explosiveRatio()));
-        double rangeScale = Math.clamp(stats.range() / 18.0, 0.85, 1.30);
+        double rangeScale = net.minecraft.util.Mth.clamp(stats.range() / 18.0, 0.85, 1.30);
         float centerSpeed = (float) (0.68 * rangeScale);
         float wingSpeed = (float) (0.78 * rangeScale);
         double targetDist = origin.distanceTo(targetAim);
         int homingStart = hostile
-                ? (int) Math.clamp(Math.round(targetDist * 1.0), 14, 22)
-                : (int) Math.clamp(Math.round(targetDist * 0.9), 10, 20);
+                ? (int) net.minecraft.util.Mth.clamp(Math.round(targetDist * 1.0), 14, 22)
+                : (int) net.minecraft.util.Mth.clamp(Math.round(targetDist * 0.9), 10, 20);
         int homingInterval = hostile ? 4 : 3;
         int maxHomingUpdates = hostile ? 1 : -1;
         double retargetRadius = hostile ? 0.0 : 10.0;
@@ -726,7 +726,7 @@ public final class TurretAttackBehaviors {
                 p -> p.setElectricProfile(stats.paralysisBonus(), stats.lightningChainCount(), 15.0, 10, 0));
 
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.06);
-        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER;
         playTurretSound(level, turret.blockPosition(), sfx, 0.42F, lv2 ? (float) (1.55 + turret.getSpinUpHeat() * 0.25) : 1.65F);
         return true;
     }
@@ -747,7 +747,7 @@ public final class TurretAttackBehaviors {
                 p -> p.setPlasmaBlast(2.5, stats.paralysisBonus(), stats.lightningChainCount()));
 
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 8, 0.25, 0.25, 0.25, 0.08);
-        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER;
         playTurretSound(level, turret.blockPosition(), sfx, 0.72F, 1.0F);
         return true;
     }
@@ -848,7 +848,7 @@ public final class TurretAttackBehaviors {
         Vec3 lobDir = new Vec3(delta.x, delta.y + loftY, delta.z);
         double totalVecLen = lobDir.length();
         // Solve approximate launch speed for parabolic flight time ~36-50 ticks
-        float speed = (float) Math.clamp(0.95 + horizDist * 0.042 + Math.max(0.0, delta.y * 0.03), 1.05, 2.05);
+        float speed = (float) net.minecraft.util.Mth.clamp(0.95 + horizDist * 0.042 + Math.max(0.0, delta.y * 0.03), 1.05, 2.05);
         if (totalVecLen < 1.0E-4) return false;
 
         int tier = turret.getDefinition().tier();
@@ -896,7 +896,7 @@ public final class TurretAttackBehaviors {
         double selfHeal = tier == 1 ? 0.0 : (tier == 2 ? 0.75 : 1.0);
         Vec3 origin = turret.position().add(0.0, 0.7, 0.0);
         Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
-        double homingSpeed = 0.7 * Math.clamp(stats.range() / 16.0, 0.9, 1.4);
+        double homingSpeed = 0.7 * net.minecraft.util.Mth.clamp(stats.range() / 16.0, 0.9, 1.4);
         int life = 8 + (int) Math.ceil(stats.range() / 0.7);
 
         TurretProjectileEntity orb = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
@@ -948,7 +948,7 @@ public final class TurretAttackBehaviors {
         if (target == null) return false;
         double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
         double fixedPerBomb = 2.4 * dmgMult;
-        double homingSpeed = 0.7 * Math.clamp(stats.range() / 22.0, 0.85, 1.3);
+        double homingSpeed = 0.7 * net.minecraft.util.Mth.clamp(stats.range() / 22.0, 0.85, 1.3);
         Vec3 initialAim = target.getBoundingBox().getCenter().subtract(turret.position().add(0.0, 0.6, 0.0));
 
         for (int i = 0; i < 5; i++) {
@@ -984,7 +984,7 @@ public final class TurretAttackBehaviors {
         Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
         Vec3 targetCenter = target.getBoundingBox().getCenter();
         Vec3 aim = targetCenter.subtract(origin);
-        double rangeScale = Math.clamp(stats.range() / 16.0, 0.9, 1.35);
+        double rangeScale = net.minecraft.util.Mth.clamp(stats.range() / 16.0, 0.9, 1.35);
         float speed = (float) (1.45 * rangeScale);
 
         TurretProjectileEntity bolt = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
@@ -1095,7 +1095,7 @@ public final class TurretAttackBehaviors {
             shell.shoot(d.x, d.y, d.z, speed, stats.spreadDegrees());
             level.addFreshEntity(shell);
         }
-        playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), 0.45F, 1.25F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE, 0.45F, 1.25F);
         return true;
     }
 
@@ -1108,7 +1108,7 @@ public final class TurretAttackBehaviors {
         if (target == null) return false;
         Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
         Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
-        double homingSpeed = 0.7 * Math.clamp(stats.range() / 16.0, 0.9, 1.4);
+        double homingSpeed = 0.7 * net.minecraft.util.Mth.clamp(stats.range() / 16.0, 0.9, 1.4);
         int life = 8 + (int) Math.ceil(stats.range() / 0.7);
 
         TurretProjectileEntity cloud = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
@@ -1123,7 +1123,7 @@ public final class TurretAttackBehaviors {
         level.addFreshEntity(cloud);
 
         level.sendParticles(ParticleTypes.CLOUD, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.06);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.7F, 1.2F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE, 0.7F, 1.2F);
         return true;
     }
 
@@ -1174,7 +1174,7 @@ public final class TurretAttackBehaviors {
                 if (entity.hurt(level.damageSources().lightningBolt(), dmg)) {
                     int paraTicks = (int) Math.round((dmg * 2.5 - entity.getMaxHealth() / 8.0) * (1.0 + stats.paralysisBonus()));
                     if (paraTicks > 0 && ModContent.PARALYSIS != null) {
-                        entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                        entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), paraTicks, 5));
                     }
                     int weakTicks = (int) Math.round(50.0 * (1.0 + 2.0 * stats.paralysisBonus()));
                     entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, 1));
@@ -1284,7 +1284,7 @@ public final class TurretAttackBehaviors {
                         mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, stats.dryIceLevel())));
                     }
                     if (stats.frailtyPercent() > 0 && ModContent.FRAILTY != null) {
-                        mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, stats.frailtyPercent() - 1));
+                        mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 80, stats.frailtyPercent() - 1));
                     }
                     if (!drainedOne && def.tier() >= 3 && stats.lifesteal() > 0.0) {
                         drainedOne = true;
@@ -1581,9 +1581,9 @@ public final class TurretAttackBehaviors {
         // Render expanding 3D gust wave rings along cone!
         for (int step = 2; step <= (int) Math.min(12, range); step += 2) {
             Vec3 pt = origin.add(fwd.scale(step));
-            level.sendParticles(ParticleTypes.GUST, pt.x, pt.y, pt.z, 2, step * 0.14, 0.35, step * 0.14, 0.02);
+            level.sendParticles(ParticleTypes.CLOUD, pt.x, pt.y, pt.z, 2, step * 0.14, 0.35, step * 0.14, 0.02);
         }
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.95F, 0.85F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE, 0.95F, 0.85F);
         return true;
     }
 
@@ -1605,7 +1605,7 @@ public final class TurretAttackBehaviors {
         level.addFreshEntity(blast);
 
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 24, 0.5, 0.5, 0.5, 0.18);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), 0.9F, 0.7F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_THUNDER, 0.9F, 0.7F);
         return true;
     }
 
@@ -1670,7 +1670,7 @@ public final class TurretAttackBehaviors {
             mob.invulnerableTime = 0;
             if (mob.hurt(level.damageSources().lightningBolt(), dmg)) {
                 if (ModContent.FRAILTY != null) {
-                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 160, 3)); // +40% vuln!
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 160, 3)); // +40% vuln!
                 }
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
                 Vec3 pull = origin.subtract(mob.position()).multiply(1.0, 0.0, 1.0);

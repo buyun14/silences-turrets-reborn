@@ -55,19 +55,19 @@ public final class ElementalReactionHandler {
         }
 
         boolean hasCryo = target.getTicksFrozen() > 25
-                || (ModContent.HYPOTHERMIA != null && target.hasEffect(ModContent.HYPOTHERMIA));
+                || (ModContent.HYPOTHERMIA != null && target.hasEffect(ModContent.HYPOTHERMIA.get()));
         boolean hasFire = target.isOnFire()
-                || (ModContent.INCINERATION != null && target.hasEffect(ModContent.INCINERATION));
-        boolean hasAcid = ModContent.ACID_ETCHING != null && target.hasEffect(ModContent.ACID_ETCHING);
-        boolean hasPara = ModContent.PARALYSIS != null && target.hasEffect(ModContent.PARALYSIS);
-        boolean hasSoul = ModContent.SOUL_BURNING != null && target.hasEffect(ModContent.SOUL_BURNING);
+                || (ModContent.INCINERATION != null && target.hasEffect(ModContent.INCINERATION.get()));
+        boolean hasAcid = ModContent.ACID_ETCHING != null && target.hasEffect(ModContent.ACID_ETCHING.get());
+        boolean hasPara = ModContent.PARALYSIS != null && target.hasEffect(ModContent.PARALYSIS.get());
+        boolean hasSoul = ModContent.SOUL_BURNING != null && target.hasEffect(ModContent.SOUL_BURNING.get());
 
         Vec3 center = target.getBoundingBox().getCenter();
 
         // 1. THERMAL SHOCK: Fire <-> Cryo
         if ((incoming == Element.FIRE && hasCryo) || (incoming == Element.CRYO && hasFire)) {
             LAST_REACTION_TICK.put(target, now);
-            float bonus = (float) Math.clamp(baseDamage * 0.35, 3.5, 24.0);
+            float bonus = (float) net.minecraft.util.Mth.clamp(baseDamage * 0.35, 3.5, 24.0);
             dealReactionDamage(level, sourceTurret, target, bonus);
             level.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 10, 0.55, 0.45, 0.55, 0.08);
             level.sendParticles(incoming == Element.FIRE ? ParticleTypes.LAVA : ParticleTypes.SNOWFLAKE,
@@ -81,7 +81,7 @@ public final class ElementalReactionHandler {
         // 2. SHATTER: Heavy Kinetic -> Frozen / Hypothermia
         if (incoming == Element.KINETIC_HEAVY && hasCryo) {
             LAST_REACTION_TICK.put(target, now);
-            float bonus = (float) Math.clamp(baseDamage * 0.45, 4.0, 30.0);
+            float bonus = (float) net.minecraft.util.Mth.clamp(baseDamage * 0.45, 4.0, 30.0);
             dealReactionDamage(level, sourceTurret, target, bonus);
             level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z, 14, 0.6, 0.5, 0.6, 0.12);
             level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z, 8, 0.45, 0.45, 0.45, 0.15);
@@ -94,7 +94,7 @@ public final class ElementalReactionHandler {
         // 3. ELECTRO-CORROSION: Electric <-> Acid
         if ((incoming == Element.ELECTRIC && hasAcid) || (incoming == Element.ACID && hasPara)) {
             LAST_REACTION_TICK.put(target, now);
-            float arcDmg = (float) Math.clamp(baseDamage * 0.50, 3.0, 20.0);
+            float arcDmg = (float) net.minecraft.util.Mth.clamp(baseDamage * 0.50, 3.0, 20.0);
             AABB search = new AABB(center, center).inflate(4.5);
             int jumped = 0;
             for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, search)) {
@@ -123,7 +123,7 @@ public final class ElementalReactionHandler {
                 dealReactionDamage(level, sourceTurret, target, arcDmg);
             }
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.35F, 1.65F);
+                level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 0.35F, 1.65F);
             }
             return;
         }
@@ -131,11 +131,11 @@ public final class ElementalReactionHandler {
         // 4. SOUL COLLAPSE: Void (Black Hole) -> Soul Burning
         if (incoming == Element.VOID && hasSoul) {
             LAST_REACTION_TICK.put(target, now);
-            float bonus = (float) Math.clamp(target.getHealth() * 0.03 + 2.5, 3.0, 18.0);
+            float bonus = (float) net.minecraft.util.Mth.clamp(target.getHealth() * 0.03 + 2.5, 3.0, 18.0);
             dealReactionDamage(level, sourceTurret, target, bonus);
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y, center.z, 12, 0.5, 0.5, 0.5, 0.06);
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, target.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.75F, 0.85F);
+                level.playSound(null, target.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 0.75F, 0.85F);
             }
         }
     }

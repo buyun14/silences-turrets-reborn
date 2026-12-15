@@ -65,7 +65,6 @@ import java.util.function.Supplier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
@@ -76,12 +75,12 @@ import java.util.concurrent.Executor;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
@@ -138,8 +137,9 @@ public final class SilenceTurretsFabric implements ModInitializer {
         return item(name, p -> new BlockItem(block, p));
     }
 
-    private static <T extends MobEffect> Holder<MobEffect> effect(String name, T effect) {
-        return Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, SilenceTurrets.id(name), effect);
+    private static Supplier<MobEffect> effect(String name, MobEffect eff) {
+        Registry.register(BuiltInRegistries.MOB_EFFECT, SilenceTurrets.id(name), eff);
+        return () -> eff;
     }
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> entity(
@@ -444,10 +444,11 @@ public final class SilenceTurretsFabric implements ModInitializer {
     // ---------------------------------------------------------------- wiring
 
     private void registerNetworking() {
-        PayloadTypeRegistry.playC2S().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.TYPE, (payload, context) ->
-                context.server().execute(() -> TurretActionPayload.handleServer(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.CHANNEL_ID,
+                (server, player, handler, buf, responseSender) -> {
+                    TurretActionPayload msg = TurretActionPayload.decode(buf);
+                    server.execute(() -> TurretActionPayload.handleServer(msg, player));
+                });
     }
 
     private void registerCommands() {

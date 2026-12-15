@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DDD",
+    "CTC",
+    "OOO"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "O": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:tyrant_cannon_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:tyrant_cannon_level2_placer"
+  }
+}

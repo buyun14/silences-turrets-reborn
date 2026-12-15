@@ -1,5 +1,5 @@
 plugins {
-    id 'net.neoforged.moddev' version "${moddev_version}" apply false
+    id 'net.neoforged.moddev.legacyforge' version "${moddev_version}" apply false
 }
 
 subprojects {
@@ -17,6 +17,10 @@ subprojects {
 
     repositories {
         mavenCentral()
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://maven.minecraftforge.net/'
+        }
         maven {
             name = 'NeoForged'
             url = 'https://maven.neoforged.net/releases'
@@ -45,12 +49,12 @@ subprojects {
             mod_license          : project.mod_license,
             mod_description      : project.mod_description,
             minecraft_version    : project.minecraft_version,
-            neoforge_version     : project.neoforge_version,
-            neoforge_loader_range: project.neoforge_loader_range,
+            forge_version        : project.forge_version,
+            forge_loader_range   : project.forge_loader_range,
             fabric_loader_version: project.fabric_loader_version
         ]
         inputs.properties replaceProperties
-        filesMatching(['META-INF/neoforge.mods.toml', 'fabric.mod.json', 'pack.mcmeta']) {
+        filesMatching(['META-INF/mods.toml', 'fabric.mod.json', 'pack.mcmeta']) {
             expand replaceProperties
         }
     }

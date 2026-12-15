@@ -39,7 +39,7 @@ public class TrapCopperBulbBlockEntity extends BlockEntity {
             serverLevel.setBlock(pos, state.setValue(TrapCopperBulbBlock.LIT, shouldBeLit), 3);
             if (!TurretConfig.muteTurretSounds()) {
                 serverLevel.playSound(null, pos,
-                        shouldBeLit ? SoundEvents.COPPER_BULB_TURN_ON : SoundEvents.COPPER_BULB_TURN_OFF,
+                        SoundEvents.LEVER_CLICK,
                         SoundSource.BLOCKS, 0.7F, 1.0F);
             }
         }
@@ -87,7 +87,7 @@ public class TrapCopperBulbBlockEntity extends BlockEntity {
 
         serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, spawnPos.x, spawnPos.y, spawnPos.z, 6, 0.15, 0.15, 0.15, 0.05);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, pos, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.35F, 1.9F);
+            serverLevel.playSound(null, pos, SoundEvents.TRIDENT_THUNDER, SoundSource.BLOCKS, 0.35F, 1.9F);
         }
     }
 }

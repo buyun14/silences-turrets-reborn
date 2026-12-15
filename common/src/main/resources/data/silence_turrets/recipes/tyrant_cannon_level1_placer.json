@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GGG",
+    "CTC",
+    "OOO"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level2_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:tyrant_cannon_level1_placer"
+  }
+}

@@ -1,5 +1,8 @@
 package com.silenceturrets.item;
 
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.world.level.Level;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.api.TurretStatsBuilder;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -46,8 +49,8 @@ public class TurretModuleItem extends Item implements ITurretModule {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
         TurretStatsBuilder probe = new TurretStatsBuilder();
         applyModifiers(stack, probe);
         tooltip.add(Component.translatable(slotKind == SlotKind.COUNTER

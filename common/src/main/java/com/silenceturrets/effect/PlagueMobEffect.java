@@ -21,16 +21,15 @@ public class PlagueMobEffect extends MobEffect {
         super(MobEffectCategory.HARMFUL, 0xFF2B6E3F);
     }
 
-    @Override
     public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
         if (reason == Entity.RemovalReason.KILLED) {
-            float burstDmg = Math.clamp(entity.getMaxHealth() * (0.20F + amplifier * 0.08F), 3.0F, 22.0F);
+            float burstDmg = net.minecraft.util.Mth.clamp(entity.getMaxHealth() * (0.20F + amplifier * 0.08F), 3.0F, 22.0F);
             int inheritedAcid = 4;
             if (ModContent.ACID_ETCHING != null) {
-                MobEffectInstance acid = entity.getEffect(ModContent.ACID_ETCHING);
+                MobEffectInstance acid = entity.getEffect(ModContent.ACID_ETCHING.get());
                 if (acid != null) {
                     inheritedAcid = Math.min(40, acid.getAmplifier() + 4);
                 }
@@ -43,7 +42,7 @@ public class PlagueMobEffect extends MobEffect {
                     nearby.hurt(level.damageSources().magic(), burstDmg);
                     nearby.invulnerableTime = 0;
                     if (ModContent.PLAGUE != null) {
-                        nearby.addEffect(new MobEffectInstance(ModContent.PLAGUE, 160, amplifier));
+                        nearby.addEffect(new MobEffectInstance(ModContent.PLAGUE.get(), 160, amplifier));
                     }
                     AcidEtchingMobEffect.applyAcid(nearby, 120, inheritedAcid, 0.15, 0.4);
                 }

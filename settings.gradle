@@ -20,7 +20,7 @@ plugins {
 rootProject.name = 'silence-turrets'
 
 include(':common')
-include(':neoforge')
+include(':forge')
 
 if (providers.gradleProperty('enableFabric').orElse('false').get().toBoolean()) {
     include(':fabric')

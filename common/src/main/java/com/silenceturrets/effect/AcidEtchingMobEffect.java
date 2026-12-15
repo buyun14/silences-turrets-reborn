@@ -38,7 +38,7 @@ public class AcidEtchingMobEffect extends MobEffect {
         if (ModContent.ACID_ETCHING == null || !target.isAlive()) {
             return;
         }
-        MobEffectInstance existing = target.getEffect(ModContent.ACID_ETCHING);
+        MobEffectInstance existing = target.getEffect(ModContent.ACID_ETCHING.get());
         int finalAmp = existing != null ? Math.min(40, Math.max(existing.getAmplifier(), amplifier)) : Math.min(40, Math.max(0, amplifier));
         int finalDur = existing != null ? Math.max(existing.getDuration(), durationTicks) : durationTicks;
         AcidState st = ACID_STATES.computeIfAbsent(target.getUUID(), k -> new AcidState());
@@ -48,23 +48,22 @@ public class AcidEtchingMobEffect extends MobEffect {
         if (capBonus > st.capBonus) {
             st.capBonus = capBonus;
         }
-        target.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING, finalDur, finalAmp));
+        target.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING.get(), finalDur, finalAmp));
     }
 
-    @Override
     public void onEffectStarted(LivingEntity entity, int amplifier) {
         entity.clearFire();
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return duration > 0 && duration % 10 == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
         if (!(entity.level() instanceof ServerLevel level)) {
-            return true;
+            return;
         }
         AcidState st = ACID_STATES.get(entity.getUUID());
         double ramp = st != null ? st.ramp : 0.0;
@@ -86,10 +85,9 @@ public class AcidEtchingMobEffect extends MobEffect {
         entity.invulnerableTime = 0;
         entity.hurt(level.damageSources().generic(), damage);
         entity.invulnerableTime = 0;
-        return true;
+        return;
     }
 
-    @Override
     public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;

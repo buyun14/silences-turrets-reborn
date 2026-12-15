@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "CTC",
+    " I "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level1_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:cannon_level2_placer"
+  }
+}

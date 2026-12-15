@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " D ",
+    "CTC",
+    " D "
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_4"
+    },
+    "T": {
+      "item": "silence_turrets:crossbow_turret_level3_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:crossbow_turret_level4_placer"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NDN",
+    "CTC",
+    "NDN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_4"
+    },
+    "T": {
+      "item": "silence_turrets:crossbow_turret_level4_placer"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:super_crossbow_turret_placer"
+  }
+}

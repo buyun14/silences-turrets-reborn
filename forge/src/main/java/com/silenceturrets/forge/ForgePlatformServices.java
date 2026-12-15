@@ -1,0 +1,62 @@
+package com.silenceturrets.forge;
+
+import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.platform.PlatformServices;
+import com.silenceturrets.turret.entity.BaseTurretEntity;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.network.PacketDistributor;
+
+/** Forge 1.20.1 (Forge 47.3.0) platform SPI implementation sharing :common gameplay code. */
+public final class ForgePlatformServices implements PlatformServices {
+    @Override
+    public String getPlatformName() {
+        return "Forge";
+    }
+
+    @Override
+    public boolean isModLoaded(String modId) {
+        return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public boolean isDevelopmentEnvironment() {
+        return !FMLEnvironment.production;
+    }
+
+    @Override
+    public void openTurretMenu(ServerPlayer player, BaseTurretEntity turret) {
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
+                (containerId, playerInventory, p) -> new TurretMenu(containerId, playerInventory, turret),
+                turret.getDisplayName()),
+                buf -> buf.writeVarInt(turret.getId()));
+    }
+
+    @Override
+    public void sendToServer(TurretActionPayload payload) {
+        SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    public void sendToPlayer(ServerPlayer player, TurretActionPayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
+    }
+
+    public void sendToAllPlayers(MinecraftServer server, TurretActionPayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.ALL.noArg(), payload);
+    }
+
+    @Override
+    public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
+        return IForgeMenuType.create(factory::create);
+    }
+}
