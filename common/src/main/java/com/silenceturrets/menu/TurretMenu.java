@@ -37,7 +37,7 @@ public class TurretMenu extends AbstractContainerMenu {
         this.turretContainer = turret != null ? turret.getTurretInventory() : new SimpleContainer(BaseTurretEntity.INVENTORY_SIZE);
 
         // Slot 0: Counter
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_COUNTER, 24, 34) {
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_COUNTER, 24, 34, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.COUNTER;
@@ -50,7 +50,7 @@ public class TurretMenu extends AbstractContainerMenu {
         });
 
         // Slot 1: Chip / Module #1
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_1, 54, 34) {
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_1, 54, 34, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP;
@@ -63,7 +63,7 @@ public class TurretMenu extends AbstractContainerMenu {
         });
 
         // Slot 2: Chip / Module #2 (identical chip stacking allowed!)
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_2, 84, 34) {
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_MODULE_2, 84, 34, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP;
@@ -76,7 +76,7 @@ public class TurretMenu extends AbstractContainerMenu {
         });
 
         // Slot 3: Armor OR 3rd Chip / Module (faithful flexible build slot!)
-        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_ARMOR_OR_MODULE, 114, 34) {
+        this.addSlot(new Slot(turretContainer, BaseTurretEntity.SLOT_ARMOR_OR_MODULE, 114, 34, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof ITurretArmor
@@ -92,12 +92,12 @@ public class TurretMenu extends AbstractContainerMenu {
         // Player inventory (3x9)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 96 + row * 18));
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 96 + row * 18, Slot.Section.INVENTORY));
             }
         }
         // Hotbar (1x9)
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 154));
+            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 154, Slot.Section.HOTBAR));
         }
     }
 

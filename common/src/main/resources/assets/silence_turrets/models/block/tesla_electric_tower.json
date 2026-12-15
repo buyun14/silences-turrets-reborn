@@ -1855,6 +1855,7 @@
   ],
   "textures": {
     "0": "silence_turrets:block/tsl2",
+    "5": "silence_turrets:block/tsl2",
     "particle": "silence_turrets:block/tsl2"
   }
 }

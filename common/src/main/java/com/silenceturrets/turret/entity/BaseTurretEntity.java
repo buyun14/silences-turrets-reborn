@@ -290,7 +290,7 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void advanceSpinUp(double delta) {
-        this.spinUpHeat = Mth.clamp(this.spinUpHeat + delta, 0.0, 1.0);
+        this.spinUpHeat = Math.clamp(this.spinUpHeat + delta, 0.0, 1.0);
         this.lastAttackTick = this.tickCount;
     }
 
@@ -413,7 +413,7 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     private void syncInfernoHeat(float heat) {
-        float clamped = Mth.clamp(heat, 0.0F, 1.0F);
+        float clamped = Math.clamp(heat, 0.0F, 1.0F);
         if (Math.abs(clamped - lastSyncedInfernoHeat) >= 0.03F
                 || (clamped == 0.0F && lastSyncedInfernoHeat != 0.0F)
                 || (clamped >= 0.99F && lastSyncedInfernoHeat < 0.99F)) {
@@ -500,19 +500,19 @@ public class BaseTurretEntity extends PathfinderMob {
 
     public int getComparatorSignal() {
         if (isInfernoTower()) {
-            return Mth.clamp(Math.round(getInfernoHeat() * 15.0F), 0, 15);
+            return Math.clamp(Math.round(getInfernoHeat() * 15.0F), 0, 15);
         }
         if (TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(getDefinition().attackBehaviorId())) {
-            return Mth.clamp(getSpecialState() * 5, 0, 15);
+            return Math.clamp(getSpecialState() * 5, 0, 15);
         }
         if (TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY.equals(getDefinition().attackBehaviorId())) {
-            return Mth.clamp(getSpecialState() * 5, 0, 15);
+            return Math.clamp(getSpecialState() * 5, 0, 15);
         }
         if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(getDefinition().attackBehaviorId())) {
             return radarCallCooldown <= 0 ? 15 : Math.max(1, 15 - (radarCallCooldown * 14) / 500);
         }
         float ratio = this.getMaxHealth() > 0.0F ? (this.getHealth() / this.getMaxHealth()) : 0.0F;
-        return Mth.clamp(Math.round(ratio * 15.0F), 1, 15);
+        return Math.clamp(Math.round(ratio * 15.0F), 1, 15);
     }
 
     private void syncBuffFlags() {
@@ -1209,7 +1209,7 @@ public class BaseTurretEntity extends PathfinderMob {
             level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z, 24, 0.85, 0.65, 0.85, 0.08);
             level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, BlockPos.containing(center), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.75F);
+                level.playSound(null, BlockPos.containing(center), SoundEvents.GLASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 1.0F, 0.75F);
             }
         } else {
             level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 16, 0.75, 0.55, 0.75, 0.08);
@@ -1491,7 +1491,7 @@ public class BaseTurretEntity extends PathfinderMob {
         this.setYRot(yaw);
         this.setYHeadRot(yaw);
         this.yBodyRot = yaw;
-        this.setXRot(Mth.clamp(pitch, -80.0F, 80.0F));
+        this.setXRot(Math.clamp(pitch, -80.0F, 80.0F));
     }
 
     @Override
@@ -1650,7 +1650,7 @@ public class BaseTurretEntity extends PathfinderMob {
             if (destroyed) {
                 placer.setDamageValue(placer.getMaxDamage() - 1);
             } else {
-                float missingRatio = 1.0F - Mth.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
+                float missingRatio = 1.0F - Math.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
                 placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
             }
         }

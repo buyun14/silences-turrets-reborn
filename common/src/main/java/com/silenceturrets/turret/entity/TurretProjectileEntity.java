@@ -636,7 +636,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 this.hypothermiaLevel = Math.max(this.hypothermiaLevel, 1);
                 serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
                 if (!TurretConfig.muteTurretSounds()) {
-                    serverLevel.playSound(null, pos, SoundEvents.POWDER_SNOW_PLACE, SoundSource.BLOCKS, 0.6F, 1.45F);
+                    serverLevel.playSound(null, pos, SoundEvents.POWDER_SNOW.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.6F, 1.45F);
                 }
             }
         }
@@ -1616,7 +1616,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, impactPos.x, impactPos.y + 0.2, impactPos.z,
                 16, 1.5, 0.5, 1.5, 0.05);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.45F, 0.75F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.GLASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.45F, 0.75F);
         }
     }
 
@@ -1777,7 +1777,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             serverLevel.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
         }
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, justHit.blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.3F, 1.85F);
+            serverLevel.playSound(null, justHit.blockPosition(), SoundEvents.ANVIL.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.3F, 1.85F);
         }
         return true;
     }

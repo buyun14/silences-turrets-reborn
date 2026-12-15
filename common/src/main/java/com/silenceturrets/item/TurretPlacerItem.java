@@ -10,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -137,7 +136,7 @@ public class TurretPlacerItem extends Item {
             turret.getStats();
             if (stack.isDamageableItem() && stack.getDamageValue() > 0) {
                 float healthRatio = 1.0F - (stack.getDamageValue() / (float) stack.getMaxDamage());
-                turret.setHealth(Math.max(1.0F, Mth.clamp(healthRatio, 0.05F, 1.0F) * turret.getMaxHealth()));
+                turret.setHealth(Math.max(1.0F, Math.clamp(healthRatio, 0.05F, 1.0F) * turret.getMaxHealth()));
             } else {
                 turret.setHealth(turret.getMaxHealth());
             }

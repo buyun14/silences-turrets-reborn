@@ -1,9 +1,11 @@
 package com.silenceturrets.turret.combat;
 
 import com.silenceturrets.SilenceTurrets;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -17,7 +19,7 @@ public enum ProjectileStyle {
     HEAVY_BOLT(2, "heavy_bolt", "heavy_bolt.png", 1.15F, 0.0F, 1, ParticleTypes.CRIT, ParticleTypes.ENCHANTED_HIT),
     HURRICANE_BOLT(3, "bolt", "bolt.png", 1.05F, 0.0F, 1, ParticleTypes.CLOUD, ParticleTypes.GUST),
     ICE_BALL(4, "cannonball", "ice_ball.png", 1.0F, 14.0F, 1, ParticleTypes.SNOWFLAKE, ParticleTypes.SNOWFLAKE),
-    ICE_SHARD(5, "ice_shard", "ice_shard.png", 1.05F, 10.0F, 1, ParticleTypes.SNOWFLAKE, ParticleTypes.ITEM_SNOWBALL),
+    ICE_SHARD(5, "ice_shard", "ice_shard.png", 1.05F, 10.0F, 1, ParticleTypes.SNOWFLAKE, new ItemParticleOption(ParticleTypes.ITEM, Items.SNOWBALL)),
     DART(6, "bolt", "bolt.png", 0.8F, 0.0F, 4, null, ParticleTypes.CRIT),
     GIANT_DART_1(7, "giant_dart_1", "giant_dart_1.png", 1.0F, 36.0F, 2, ParticleTypes.SWEEP_ATTACK, ParticleTypes.CRIT),
     GIANT_DART_2(8, "giant_dart_2", "giant_dart_2.png", 1.05F, 42.0F, 1, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK),

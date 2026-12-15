@@ -14,7 +14,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 /**
  * Renders BTD6 Spike Factory ground caltrop piles, scaling height dynamically with remaining charges
@@ -43,13 +42,13 @@ public class SpikePileRenderer extends EntityRenderer<SpikePileEntity, SpikePile
     public void extractRenderState(SpikePileEntity entity, SpikeRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.charges = entity.getCharges();
-        state.variant = Mth.clamp(entity.getVariant(), 0, TEXTURES.length - 1);
+        state.variant = Math.clamp(entity.getVariant(), 0, TEXTURES.length - 1);
     }
 
     @Override
     public void submit(SpikeRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         poseStack.pushPose();
-        float heightScale = 0.45F + 0.65F * Mth.clamp(state.charges / 10.0F, 0.1F, 1.2F);
+        float heightScale = 0.45F + 0.65F * Math.clamp(state.charges / 10.0F, 0.1F, 1.2F);
         poseStack.translate(0.0F, 1.5F * heightScale, 0.0F);
         poseStack.scale(-1.0F, -heightScale, 1.0F);
         Identifier tex = TEXTURES[state.variant];

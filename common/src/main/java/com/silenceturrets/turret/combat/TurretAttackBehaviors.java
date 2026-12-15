@@ -108,7 +108,7 @@ public final class TurretAttackBehaviors {
             level.sendParticles(ParticleTypes.SMOKE, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.15, 0.15, 0.15, 0.04);
             playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), 0.35F, 1.55F);
         } else if (isSentry) {
-            playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.45F, 1.85F);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH.value(), 0.45F, 1.85F);
         } else {
             playTurretSound(level, turret.blockPosition(), SoundEvents.CROSSBOW_SHOOT, 0.7F, 1.05F);
         }
@@ -148,7 +148,7 @@ public final class TurretAttackBehaviors {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
         level.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y, origin.z, 5, 0.15, 0.15, 0.15, 0.04);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.9F, 0.2F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH.value(), 0.9F, 0.2F);
         return true;
     }
 
@@ -296,7 +296,7 @@ public final class TurretAttackBehaviors {
         }
 
         level.sendParticles(steamMode ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE, origin.x, origin.y, origin.z, 8, 0.25, 0.25, 0.25, 0.06);
-        playTurretSound(level, turret.blockPosition(), steamMode ? SoundEvents.LAVA_EXTINGUISH : SoundEvents.POWDER_SNOW_BREAK, 1.0F, heavy ? 1.55F : 1.85F);
+        playTurretSound(level, turret.blockPosition(), steamMode ? SoundEvents.LAVA_EXTINGUISH : SoundEvents.POWDER_SNOW.breakSound().orElseThrow().value(), 1.0F, heavy ? 1.55F : 1.85F);
         return true;
     }
 
@@ -533,7 +533,7 @@ public final class TurretAttackBehaviors {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
         level.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y, origin.z, 4, 0.15, 0.15, 0.15, 0.04);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.9F, 0.25F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH.value(), 0.9F, 0.25F);
         return true;
     }
 
@@ -579,7 +579,7 @@ public final class TurretAttackBehaviors {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.x, origin.y, origin.z, 5, 0.25, 0.25, 0.25, 0.06);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.8F, stage == 2 ? 1.35F : 0.45F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH.value(), 0.8F, stage == 2 ? 1.35F : 0.45F);
         return true;
     }
 
@@ -910,7 +910,7 @@ public final class TurretAttackBehaviors {
         level.addFreshEntity(orb);
 
         level.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.65F, 1.15F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT.value(), 0.65F, 1.15F);
         return true;
     }
 
@@ -935,7 +935,7 @@ public final class TurretAttackBehaviors {
                 p -> p.setSoulBurning(addStacks, capStacks, lv2 ? 1 : 0).setSwarmSoulSplit(swarmSplit));
 
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.7F, 1.35F);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT.value(), 0.7F, 1.35F);
         return true;
     }
 

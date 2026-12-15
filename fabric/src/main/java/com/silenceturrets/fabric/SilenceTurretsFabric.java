@@ -90,7 +90,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -117,13 +117,16 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     private static <T extends Block> T block(String name, Function<BlockBehaviour.Properties, T> factory,
                                              Function<BlockBehaviour.Properties, BlockBehaviour.Properties> props) {
-        T block = factory.apply(props.apply(BlockBehaviour.Properties.of()));
+        BlockBehaviour.Properties properties = props.apply(BlockBehaviour.Properties.of())
+                .setId(ResourceKey.create(Registries.BLOCK, SilenceTurrets.id(name)));
+        T block = factory.apply(properties);
         Registry.register(BuiltInRegistries.BLOCK, SilenceTurrets.id(name), block);
         return block;
     }
 
     private static Item item(String name, Function<Item.Properties, Item> factory) {
-        Item item = factory.apply(new Item.Properties());
+        Item item = factory.apply(new Item.Properties()
+                .setId(ResourceKey.create(Registries.ITEM, SilenceTurrets.id(name))));
         Registry.register(BuiltInRegistries.ITEM, SilenceTurrets.id(name), item);
         ALL_ITEMS.add(item);
         return item;
@@ -157,45 +160,45 @@ public final class SilenceTurretsFabric implements ModInitializer {
     private void registerContent() {
         // Blocks (16)
         TurretBaseBlock turretBase = block("turret_base", TurretBaseBlock::new,
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.METAL).noOcclusion());
         CoreUpgradeTableBlock coreTable = block("core_upgrade_table", CoreUpgradeTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         MaintenanceStationBlock maintStation = block("maintenance_station", MaintenanceStationBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         TeslaTowerBlock teslaTower = block("tesla_electric_tower", TeslaTowerBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8));
+                p -> p.strength(4.0F, 6.0F).sound(BlockSoundSets.COPPER).noOcclusion().lightLevel(s -> 8));
         TrapCopperBulbBlock trapBulb = block("trap_copper_bulb", TrapCopperBulbBlock::new,
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER)
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.COPPER)
                         .lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
         VendingMachineBlock vendingMachine = block("vending_machine", VendingMachineBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         VarietyStoreBlock varietyStore = block("variety_store", VarietyStoreBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.WOOD));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.WOOD));
         ResearchTableBlock researchTable = block("research_table", ResearchTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         LaboratoryBlock laboratory = block("laboratory", LaboratoryBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(4.0F, 6.0F).sound(BlockSoundSets.METAL));
         ProjectileCatalystBlock blazeCatalyst = block("blaze_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, p),
-                p -> p.strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14));
+                p -> p.strength(2.5F, 5.0F).sound(BlockSoundSets.WOOD).noOcclusion().lightLevel(s -> 14));
         ProjectileCatalystBlock soulCatalyst = block("soul_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.SOUL, p),
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12));
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.STONE).noOcclusion().lightLevel(s -> 12));
         ProjectileCatalystBlock voltCatalyst = block("volt_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.VOLT, p),
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 13));
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.COPPER).noOcclusion().lightLevel(s -> 13));
         ProjectileCatalystBlock frostCatalyst = block("frost_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.FROST, p),
-                p -> p.strength(2.5F, 5.0F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 11));
+                p -> p.strength(2.5F, 5.0F).sound(BlockSoundSets.AMETHYST_BLOCK).noOcclusion().lightLevel(s -> 11));
         TacticalTrapBlock landmine = block("tactical_landmine",
                 p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.LANDMINE, p),
-                p -> p.strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion()
+                p -> p.strength(1.5F, 4.0F).sound(BlockSoundSets.METAL).noOcclusion()
                         .lightLevel(s -> s.getValue(TacticalTrapBlock.ARMED) ? 6 : 0));
         TacticalTrapBlock springPad = block("spring_trap_pad",
                 p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.SPRING_PAD, p),
-                p -> p.strength(2.0F, 5.0F).sound(SoundType.METAL).noOcclusion());
+                p -> p.strength(2.0F, 5.0F).sound(BlockSoundSets.METAL).noOcclusion());
         DefenseRaidBeaconBlock raidBeacon = block("defense_raid_beacon", DefenseRaidBeaconBlock::new,
-                p -> p.strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13));
+                p -> p.strength(3.5F, 12.0F).sound(BlockSoundSets.AMETHYST_BLOCK).lightLevel(s -> 13));
 
         ModContent.TURRET_BASE_BLOCK = () -> turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = () -> coreTable;

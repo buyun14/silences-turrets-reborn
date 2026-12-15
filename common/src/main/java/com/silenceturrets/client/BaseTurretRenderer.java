@@ -453,7 +453,7 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
     }
 
     private static int lerpInt(int a, int b, float t) {
-        return Mth.clamp(Math.round(a + (b - a) * t), 0, 255);
+        return Math.clamp(Math.round(a + (b - a) * t), 0, 255);
     }
 
     @Override

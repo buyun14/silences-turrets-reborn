@@ -86,7 +86,7 @@ public final class ElementalReactionHandler {
             level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z, 14, 0.6, 0.5, 0.6, 0.12);
             level.sendParticles(ParticleTypes.CRIT, center.x, center.y, center.z, 8, 0.45, 0.45, 0.45, 0.15);
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, target.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8F, 1.25F);
+                level.playSound(null, target.blockPosition(), SoundEvents.GLASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.8F, 1.25F);
             }
             return;
         }

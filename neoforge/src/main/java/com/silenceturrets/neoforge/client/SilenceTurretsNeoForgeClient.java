@@ -14,36 +14,46 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
-import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.menu.TurretMenu;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 
 @Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
 public final class SilenceTurretsNeoForgeClient {
+    private static final DependentDeferredRegister.MenuScreen MENU_SCREENS =
+            DependentDeferredRegister.createMenuScreens(SilenceTurrets.MOD_ID);
+    private static final DependentDeferredRegister.EntityRenderers ENTITY_RENDERERS =
+            DependentDeferredRegister.createEntityRenderers(SilenceTurrets.MOD_ID);
+    private static final MenuScreens.ScreenConstructor<TurretMenu, TurretScreen> TURRET_SCREEN = TurretScreen::new;
+
+    static {
+        MENU_SCREENS.register("turret_menu", () -> TURRET_SCREEN);
+        registerRenderer("turret", BaseTurretRenderer::new);
+        registerRenderer("turret_projectile", TurretProjectileRenderer::new);
+        registerRenderer("field_orb", FieldOrbRenderer::new);
+        registerRenderer("submarine", TurretSubmarineRenderer::new);
+        registerRenderer("amethyst_cage", AmethystCageRenderer::new);
+        registerRenderer("jammer_drone", JammerDroneRenderer::new);
+        registerRenderer("hijacked_soul", HijackedSoulRenderer::new);
+        registerRenderer("clockwork_guard", ClockworkGuardRenderer::new);
+        registerRenderer("spike_pile", SpikePileRenderer::new);
+        registerRenderer("rolling_log", RollingLogRenderer::new);
+    }
+
     public SilenceTurretsNeoForgeClient(IEventBus modBus) {
-        modBus.addListener(this::onRegisterScreens);
-        modBus.addListener(this::onRegisterRenderers);
+        MENU_SCREENS.register(modBus);
+        ENTITY_RENDERERS.register(modBus);
         modBus.addListener(this::onRegisterLayerDefinitions);
     }
 
-    private void onRegisterScreens(RegisterMenuScreensEvent event) {
-        event.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
-    }
-
-    private void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
-        event.registerEntityRenderer(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
-        event.registerEntityRenderer(ModContent.FIELD_ORB_ENTITY.get(), FieldOrbRenderer::new);
-        event.registerEntityRenderer(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
-        event.registerEntityRenderer(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
-        event.registerEntityRenderer(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
-        event.registerEntityRenderer(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
-        event.registerEntityRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
-        event.registerEntityRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
-        event.registerEntityRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+    private static <E extends Entity> void registerRenderer(String name, EntityRendererProvider<E> provider) {
+        ENTITY_RENDERERS.register(name, () -> provider);
     }
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

@@ -70,7 +70,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
         super.tickRidden(pilot, travelVector);
         this.setYRot(pilot.getYRot());
         this.yRotO = this.getYRot();
-        this.setXRot(Mth.clamp(pilot.getXRot() * 0.5F, -45.0F, 45.0F));
+        this.setXRot(Math.clamp(pilot.getXRot() * 0.5F, -45.0F, 45.0F));
         this.setYHeadRot(this.getYRot());
         this.yBodyRot = this.getYRot();
     }
@@ -104,7 +104,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
                 double cos = Mth.cos(yawRad);
                 double vx = (move.x * cos - move.z * sin) * 0.52;
                 double vz = (move.z * cos + move.x * sin) * 0.52;
-                double vy = Mth.clamp(move.y * 0.55, -0.35, 0.35);
+                double vy = Math.clamp(move.y * 0.55, -0.35, 0.35);
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.65).add(vx * 0.35, vy * 0.45, vz * 0.35));
                 this.move(net.minecraft.world.entity.MoverType.SELF, this.getDeltaMovement());
                 return;
@@ -217,7 +217,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
                 if (destroyed) {
                     placer.setDamageValue(placer.getMaxDamage() - 1);
                 } else {
-                    float missingRatio = 1.0F - Mth.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
+                    float missingRatio = 1.0F - Math.clamp(this.getHealth() / Math.max(1.0F, this.getMaxHealth()), 0.0F, 1.0F);
                     placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
                 }
             }

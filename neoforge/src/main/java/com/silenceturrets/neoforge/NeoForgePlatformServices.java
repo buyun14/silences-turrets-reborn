@@ -3,6 +3,7 @@ package com.silenceturrets.neoforge;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
@@ -46,7 +47,12 @@ public final class NeoForgePlatformServices implements PlatformServices {
             public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player p) {
                 return new TurretMenu(containerId, playerInventory, turret);
             }
-        }, buf -> buf.writeVarInt(turret.getId()));
+
+            @Override
+            public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                buffer.writeVarInt(turret.getId());
+            }
+        });
     }
 
     @Override

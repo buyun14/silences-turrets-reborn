@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -49,7 +48,7 @@ public class TurretSubmarinePlacerItem extends Item {
         ItemStack stack = context.getItemInHand();
         float healthRatio = 1.0F;
         if (stack.isDamageableItem() && stack.getDamageValue() > 0) {
-            healthRatio = Mth.clamp(1.0F - (float) stack.getDamageValue() / stack.getMaxDamage(), 0.05F, 1.0F);
+            healthRatio = Math.clamp(1.0F - (float) stack.getDamageValue() / stack.getMaxDamage(), 0.05F, 1.0F);
         }
         sub.setHealth(Math.max(1.0F, sub.getMaxHealth() * healthRatio));
 

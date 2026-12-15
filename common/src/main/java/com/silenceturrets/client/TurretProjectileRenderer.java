@@ -122,15 +122,15 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
      * Renders a dramatic 3D expanding ground shockwave torus ring + vertical sky flash pillar on Eagle impact!
      */
     private void submitEagleShockwave(TurretProjectileRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
-        float progress = Mth.clamp((state.shockwaveAge - 1.0F + state.partialTick) / 14.0F, 0.0F, 1.0F);
+        float progress = Math.clamp((state.shockwaveAge - 1.0F + state.partialTick) / 14.0F, 0.0F, 1.0F);
         float eased = 1.0F - (1.0F - progress) * (1.0F - progress);
         float outerR = 0.55F + eased * state.shockwaveRadius;
         float ringWidth = 0.55F * (1.0F - progress * 0.45F);
         float innerR = Math.max(0.05F, outerR - ringWidth);
-        int alpha = Mth.clamp(Math.round(230.0F * (1.0F - progress)), 0, 255);
+        int alpha = Math.clamp(Math.round(230.0F * (1.0F - progress)), 0, 255);
         int r = state.shockwaveCryo ? 128 : 255;
-        int g = state.shockwaveCryo ? 240 : Mth.clamp(Math.round(220 - progress * 120), 80, 255);
-        int b = state.shockwaveCryo ? 255 : Mth.clamp(Math.round(135 - progress * 100), 20, 255);
+        int g = state.shockwaveCryo ? 240 : Math.clamp(Math.round(220 - progress * 120), 80, 255);
+        int b = state.shockwaveCryo ? 255 : Math.clamp(Math.round(135 - progress * 100), 20, 255);
 
         final float fInner = innerR, fOuter = outerR;
         final int fR = r, fG = g, fB = b, fA = alpha;
@@ -162,7 +162,7 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
             }
             // Brief vertical meteor impact flash pillar
             if (flashAlpha > 0.02F) {
-                int pA = Mth.clamp(Math.round(flashAlpha * 220.0F), 0, 255);
+                int pA = Math.clamp(Math.round(flashAlpha * 220.0F), 0, 255);
                 float pW = 0.65F * flashAlpha;
                 float pH = 18.0F;
                 emitQuad(pose, consumer, -pW, 0.0F, 0.0F, pW, 0.0F, 0.0F, pW, pH, 0.0F, -pW, pH, 0.0F, 255, 250, 230, pA);

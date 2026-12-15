@@ -117,7 +117,7 @@ public class AmethystCageEntity extends Mob {
             target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, hostile ? 1 : 5));
         }
         if (!TurretConfig.muteTurretSounds()) {
-            level.playSound(null, cage.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.2F, 0.85F);
+            level.playSound(null, cage.blockPosition(), SoundEvents.AMETHYST_BLOCK.hitSound().orElseThrow().value(), SoundSource.BLOCKS, 1.2F, 0.85F);
         }
     }
 
@@ -299,7 +299,7 @@ public class AmethystCageEntity extends Mob {
 
         level.sendParticles(ParticleTypes.WITCH, this.getX(), this.getY() + 0.7, this.getZ(), 10, 0.4, 0.5, 0.4, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
-            level.playSound(null, this.blockPosition(), SoundEvents.LARGE_AMETHYST_BUD_BREAK, SoundSource.BLOCKS, 1.3F, 1.0F);
+            level.playSound(null, this.blockPosition(), SoundEvents.LARGE_AMETHYST_BUD.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 1.3F, 1.0F);
         }
         this.discard();
     }
@@ -406,7 +406,7 @@ public class AmethystCageEntity extends Mob {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.LARGE_AMETHYST_BUD_BREAK;
+        return SoundEvents.LARGE_AMETHYST_BUD.breakSound().orElseThrow().value();
     }
 
     @Override

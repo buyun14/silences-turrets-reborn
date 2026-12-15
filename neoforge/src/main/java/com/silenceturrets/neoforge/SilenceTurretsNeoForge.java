@@ -70,7 +70,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -132,44 +132,44 @@ public final class SilenceTurretsNeoForge {
     private void registerContent() {
         // Blocks
         DeferredBlock<TurretBaseBlock> turretBase = BLOCKS.registerBlock("turret_base", TurretBaseBlock::new,
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.METAL).noOcclusion());
         DeferredBlock<CoreUpgradeTableBlock> coreTable = BLOCKS.registerBlock("core_upgrade_table", CoreUpgradeTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         DeferredBlock<MaintenanceStationBlock> maintStation = BLOCKS.registerBlock("maintenance_station", MaintenanceStationBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         DeferredBlock<TeslaTowerBlock> teslaTower = BLOCKS.registerBlock("tesla_electric_tower", TeslaTowerBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8));
+                p -> p.strength(4.0F, 6.0F).sound(BlockSoundSets.COPPER).noOcclusion().lightLevel(s -> 8));
         DeferredBlock<TrapCopperBulbBlock> trapBulb = BLOCKS.registerBlock("trap_copper_bulb", TrapCopperBulbBlock::new,
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.COPPER).lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
         DeferredBlock<VendingMachineBlock> vendingMachine = BLOCKS.registerBlock("vending_machine", VendingMachineBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         DeferredBlock<VarietyStoreBlock> varietyStore = BLOCKS.registerBlock("variety_store", VarietyStoreBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.WOOD));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.WOOD));
         DeferredBlock<ResearchTableBlock> researchTable = BLOCKS.registerBlock("research_table", ResearchTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(3.5F, 6.0F).sound(BlockSoundSets.METAL));
         DeferredBlock<LaboratoryBlock> laboratory = BLOCKS.registerBlock("laboratory", LaboratoryBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.METAL));
+                p -> p.strength(4.0F, 6.0F).sound(BlockSoundSets.METAL));
         DeferredBlock<ProjectileCatalystBlock> blazeCatalyst = BLOCKS.registerBlock("blaze_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, p),
-                p -> p.strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14));
+                p -> p.strength(2.5F, 5.0F).sound(BlockSoundSets.WOOD).noOcclusion().lightLevel(s -> 14));
         DeferredBlock<ProjectileCatalystBlock> soulCatalyst = BLOCKS.registerBlock("soul_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.SOUL, p),
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12));
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.STONE).noOcclusion().lightLevel(s -> 12));
         DeferredBlock<ProjectileCatalystBlock> voltCatalyst = BLOCKS.registerBlock("volt_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.VOLT, p),
-                p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 13));
+                p -> p.strength(3.0F, 6.0F).sound(BlockSoundSets.COPPER).noOcclusion().lightLevel(s -> 13));
         DeferredBlock<ProjectileCatalystBlock> frostCatalyst = BLOCKS.registerBlock("frost_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.FROST, p),
-                p -> p.strength(2.5F, 5.0F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 11));
+                p -> p.strength(2.5F, 5.0F).sound(BlockSoundSets.AMETHYST_BLOCK).noOcclusion().lightLevel(s -> 11));
         DeferredBlock<TacticalTrapBlock> landmine = BLOCKS.registerBlock("tactical_landmine",
                 p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.LANDMINE, p),
-                p -> p.strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> s.getValue(TacticalTrapBlock.ARMED) ? 6 : 0));
+                p -> p.strength(1.5F, 4.0F).sound(BlockSoundSets.METAL).noOcclusion().lightLevel(s -> s.getValue(TacticalTrapBlock.ARMED) ? 6 : 0));
         DeferredBlock<TacticalTrapBlock> springPad = BLOCKS.registerBlock("spring_trap_pad",
                 p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.SPRING_PAD, p),
-                p -> p.strength(2.0F, 5.0F).sound(SoundType.METAL).noOcclusion());
+                p -> p.strength(2.0F, 5.0F).sound(BlockSoundSets.METAL).noOcclusion());
         DeferredBlock<DefenseRaidBeaconBlock> raidBeacon = BLOCKS.registerBlock("defense_raid_beacon",
                 DefenseRaidBeaconBlock::new,
-                p -> p.strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13));
+                p -> p.strength(3.5F, 12.0F).sound(BlockSoundSets.AMETHYST_BLOCK).lightLevel(s -> 13));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;

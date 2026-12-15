@@ -13,16 +13,24 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
+import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN,
+                BuiltInRegistries.MENU.getKey(ModContent.TURRET_MENU.get()),
+                (MenuScreens.ScreenConstructor<?, ?>) (MenuScreens.ScreenConstructor<TurretMenu, TurretScreen>) TurretScreen::new);
 
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
             ModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
@@ -31,15 +39,19 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
             ModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
 
-        EntityRendererRegistry.register(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
-        EntityRendererRegistry.register(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
-        EntityRendererRegistry.register(ModContent.FIELD_ORB_ENTITY.get(), FieldOrbRenderer::new);
-        EntityRendererRegistry.register(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
-        EntityRendererRegistry.register(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
-        EntityRendererRegistry.register(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
-        EntityRendererRegistry.register(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
-        EntityRendererRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
-        EntityRendererRegistry.register(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
-        EntityRendererRegistry.register(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        registerRenderer(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
+        registerRenderer(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
+        registerRenderer(ModContent.FIELD_ORB_ENTITY.get(), FieldOrbRenderer::new);
+        registerRenderer(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
+        registerRenderer(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
+        registerRenderer(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
+        registerRenderer(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
+        registerRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
+        registerRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
+        registerRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+    }
+
+    private static <E extends Entity> void registerRenderer(EntityType<E> type, EntityRendererProvider<E> provider) {
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type), provider);
     }
 }

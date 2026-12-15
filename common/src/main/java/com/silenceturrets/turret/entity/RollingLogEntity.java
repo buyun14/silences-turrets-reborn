@@ -155,7 +155,7 @@ public class RollingLogEntity extends Entity {
         }
 
         if (this.tickCount % 5 == 0 && !TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, this.blockPosition(), SoundEvents.WOOD_STEP, SoundSource.BLOCKS, 0.65F, 0.7F);
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.WOOD.stepSound().orElseThrow().value(), SoundSource.BLOCKS, 0.65F, 0.7F);
         }
     }
 
@@ -163,7 +163,7 @@ public class RollingLogEntity extends Entity {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.OAK_LOG.defaultBlockState()),
                 this.getX(), this.getY() + 0.35, this.getZ(), 18, 0.8, 0.3, 0.8, 0.12);
         if (!TurretConfig.muteTurretSounds()) {
-            level.playSound(null, this.blockPosition(), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 0.85F, 0.85F);
+            level.playSound(null, this.blockPosition(), SoundEvents.WOOD.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.85F, 0.85F);
         }
         this.discard();
     }

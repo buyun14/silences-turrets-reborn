@@ -1,8 +1,6 @@
 package com.silenceturrets.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.progression.TurretTechSavedData;
@@ -10,6 +8,8 @@ import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -43,9 +43,9 @@ public final class TurretCommands {
                     return 1;
                 }))
                 .then(Commands.literal("addkills")
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
+                        .then(Commands.argument("amount", IntegerArgument.integer(1, 100000))
                                 .executes(ctx -> {
-                                    int amount = IntegerArgumentType.getInteger(ctx, "amount");
+                                    int amount = IntegerArgument.getInteger(ctx, "amount");
                                     TurretTechSavedData tech = TurretTechSavedData.get(ctx.getSource().getLevel());
                                     tech.addKills(amount);
                                     ctx.getSource().sendSuccess(() -> Component.literal(
@@ -85,9 +85,9 @@ public final class TurretCommands {
                     return 1;
                 }))
                 .then(Commands.literal("inspect")
-                        .then(Commands.argument("id", StringArgumentType.string())
+                        .then(Commands.argument("id", StringArgument.string())
                                 .executes(ctx -> {
-                                    String raw = StringArgumentType.getString(ctx, "id");
+                                    String raw = StringArgument.getString(ctx, "id");
                                     Identifier id = raw.contains(":") ? Identifier.tryParse(raw) : SilenceTurrets.id(raw);
                                     if (id == null || !TurretDefinitions.contains(id)) {
                                         ctx.getSource().sendFailure(Component.literal("Unknown turret definition: " + raw));
