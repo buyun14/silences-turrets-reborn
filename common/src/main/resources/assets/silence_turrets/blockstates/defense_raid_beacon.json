@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "silence_turrets:block/defense_raid_beacon"
+    }
+  }
+}

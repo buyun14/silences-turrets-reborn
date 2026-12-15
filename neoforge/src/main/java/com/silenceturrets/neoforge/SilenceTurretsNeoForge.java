@@ -3,6 +3,7 @@ package com.silenceturrets.neoforge;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.LaboratoryBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
@@ -28,7 +29,9 @@ import com.silenceturrets.effect.PlagueMobEffect;
 import com.silenceturrets.effect.SoulBurningMobEffect;
 import com.silenceturrets.effect.StickyBombMobEffect;
 import com.silenceturrets.item.CatalystBlockItem;
+import com.silenceturrets.item.DefenseRaidBeaconBlockItem;
 import com.silenceturrets.item.TacticalTrapBlockItem;
+import com.silenceturrets.item.TargetDesignatorItem;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
 import com.silenceturrets.item.TurretModuleItem;
@@ -164,6 +167,9 @@ public final class SilenceTurretsNeoForge {
         DeferredBlock<TacticalTrapBlock> springPad = BLOCKS.registerBlock("spring_trap_pad",
                 p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.SPRING_PAD, p),
                 p -> p.strength(2.0F, 5.0F).sound(SoundType.METAL).noOcclusion());
+        DeferredBlock<DefenseRaidBeaconBlock> raidBeacon = BLOCKS.registerBlock("defense_raid_beacon",
+                DefenseRaidBeaconBlock::new,
+                p -> p.strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
@@ -180,6 +186,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.FROST_CATALYST_BLOCK = () -> frostCatalyst.get();
         ModContent.TACTICAL_LANDMINE_BLOCK = landmine;
         ModContent.SPRING_TRAP_PAD_BLOCK = springPad;
+        ModContent.DEFENSE_RAID_BEACON_BLOCK = raidBeacon;
 
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
@@ -196,6 +203,7 @@ public final class SilenceTurretsNeoForge {
         ITEMS.registerItem("frost_catalyst", p -> new CatalystBlockItem(frostCatalyst.get(), p.useBlockDescriptionPrefix()));
         ITEMS.registerItem("tactical_landmine", p -> new TacticalTrapBlockItem(landmine.get(), p.useBlockDescriptionPrefix()));
         ITEMS.registerItem("spring_trap_pad", p -> new TacticalTrapBlockItem(springPad.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("defense_raid_beacon", p -> new DefenseRaidBeaconBlockItem(raidBeacon.get(), p.useBlockDescriptionPrefix()));
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(
@@ -424,6 +432,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.GLOVES = ITEMS.registerItem("gloves", p -> new TurretToolItem(TurretToolItem.Kind.GLOVES, p));
         ModContent.WELDING_TORCH = ITEMS.registerItem("welding_torch", p -> new TurretToolItem(TurretToolItem.Kind.WELDING_TORCH, p));
         ModContent.HAMMER = ITEMS.registerItem("hammer", p -> new TurretToolItem(TurretToolItem.Kind.HAMMER, p));
+        ModContent.TARGET_DESIGNATOR = ITEMS.registerItem("target_designator", TargetDesignatorItem::new);
         ModContent.SUBMARINE_PLACER = ITEMS.registerItem("submarine_placer", TurretSubmarinePlacerItem::new);
 
         // Global Tech Upgrades & Shards
@@ -475,6 +484,8 @@ public final class SilenceTurretsNeoForge {
     private void onLevelTickPost(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             TempZeroGravity.tickLevel(serverLevel);
+            com.silenceturrets.raid.LaserDesignatorTracker.tickLevel(serverLevel);
+            com.silenceturrets.raid.DefenseRaidManager.tickLevel(serverLevel);
         }
     }
 

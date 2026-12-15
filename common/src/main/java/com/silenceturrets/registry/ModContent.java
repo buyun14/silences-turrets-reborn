@@ -2,6 +2,7 @@ package com.silenceturrets.registry;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TacticalTrapBlock;
@@ -71,6 +72,7 @@ public final class ModContent {
     public static Supplier<Block> FROST_CATALYST_BLOCK;
     public static Supplier<TacticalTrapBlock> TACTICAL_LANDMINE_BLOCK;
     public static Supplier<TacticalTrapBlock> SPRING_TRAP_PAD_BLOCK;
+    public static Supplier<DefenseRaidBeaconBlock> DEFENSE_RAID_BEACON_BLOCK;
 
     public static Supplier<BlockEntityType<TurretBaseBlockEntity>> TURRET_BASE_BE;
     public static Supplier<BlockEntityType<TeslaTowerBlockEntity>> TESLA_TOWER_BE;
@@ -162,6 +164,7 @@ public final class ModContent {
     public static Supplier<Item> GLOVES;
     public static Supplier<Item> WELDING_TORCH;
     public static Supplier<Item> HAMMER;
+    public static Supplier<Item> TARGET_DESIGNATOR;
     public static Supplier<Item> SUBMARINE_PLACER;
 
     // Global Tech Upgrades & Shards

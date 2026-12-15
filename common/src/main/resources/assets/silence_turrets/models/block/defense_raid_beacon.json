@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "silence_turrets:block/defense_raid_beacon_top",
+    "bottom": "silence_turrets:block/defense_raid_beacon_side",
+    "side": "silence_turrets:block/defense_raid_beacon_side"
+  }
+}

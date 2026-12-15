@@ -1391,6 +1391,10 @@ public class BaseTurretEntity extends PathfinderMob {
             if (this.distanceToSqr(cand) < 64.0) {
                 continue; // Classic 8-block inner dead-zone!
             }
+            // Laser-designated target receives overwhelming priority for orbital bombardment!
+            if (com.silenceturrets.raid.LaserDesignatorTracker.isDesignated(cand)) {
+                return cand;
+            }
             double score = 0.0;
             for (LivingEntity other : hostiles) {
                 if (other.distanceToSqr(cand) <= 20.25) { // 4.5-block cluster radius

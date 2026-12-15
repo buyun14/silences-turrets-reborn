@@ -129,6 +129,12 @@ public final class TurretTargeting {
             baseComparator = Comparator.<LivingEntity>comparingInt(e -> e.hasEffect(ModContent.PARASITISM) ? 1 : 0)
                     .thenComparing(baseComparator);
         }
+        // Phase 4 Tactical Laser Target Designator: force friendly turrets within 24 blocks to prioritize marked target!
+        if (!turret.getDefinition().hostile()) {
+            baseComparator = Comparator.<LivingEntity>comparingInt(e ->
+                            (com.silenceturrets.raid.LaserDesignatorTracker.isDesignated(e) && turret.distanceToSqr(e) <= 24.0 * 24.0) ? 0 : 1)
+                    .thenComparing(baseComparator);
+        }
         return candidates.stream().min(baseComparator).orElse(null);
     }
 
@@ -162,6 +168,11 @@ public final class TurretTargeting {
             case BOSS_FIRST -> Comparator.<LivingEntity>comparingDouble(LivingEntity::getMaxHealth).reversed()
                     .thenComparingDouble(turret::distanceToSqr);
         };
+        if (!turret.getDefinition().hostile()) {
+            baseComparator = Comparator.<LivingEntity>comparingInt(e ->
+                            (com.silenceturrets.raid.LaserDesignatorTracker.isDesignated(e) && turret.distanceToSqr(e) <= 24.0 * 24.0) ? 0 : 1)
+                    .thenComparing(baseComparator);
+        }
         return candidates.stream().sorted(baseComparator).limit(limit).toList();
     }
 }

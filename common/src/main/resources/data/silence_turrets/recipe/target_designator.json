@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " ER",
+    " I ",
+    "G  "
+  ],
+  "key": {
+    "E": "minecraft:ender_eye",
+    "R": "minecraft:redstone_block",
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:target_designator"
+  }
+}
