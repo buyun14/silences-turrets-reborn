@@ -37,7 +37,9 @@ public enum ProjectileStyle {
     LARGE_FIREWORK(22, "firework", "firework.png", 1.45F, 0.0F, 1, ParticleTypes.FIREWORK, ParticleTypes.EXPLOSION),
     SENTRY_SHELL(23, "cannonball", "cannonball.png", 0.82F, 18.0F, 1, ParticleTypes.CRIT, ParticleTypes.EXPLOSION),
     CANDY_PELLET(24, "candy_1", "candy_1.png", 0.55F, 28.0F, 2, ParticleTypes.HAPPY_VILLAGER, ParticleTypes.CRIT),
-    PLASMA_ORB(25, "cannonball", "plasma_orb.png", 1.15F, 20.0F, 1, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK);
+    PLASMA_ORB(25, "cannonball", "plasma_orb.png", 1.15F, 20.0F, 1, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK),
+    ACID_BOLT(26, "bolt", "bolt.png", 1.0F, 0.0F, 1, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
+    ACID_DART(27, "bolt", "bolt.png", 0.8F, 0.0F, 2, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME);
 
     private static final ProjectileStyle[] BY_ID = values();
 

@@ -37,6 +37,8 @@ public final class TurretDefinitions {
     public static final Identifier BEHAVIOR_PLASMA_RAIL = SilenceTurrets.id("plasma_rail");
     public static final Identifier BEHAVIOR_BLACK_HOLE = SilenceTurrets.id("black_hole");
     public static final Identifier BEHAVIOR_ACID_SPRAY = SilenceTurrets.id("acid_spray");
+    public static final Identifier BEHAVIOR_ACID_EATER = SilenceTurrets.id("acid_eater");
+    public static final Identifier BEHAVIOR_ACID_CROSSBOW = SilenceTurrets.id("acid_crossbow");
     public static final Identifier BEHAVIOR_ACID_MORTAR = SilenceTurrets.id("acid_mortar");
     public static final Identifier BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
     public static final Identifier BEHAVIOR_SOUL_BALLISTA = SilenceTurrets.id("soul_ballista");
@@ -88,14 +90,14 @@ public final class TurretDefinitions {
     public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.18F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
 
     // --- 3. ACID FACTION ---
-    public static final TurretDefinition ACID_EATER_LV1 = turret("acid_eater_level1", TurretFaction.ACID, 1, 32, 10, 2.0, 2.0, 70, 16, 1.6F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
-    public static final TurretDefinition ACID_EATER_LV2 = turret("acid_eater_level2", TurretFaction.ACID, 2, 48, 10, 3.5, 3.5, 65, 17, 1.7F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
-    public static final TurretDefinition ACID_EATER_LV3 = turret("acid_eater_level3", TurretFaction.ACID, 3, 64, 14, 5.0, 5.0, 60, 18, 1.8F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");
-    public static final TurretDefinition DART_LV2 = turret("dart_launcher_level2", TurretFaction.ACID, 2, 26, 12, 2.0, 2.0, 38, 15, 2.2F, BEHAVIOR_ACID_SPRAY, "dart_level2", "dart_launcher_level2.png");
-    public static final TurretDefinition ACID_CROSSBOW_LV1 = turret("acid_crossbow_turret_level1", TurretFaction.ACID, 1, 30, 16, 1.5, 1.5, 30, 18, 2.3F, BEHAVIOR_ACID_SPRAY, "acid_crossbow", "acid_crossbow_turret_level1.png");
-    public static final TurretDefinition ACID_CROSSBOW_LV2 = turret("acid_crossbow_turret_level2", TurretFaction.ACID, 2, 32, 20, 3.0, 3.0, 28, 18, 2.4F, BEHAVIOR_ACID_SPRAY, "acid_crossbow", "acid_crossbow_turret_level1.png");
-    public static final TurretDefinition ACID_MORTAR_LV1 = turret("acid_mortar_level1", TurretFaction.ACID, 2, 40, 10, 2.5, 2.5, 70, 24, 1.4F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level1", "acid_mortar_level1.png");
-    public static final TurretDefinition ACID_MORTAR_LV2 = turret("acid_mortar_level2", TurretFaction.ACID, 3, 50, 14, 4.0, 4.0, 65, 24, 1.5F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level2", "acid_mortar_level2.png");
+    public static final TurretDefinition ACID_EATER_LV1 = turret("acid_eater_level1", TurretFaction.ACID, 1, 32, 10, 1.0, 1.0, 80, 16, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition ACID_EATER_LV2 = turret("acid_eater_level2", TurretFaction.ACID, 2, 48, 10, 1.0, 1.0, 80, 17, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition ACID_EATER_LV3 = turret("acid_eater_level3", TurretFaction.ACID, 3, 64, 14, 1.0, 1.0, 80, 18, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition DART_LV2 = turret("dart_launcher_level2", TurretFaction.ACID, 2, 26, 12, 2.0, 2.0, 40, 15, 2.2F, BEHAVIOR_DART_BURST, "dart_level2", "dart_launcher_level2.png");
+    public static final TurretDefinition ACID_CROSSBOW_LV1 = turret("acid_crossbow_turret_level1", TurretFaction.ACID, 1, 30, 16, 1.5, 1.5, 30, 18, 2.0F, BEHAVIOR_ACID_CROSSBOW, "acid_crossbow", "acid_crossbow_turret_level1.png");
+    public static final TurretDefinition ACID_CROSSBOW_LV2 = turret("acid_crossbow_turret_level2", TurretFaction.ACID, 2, 32, 20, 3.0, 3.0, 30, 18, 2.0F, BEHAVIOR_ACID_CROSSBOW, "acid_crossbow", "acid_crossbow_turret_level1.png");
+    public static final TurretDefinition ACID_MORTAR_LV1 = turret("acid_mortar_level1", TurretFaction.ACID, 2, 40, 10, 2.0, 2.0, 80, 24, 1.4F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level1", "acid_mortar_level1.png");
+    public static final TurretDefinition ACID_MORTAR_LV2 = turret("acid_mortar_level2", TurretFaction.ACID, 3, 50, 14, 2.0, 2.0, 80, 24, 1.5F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level2", "acid_mortar_level2.png");
 
     // --- 4. NETHER / SOUL FACTION ---
     public static final TurretDefinition HELLRAISER_LV1 = turret("hellraiser_level1", TurretFaction.NETHER, 1, 22, 10, 3.0, 15.0, 40, 16, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level1", "hellraiser_level1.png");

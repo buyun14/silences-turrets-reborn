@@ -58,6 +58,8 @@ public final class TurretAttackBehaviors {
         register(TurretDefinitions.BEHAVIOR_PLASMA_RAIL, TurretAttackBehaviors::plasmaRailAttack);
         register(TurretDefinitions.BEHAVIOR_BLACK_HOLE, TurretAttackBehaviors::blackHoleAttack);
         register(TurretDefinitions.BEHAVIOR_ACID_SPRAY, TurretAttackBehaviors::acidSprayAttack);
+        register(TurretDefinitions.BEHAVIOR_ACID_EATER, TurretAttackBehaviors::acidEaterAttack);
+        register(TurretDefinitions.BEHAVIOR_ACID_CROSSBOW, TurretAttackBehaviors::acidCrossbowAttack);
         register(TurretDefinitions.BEHAVIOR_ACID_MORTAR, TurretAttackBehaviors::acidMortarAttack);
         register(TurretDefinitions.BEHAVIOR_HELLRAISER, TurretAttackBehaviors::hellraiserBeamAttack);
         register(TurretDefinitions.BEHAVIOR_SOUL_BALLISTA, TurretAttackBehaviors::soulBallistaAttack);
@@ -357,11 +359,16 @@ public final class TurretAttackBehaviors {
                         : new Vec3[] { aim };
                 for (Vec3 d : dirs) {
                     TurretProjectileEntity dart = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
-                            .setStyle(ProjectileStyle.DART)
+                            .setStyle(acidDart ? ProjectileStyle.ACID_DART : ProjectileStyle.DART)
                             .configure((float) stats.damage(), stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
-                                    stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), acidStacks, 0, stats.lifesteal())
+                                    stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
                             .setNoGravityUntilTick(zeroGTicks)
                             .setMaxLifeTicks(life);
+                    if (acidDart) {
+                        dart.setAcidProfile(1, 40, 0.05 + stats.acidRampBonus(), stats.acidCapBonus(), false, -1, -1, stats.plagueLevel());
+                    } else if (stats.plagueLevel() > 0) {
+                        dart.setPlagueLevel(stats.plagueLevel());
+                    }
                     dart.shoot(d.x, d.y, d.z, speed, spread);
                     level.addFreshEntity(dart);
                 }
@@ -726,42 +733,106 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
-    private static boolean acidSprayAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+    /**
+     * Authentic Acid Eater Lv1 / Lv2 / Lv3 (SuanEntity / Suan2Entity / Suan3Entity):
+     * - Fires a slow (0.45) zero-gravity acid fog orb that bursts on entity OR block impact across 2.5-block radius
+     * - Tier progression: Lv1 amp=8 + Slow I; Lv2 amp=11 + Slow I + Weak I; Lv3 amp=15 + Slow II + Weak I
+     * - Unlocks 3.0x+ Acid Etching corrosion cap (acidCapBonus = 1.0 + Strong Acidity)
+     */
+    private static boolean acidEaterAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        int stacks = 3 + turret.getDefinition().tier() * 2;
-        boolean isCrossbow = turret.getDefinition().id().getPath().contains("crossbow")
-                || turret.getDefinition().id().getPath().contains("dart");
-        ProjectileStyle style = isCrossbow ? ProjectileStyle.BOLT : ProjectileStyle.ACID_GLOB;
-        fireVolley(level, turret, target, stats, style, stacks, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, p -> {});
-        level.sendParticles(ParticleTypes.SNEEZE, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.2, 0.2, 0.2, 0.05);
+        int tier = turret.getDefinition().tier();
+        int acidAmp = tier >= 3 ? 15 : (tier == 2 ? 11 : 8);
+        int slowAmp = tier >= 3 ? 1 : 0;
+        int weakAmp = tier >= 2 ? 0 : -1;
+        float speed = 0.45F;
+        int life = Math.max(20, (int) Math.ceil(stats.range() / 0.42));
+        Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.ACID_GLOB, 0, life, p -> {
+            p.setMortarSplash(2.5, false);
+            p.setAcidProfile(acidAmp, 50, 0.10 + stats.acidRampBonus(), 1.0 + stats.acidCapBonus(), false, slowAmp, weakAmp, stats.plagueLevel());
+        });
+        level.sendParticles(ParticleTypes.SNEEZE, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.05);
         SoundEvent acidSound = ModContent.SOUND_ACID_SPLASH != null ? ModContent.SOUND_ACID_SPLASH.get() : SoundEvents.LLAMA_SPIT;
-        playTurretSound(level, turret.blockPosition(), isCrossbow ? SoundEvents.CROSSBOW_SHOOT : acidSound, 0.65F, 1.15F);
+        playTurretSound(level, turret.blockPosition(), acidSound, 0.85F, 1.05F);
         return true;
     }
 
     /**
-     * Authentic high-arc parabolic Acid Mortar shell that lobs over cover and detonates
-     * into a large acid + hypothermia crater on impact with either a mob or the ground.
+     * Authentic Acid Crossbow Lv1 / Lv2 (AcidArrow1Entity / AcidArrow2Entity):
+     * - Zero-gravity acid fog bolt (2.0F, 4.0F with Piercing)
+     * - Direct 1.5 / 3.0 + Acid Etching amp=10/15 (100t) + Slowness II (100t) + Weakness I (100t)
+     * - Repeated hits on already-etched targets ramp corrosion multiplier by +0.20 (+ Strong Acidity)!
+     */
+    private static boolean acidCrossbowAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        int tier = turret.getDefinition().tier();
+        int acidAmp = tier >= 2 ? 15 : 10;
+        float speed = stats.pierce() > 0 ? 4.0F : 2.0F;
+        int life = Math.max(8, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.ACID_BOLT, 0, life, p -> {
+            p.setAcidProfile(acidAmp, 100, 0.20 + stats.acidRampBonus(), stats.acidCapBonus(), true, 1, 0, stats.plagueLevel());
+        });
+        level.sendParticles(ParticleTypes.SNEEZE, origin.x, origin.y, origin.z, 4, 0.2, 0.2, 0.2, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.ARROW_SHOOT, 0.8F, 1.15F);
+        return true;
+    }
+
+    private static boolean acidSprayAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        return acidEaterAttack(level, turret, target, stats);
+    }
+
+    /**
+     * Authentic high-loft parabolic Acid Mortar Lv1 / Lv2 (AcidMortar1Entity / AcidMortar2Entity):
+     * - Steep 66°-78° mortar arc clearing mid-range walls, landing in 5.0 / 6.0-block AOE crater
+     * - NO built-in hypothermia (only chills if Dry Ice chip equipped!)
+     * - Deals i-frame-bypassing 2.0 splash + Acid Etching amp=11/15 (cap 3.0x+) + Slow I/II + Weak I!
      */
     private static boolean acidMortarAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        Vec3 origin = turret.getEyePosition().add(0.0, 0.35, 0.0);
+        Vec3 origin = turret.position().add(0.0, 0.9, 0.0);
         Vec3 targetPos = target.getBoundingBox().getCenter();
         Vec3 delta = targetPos.subtract(origin);
         double horizDist = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
-        // Parabolic arc compensation so mortar shell visibly lobs high and lands on target
-        Vec3 lobDir = new Vec3(delta.x, delta.y + Math.max(4.0, horizDist * 0.42), delta.z);
+
+        // True steep parabolic mortar trajectory (approx 66°-76° elevation, matching gravity 0.05/t^2)
+        double loftY = Math.max(12.0, horizDist * 1.45);
+        Vec3 lobDir = new Vec3(delta.x, delta.y + loftY, delta.z);
+        double totalVecLen = lobDir.length();
+        // Solve approximate launch speed for parabolic flight time ~36-50 ticks
+        float speed = (float) Math.clamp(0.95 + horizDist * 0.042 + Math.max(0.0, delta.y * 0.03), 1.05, 2.05);
+        if (totalVecLen < 1.0E-4) return false;
 
         int tier = turret.getDefinition().tier();
-        double splashRadius = 4.0 + tier;
-        int stacks = 5 + tier * 2;
-        float speed = Math.max(1.05F, Math.min(1.85F, (float) (0.85 + horizDist * 0.045)));
+        double splashRadius = tier >= 3 ? 6.0 : 5.0;
+        int acidAmp = tier >= 3 ? 15 : 11;
+        int slowAmp = tier >= 3 ? 1 : 0;
 
-        spawnSingleProjectile(level, turret, origin, lobDir, speed, stats, ProjectileStyle.ACID_MORTAR,
-                stacks, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent(), 0, 0,
-                p -> p.setMortarSplash(splashRadius, true));
-        level.sendParticles(ParticleTypes.SNEEZE, origin.x, origin.y, origin.z, 6, 0.2, 0.2, 0.2, 0.05);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.85F, 0.6F);
+        Vec3[] dirs = stats.multishot()
+                ? new Vec3[] {
+                        lobDir,
+                        new Vec3(lobDir.x + 0.18 * lobDir.z, lobDir.y, lobDir.z - 0.18 * lobDir.x),
+                        new Vec3(lobDir.x - 0.18 * lobDir.z, lobDir.y, lobDir.z + 0.18 * lobDir.x)
+                }
+                : new Vec3[] { lobDir };
+
+        for (Vec3 d : dirs) {
+            spawnSingleProjectile(level, turret, origin, d, speed, stats, ProjectileStyle.ACID_MORTAR,
+                    0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent(), 0, 0,
+                    p -> {
+                        p.setMortarSplash(splashRadius, false);
+                        p.setAcidProfile(acidAmp, 50, 0.10 + stats.acidRampBonus(), 1.0 + stats.acidCapBonus(),
+                                false, slowAmp, 0, stats.plagueLevel());
+                    });
+        }
+        level.sendParticles(ParticleTypes.SNEEZE, origin.x, origin.y, origin.z, 8, 0.25, 0.25, 0.25, 0.06);
+        SoundEvent acidSound = ModContent.SOUND_ACID_SPLASH != null ? ModContent.SOUND_ACID_SPLASH.get() : SoundEvents.SPLASH_POTION_BREAK;
+        playTurretSound(level, turret.blockPosition(), acidSound, 0.9F, 0.75F);
         return true;
     }
 
@@ -1128,7 +1199,8 @@ public final class TurretAttackBehaviors {
                         acidStacks,
                         paralysisTicks,
                         stats.lifesteal()
-                );
+                )
+                .setPlagueLevel(stats.plagueLevel());
         customizer.accept(proj);
         proj.shoot(direction.x, direction.y, direction.z, speed, stats.spreadDegrees());
         level.addFreshEntity(proj);

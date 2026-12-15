@@ -24,18 +24,25 @@ public class PlagueMobEffect extends MobEffect {
     @Override
     public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
         if (reason == Entity.RemovalReason.KILLED) {
-            float burstDmg = Math.clamp(entity.getMaxHealth() * 0.25F, 3.0F, 18.0F);
-            level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, entity.getX(), entity.getY() + 0.6, entity.getZ(), 14, 1.2, 0.8, 1.2, 0.06);
-            for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(4.5))) {
+            float burstDmg = Math.clamp(entity.getMaxHealth() * (0.20F + amplifier * 0.08F), 3.0F, 22.0F);
+            int inheritedAcid = 4;
+            if (ModContent.ACID_ETCHING != null) {
+                MobEffectInstance acid = entity.getEffect(ModContent.ACID_ETCHING);
+                if (acid != null) {
+                    inheritedAcid = Math.min(40, acid.getAmplifier() + 4);
+                }
+            }
+            level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, entity.getX(), entity.getY() + 0.6, entity.getZ(), 16, 1.4, 0.8, 1.4, 0.06);
+            for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(5.0))) {
                 if (nearby != entity && nearby.isAlive() && nearby instanceof Enemy
                         && !(nearby instanceof BaseTurretEntity) && !(nearby instanceof Player)) {
+                    nearby.setInvulnerableTime(0);
                     nearby.hurtServer(level, level.damageSources().magic(), burstDmg);
+                    nearby.setInvulnerableTime(0);
                     if (ModContent.PLAGUE != null) {
-                        nearby.addEffect(new MobEffectInstance(ModContent.PLAGUE, 120, amplifier));
+                        nearby.addEffect(new MobEffectInstance(ModContent.PLAGUE, 160, amplifier));
                     }
-                    if (ModContent.ACID_ETCHING != null) {
-                        nearby.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING, 100, 3));
-                    }
+                    AcidEtchingMobEffect.applyAcid(nearby, 120, inheritedAcid, 0.15, 0.4);
                 }
             }
         }

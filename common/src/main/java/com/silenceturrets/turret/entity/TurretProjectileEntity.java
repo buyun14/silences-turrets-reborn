@@ -94,6 +94,13 @@ public class TurretProjectileEntity extends AbstractArrow {
     private double electricMaxHpDivisor = 15.0;
     private int electricWeakTicks = 0;
     private int electricWeakAmp = 0;
+    private int plagueLevel = 0;
+    private double acidRampAdd = 0.0;
+    private double acidCapBonus = 0.0;
+    private int acidDurationTicks = 100;
+    private int acidSlowAmp = -1;
+    private int acidWeakAmp = -1;
+    private boolean acidRequiresExistingForRamp = false;
     private boolean candyPop = false;
     private boolean cloudLift = false;
 
@@ -179,6 +186,24 @@ public class TurretProjectileEntity extends AbstractArrow {
         this.mortarSplashRadius = radius;
         this.mortarHypothermia = hypothermia;
         this.maxLifeTicks = 160;
+        return this;
+    }
+
+    public TurretProjectileEntity setAcidProfile(int acidAmp, int durationTicks, double addRamp, double capBonus,
+                                                 boolean rampRequiresExisting, int slowAmp, int weakAmp, int plagueLvl) {
+        this.acidStacks = acidAmp;
+        this.acidDurationTicks = durationTicks;
+        this.acidRampAdd = addRamp;
+        this.acidCapBonus = capBonus;
+        this.acidRequiresExistingForRamp = rampRequiresExisting;
+        this.acidSlowAmp = slowAmp;
+        this.acidWeakAmp = weakAmp;
+        this.plagueLevel = plagueLvl;
+        return this;
+    }
+
+    public TurretProjectileEntity setPlagueLevel(int level) {
+        this.plagueLevel = level;
         return this;
     }
 
@@ -872,9 +897,18 @@ public class TurretProjectileEntity extends AbstractArrow {
             living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, frailtyPercent - 1));
         }
         if (acidStacks > 0 && ModContent.ACID_ETCHING != null) {
-            MobEffectInstance existing = living.getEffect(ModContent.ACID_ETCHING);
-            int nextAmp = existing != null ? Math.min(40, existing.getAmplifier() + acidStacks) : (acidStacks - 1);
-            living.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING, 120, nextAmp));
+            boolean hasExisting = living.hasEffect(ModContent.ACID_ETCHING);
+            double ramp = (!acidRequiresExistingForRamp || hasExisting) ? acidRampAdd : 0.0;
+            com.silenceturrets.effect.AcidEtchingMobEffect.applyAcid(living, acidDurationTicks, acidStacks, ramp, acidCapBonus);
+            if (acidSlowAmp >= 0) {
+                living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, acidDurationTicks, acidSlowAmp));
+            }
+            if (acidWeakAmp >= 0) {
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, acidDurationTicks, acidWeakAmp));
+            }
+        }
+        if (plagueLevel > 0 && ModContent.PLAGUE != null) {
+            living.addEffect(new MobEffectInstance(ModContent.PLAGUE, 200, Math.max(0, plagueLevel - 1)));
         }
         if (paralysisTicks > 0 && ModContent.PARALYSIS != null) {
             living.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paralysisTicks, 0));
@@ -1084,23 +1118,38 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
+            mob.setInvulnerableTime(0);
             mob.hurtServer(serverLevel, serverLevel.damageSources().magic(), turretDamage);
+            mob.setInvulnerableTime(0);
             if (acidStacks > 0 && ModContent.ACID_ETCHING != null) {
-                MobEffectInstance existing = mob.getEffect(ModContent.ACID_ETCHING);
-                int next = existing != null ? Math.min(40, existing.getAmplifier() + acidStacks) : (acidStacks - 1);
-                mob.addEffect(new MobEffectInstance(ModContent.ACID_ETCHING, 140, next));
+                com.silenceturrets.effect.AcidEtchingMobEffect.applyAcid(mob, acidDurationTicks, acidStacks, acidRampAdd, acidCapBonus);
             }
-            if (mortarHypothermia && ModContent.HYPOTHERMIA != null) {
-                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, 0));
+            if (acidSlowAmp >= 0) {
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, acidSlowAmp));
             }
-            if (!mob.isAlive() && owner instanceof BaseTurretEntity turret) {
-                turret.onTurretKill(serverLevel, mob);
+            if (acidWeakAmp >= 0) {
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, acidWeakAmp));
+            }
+            if (plagueLevel > 0 && ModContent.PLAGUE != null) {
+                mob.addEffect(new MobEffectInstance(ModContent.PLAGUE, 200, Math.max(0, plagueLevel - 1)));
+            }
+            if ((mortarHypothermia || dryIceLevel > 0) && ModContent.HYPOTHERMIA != null) {
+                mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 120, Math.max(0, dryIceLevel - 1)));
+            }
+            if (owner instanceof BaseTurretEntity turret) {
+                if (mob instanceof net.minecraft.world.entity.Mob m) {
+                    m.setTarget(turret);
+                }
+                turret.notifyTargetHit(serverLevel, mob, turretDamage);
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(serverLevel, mob);
+                }
             }
         }
         serverLevel.sendParticles(ParticleTypes.SNEEZE, impactPos.x, impactPos.y + 0.3, impactPos.z,
-                16, mortarSplashRadius * 0.35, 0.4, mortarSplashRadius * 0.35, 0.06);
+                18, mortarSplashRadius * 0.38, 0.45, mortarSplashRadius * 0.38, 0.06);
         serverLevel.sendParticles(ParticleTypes.ITEM_SLIME, impactPos.x, impactPos.y + 0.3, impactPos.z,
-                10, mortarSplashRadius * 0.3, 0.3, mortarSplashRadius * 0.3, 0.05);
+                12, mortarSplashRadius * 0.32, 0.35, mortarSplashRadius * 0.32, 0.05);
         if (!TurretConfig.muteTurretSounds()) {
             var sound = ModContent.SOUND_ACID_SPLASH != null ? ModContent.SOUND_ACID_SPLASH.get() : SoundEvents.SPLASH_POTION_BREAK;
             serverLevel.playSound(null, this.blockPosition(), sound, SoundSource.BLOCKS, 0.9F, 0.8F);
