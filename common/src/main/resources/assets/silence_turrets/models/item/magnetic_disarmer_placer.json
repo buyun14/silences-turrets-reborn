@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/magnetic_disarmer_3d",
+  "textures": {
+    "0": "silence_turrets:block/magnetic_disarmer_item",
+    "particle": "silence_turrets:block/magnetic_disarmer_item"
+  }
+}

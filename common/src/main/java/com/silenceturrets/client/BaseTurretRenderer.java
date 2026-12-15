@@ -54,7 +54,12 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
             "textures/entity/turret/healing_pylon_level3.png",
             "textures/entity/turret/healing_pylon_level4.png",
             "textures/entity/turret/alchemist_brew_tower.png",
-            "textures/entity/turret/tactical_radar_tower.png"
+            "textures/entity/turret/tactical_radar_tower.png",
+            "textures/entity/turret/eagle_artillery.png",
+            "textures/entity/turret/scattershot_turret.png",
+            "textures/entity/turret/sparky_cannon.png",
+            "textures/entity/turret/glaive_ricochet_turret.png",
+            "textures/entity/turret/magnetic_disarmer.png"
     );
 
     private final Map<Identifier, DynamicTurretModel> models = new HashMap<>();
@@ -126,6 +131,7 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         state.infernoHeat = inferno ? entity.getInfernoHeat() : 0.0F;
         state.infernoTier = entity.getDefinition().tier();
         state.infernoEyeHeight = entity.getInfernoEyeHeight();
+        state.specialState = entity.getSpecialState();
         state.infernoBeamTargets.clear();
         if (inferno) {
             String csv = entity.getInfernoTargetsCsv();

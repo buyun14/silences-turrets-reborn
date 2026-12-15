@@ -4,6 +4,7 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.block.CoreUpgradeTableBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
+import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
@@ -14,9 +15,12 @@ import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.ClockworkGuardEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import com.silenceturrets.turret.entity.JammerDroneEntity;
+import com.silenceturrets.turret.entity.RollingLogEntity;
+import com.silenceturrets.turret.entity.SpikePileEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import java.util.LinkedHashMap;
@@ -47,6 +51,9 @@ public final class ModContent {
     public static Supplier<EntityType<AmethystCageEntity>> AMETHYST_CAGE_ENTITY;
     public static Supplier<EntityType<JammerDroneEntity>> JAMMER_DRONE_ENTITY;
     public static Supplier<EntityType<HijackedSoulEntity>> HIJACKED_SOUL_ENTITY;
+    public static Supplier<EntityType<ClockworkGuardEntity>> CLOCKWORK_GUARD_ENTITY;
+    public static Supplier<EntityType<SpikePileEntity>> SPIKE_PILE_ENTITY;
+    public static Supplier<EntityType<RollingLogEntity>> ROLLING_LOG_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
@@ -62,6 +69,8 @@ public final class ModContent {
     public static Supplier<Block> SOUL_CATALYST_BLOCK;
     public static Supplier<Block> VOLT_CATALYST_BLOCK;
     public static Supplier<Block> FROST_CATALYST_BLOCK;
+    public static Supplier<TacticalTrapBlock> TACTICAL_LANDMINE_BLOCK;
+    public static Supplier<TacticalTrapBlock> SPRING_TRAP_PAD_BLOCK;
 
     public static Supplier<BlockEntityType<TurretBaseBlockEntity>> TURRET_BASE_BE;
     public static Supplier<BlockEntityType<TeslaTowerBlockEntity>> TESLA_TOWER_BE;

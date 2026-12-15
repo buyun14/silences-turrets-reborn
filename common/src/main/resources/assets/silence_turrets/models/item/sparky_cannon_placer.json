@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/sparky_cannon_3d",
+  "textures": {
+    "0": "silence_turrets:block/sparky_cannon_item",
+    "particle": "silence_turrets:block/sparky_cannon_item"
+  }
+}

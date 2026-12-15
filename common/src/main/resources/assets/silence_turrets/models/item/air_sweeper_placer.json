@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/air_sweeper_3d",
+  "textures": {
+    "0": "silence_turrets:block/air_sweeper_item",
+    "particle": "silence_turrets:block/air_sweeper_item"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/eagle_artillery_3d",
+  "textures": {
+    "0": "silence_turrets:block/eagle_artillery_item",
+    "particle": "silence_turrets:block/eagle_artillery_item"
+  }
+}

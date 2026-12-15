@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "HCH",
+    "GGG"
+  ],
+  "key": {
+    "I": "minecraft:iron_bars",
+    "H": "minecraft:hopper",
+    "C": "silence_turrets:driving_core_2",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:spike_factory_placer"
+  }
+}

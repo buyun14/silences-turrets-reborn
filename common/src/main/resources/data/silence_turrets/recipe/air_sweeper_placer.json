@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BWB",
+    "PCP",
+    "III"
+  ],
+  "key": {
+    "B": "minecraft:breeze_rod",
+    "W": "minecraft:wind_charge",
+    "P": "minecraft:copper_ingot",
+    "C": "silence_turrets:driving_core_2",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:air_sweeper_placer"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/clockwork_barracks_3d",
+  "textures": {
+    "0": "silence_turrets:block/clockwork_barracks_item",
+    "particle": "silence_turrets:block/clockwork_barracks_item"
+  }
+}

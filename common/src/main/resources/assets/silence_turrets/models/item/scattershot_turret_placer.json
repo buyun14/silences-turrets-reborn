@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/scattershot_turret_3d",
+  "textures": {
+    "0": "silence_turrets:block/scattershot_turret_item",
+    "particle": "silence_turrets:block/scattershot_turret_item"
+  }
+}

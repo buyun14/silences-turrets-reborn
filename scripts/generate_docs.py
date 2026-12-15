@@ -101,6 +101,10 @@ VANILLA_ZH = {
     "minecraft:quartz": "下界石英",
     "minecraft:prismarine_crystals": "海晶砂粒",
     "minecraft:lapis_lazuli": "青金石",
+    "minecraft:lapis_block": "青金石块",
+    "minecraft:iron_bars": "铁栏杆",
+    "minecraft:iron_sword": "铁剑",
+    "minecraft:shield": "盾牌",
 }
 
 
@@ -434,6 +438,17 @@ def build_modules_md(modules, armors, zh, recipes) -> str:
         name = zh.get(f"block.silence_turrets.{cid}", cid)
         rec = recipes.get(f"silence_turrets:{cid}", "-")
         lines.append(f"| **{name}** | `{cid}` | {rec} |")
+    lines += [
+        "",
+        "## 4. 战术地面陷阱方块（PvZ / CoC 灵感，共 2 种）",
+        "",
+        "| 名称 | ID | 合成配方 |",
+        "| :--- | :--- | :--- |",
+    ]
+    for tid in ("tactical_landmine", "spring_trap_pad"):
+        name = zh.get(f"block.silence_turrets.{tid}", tid)
+        rec = recipes.get(f"silence_turrets:{tid}", "-")
+        lines.append(f"| **{name}** | `{tid}` | {rec} |")
     lines.append("")
     return "\n".join(lines)
 

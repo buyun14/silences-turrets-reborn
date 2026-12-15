@@ -7,7 +7,10 @@ import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.ClockworkGuardEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
+import com.silenceturrets.turret.entity.RollingLogEntity;
+import com.silenceturrets.turret.entity.SpikePileEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import java.util.HashMap;
 import java.util.List;
@@ -70,6 +73,15 @@ public final class TurretAttackBehaviors {
         register(TurretDefinitions.BEHAVIOR_HEALING_PYLON, TurretAttackBehaviors::healingPylonPulse);
         register(TurretDefinitions.BEHAVIOR_ALCHEMIST_BREW, TurretAttackBehaviors::alchemistBrewPulse);
         register(TurretDefinitions.BEHAVIOR_TACTICAL_RADAR, TurretAttackBehaviors::tacticalRadarPulse);
+        register(TurretDefinitions.BEHAVIOR_CLOCKWORK_BARRACKS, TurretAttackBehaviors::clockworkBarracksPulse);
+        register(TurretDefinitions.BEHAVIOR_SPIKE_FACTORY, TurretAttackBehaviors::spikeFactoryPulse);
+        register(TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY, TurretAttackBehaviors::eagleArtilleryPulse);
+        register(TurretDefinitions.BEHAVIOR_SCATTERSHOT, TurretAttackBehaviors::scattershotAttack);
+        register(TurretDefinitions.BEHAVIOR_AIR_SWEEPER, TurretAttackBehaviors::airSweeperAttack);
+        register(TurretDefinitions.BEHAVIOR_SPARKY_CANNON, TurretAttackBehaviors::sparkyCannonAttack);
+        register(TurretDefinitions.BEHAVIOR_LOG_LAUNCHER, TurretAttackBehaviors::logLauncherAttack);
+        register(TurretDefinitions.BEHAVIOR_GLAIVE_RICOCHET, TurretAttackBehaviors::glaiveRicochetAttack);
+        register(TurretDefinitions.BEHAVIOR_MAGNETIC_DISARMER, TurretAttackBehaviors::magneticDisarmerPulse);
     }
 
     private TurretAttackBehaviors() {
@@ -1350,6 +1362,302 @@ public final class TurretAttackBehaviors {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, turret.getX(), turret.getY() + 1.35, turret.getZ(),
                     4, 0.35, 0.15, 0.35, 0.03);
         }
+        return true;
+    }
+
+    /**
+     * Kingdom Rush Clockwork Barracks: maintains 2 (3 with Multishot) armored Clockwork Knights patrolling rallyPos.
+     */
+    private static boolean clockworkBarracksPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        int maxGuards = stats.multishot() ? 3 : 2;
+        int alive = 0;
+        for (ClockworkGuardEntity g : level.getEntitiesOfClass(ClockworkGuardEntity.class, turret.getBoundingBox().inflate(20.0))) {
+            if (g.isAlive() && turret.getUUID().equals(g.getOwnerTurretUuid())) {
+                alive++;
+            }
+        }
+        if (alive < maxGuards) {
+            BlockPos rally = turret.getBarracksRallyPos();
+            double guardHp = Math.max(24.0, stats.maxHealth() * 0.65);
+            ClockworkGuardEntity.spawnFor(level, turret, rally, guardHp, stats.damage(), stats.protectionPercent(), stats.lifesteal());
+            playTurretSound(level, turret.blockPosition(), SoundEvents.ANVIL_USE, 0.45F, 1.35F);
+        }
+        return true;
+    }
+
+    /**
+     * BTD6 Spike Factory: continuously tosses persistent Spike Piles onto nearby walkable blocks (6 max, 8 w/ Multishot).
+     * Inherits Explosive / Frost / Acid variants from slotted modules!
+     */
+    private static boolean spikeFactoryPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        int maxPiles = stats.multishot() ? 8 : 6;
+        int existing = 0;
+        for (SpikePileEntity p : level.getEntitiesOfClass(SpikePileEntity.class, turret.getBoundingBox().inflate(10.0))) {
+            if (p.isAlive() && turret.getUUID().equals(p.getOwnerTurretUuid())) {
+                existing++;
+            }
+        }
+        if (existing >= maxPiles) {
+            return true;
+        }
+        double radius = Math.min(8.0, stats.range());
+        Vec3 dropPos = null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double ang = level.getRandom().nextDouble() * Math.PI * 2.0;
+            double dist = 1.6 + level.getRandom().nextDouble() * (radius - 1.6);
+            BlockPos cand = BlockPos.containing(turret.getX() + Math.cos(ang) * dist, turret.getY() + 1.0, turret.getZ() + Math.sin(ang) * dist);
+            for (int dy = 0; dy <= 3; dy++) {
+                BlockPos feet = cand.below(dy);
+                BlockPos floor = feet.below();
+                if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                        && !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) {
+                    dropPos = new Vec3(feet.getX() + 0.5, feet.getY() + 0.02, feet.getZ() + 0.5);
+                    break;
+                }
+            }
+            if (dropPos != null) break;
+        }
+        if (dropPos == null) {
+            return false;
+        }
+        int variant = SpikePileEntity.VARIANT_STEEL;
+        if (stats.explosiveRatio() > 0.0) variant = SpikePileEntity.VARIANT_EXPLOSIVE;
+        else if (stats.dryIceLevel() > 0 || stats.cryoInferno()) variant = SpikePileEntity.VARIANT_FROST;
+        else if (stats.acidRampBonus() > 0.0 || stats.plagueLevel() > 0) variant = SpikePileEntity.VARIANT_ACID;
+
+        int charges = 10 + stats.pierce() * 2;
+        SpikePileEntity.spawn(level, turret, dropPos, (float) stats.damage(), charges, variant);
+        spawnBeamParticles(level, turret.position().add(0.0, 1.1, 0.0), dropPos.add(0.0, 0.2, 0.0), ParticleTypes.CRIT, 5);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_DISPENSE, 0.55F, 1.35F);
+        return true;
+    }
+
+    /**
+     * CoC Eagle Artillery:
+     * - Dormant until >= 4 hostiles or a heavy Boss (MaxHP >= 60) enters 48 blocks
+     * - Ignores 8-block inner dead-zone, fires 3 high-altitude sky-plunge orbital shells bypassing walls!
+     */
+    private static boolean eagleArtilleryPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        double range = stats.range();
+        AABB scan = turret.getBoundingBox().inflate(range);
+        List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, scan,
+                e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity)
+                        && turret.distanceToSqr(e) <= range * range);
+        boolean threatThreshold = hostiles.size() >= 4 || hostiles.stream().anyMatch(e -> e.getMaxHealth() >= 60.0F);
+        if (!threatThreshold) {
+            turret.setSpecialState(0);
+            return false;
+        }
+        // Select highest-HP valid target outside the classic 8-block inner dead-zone
+        LivingEntity primary = hostiles.stream()
+                .filter(e -> turret.distanceToSqr(e) >= 64.0)
+                .max(java.util.Comparator.comparingDouble(LivingEntity::getMaxHealth))
+                .orElse(null);
+        if (primary == null) {
+            return false;
+        }
+        boolean wasDormant = turret.getSpecialState() == 0;
+        turret.setSpecialState(1);
+        if (wasDormant) {
+            playTurretSound(level, turret.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, 0.65F, 1.75F);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_ACTIVATE, 0.85F, 1.4F);
+        }
+
+        Vec3 lockPos = primary.position();
+        // Paint dramatic vertical lock-on sky beam over target!
+        for (int y = 0; y <= 14; y += 2) {
+            level.sendParticles(ParticleTypes.FLAME, lockPos.x, lockPos.y + y, lockPos.z, 2, 0.2, 0.1, 0.2, 0.01);
+        }
+        // Launch 3 staggered sky-ascent orbital shells (t+0, t+8, t+16)
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            turret.scheduleDelayedAction(i * 8, () -> {
+                Vec3 origin = turret.position().add(0.0, 1.55, 0.0);
+                Vec3 dst = primary.isAlive() ? primary.position() : lockPos;
+                Vec3 jittered = dst.add((idx - 1) * 0.8, 0.0, (idx == 1 ? 0.6 : -0.4));
+                TurretProjectileEntity shell = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                        .setStyle(ProjectileStyle.EAGLE_SHELL)
+                        .configure((float) stats.damage(), 2, 0, 0.0F, stats.fireSeconds(), stats.dryIceLevel(),
+                                stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setEagleOrbital(jittered);
+                shell.shoot(0.0, 1.0, 0.0, 1.85F, 2.0F);
+                level.addFreshEntity(shell);
+                level.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 10, 0.3, 0.2, 0.3, 0.08);
+                playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0F, 0.72F + idx * 0.08F);
+            });
+        }
+        return true;
+    }
+
+    /**
+     * CoC Scattershot: hurls heavy molten boulder that shatters into a 55° forward cone of 5 shrapnel stones!
+     */
+    private static boolean scattershotAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.position().add(0.0, 1.05, 0.0);
+        Vec3 delta = target.getBoundingBox().getCenter().subtract(origin);
+        double horizDist = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
+        Vec3 lobAim = new Vec3(delta.x, delta.y + horizDist * 0.22, delta.z);
+        int shrapnel = stats.multishot() ? 7 : 5;
+
+        TurretProjectileEntity boulder = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.MOLTEN_BOULDER)
+                .configure((float) stats.damage(), 2 + stats.knockback(), 0, (float) stats.explosiveRatio(),
+                        Math.max(4, stats.fireSeconds()), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                .setScattershotCone(shrapnel)
+                .setMaxLifeTicks(90);
+        boulder.shoot(lobAim.x, lobAim.y, lobAim.z, 1.35F, stats.spreadDegrees());
+        level.addFreshEntity(boulder);
+
+        level.sendParticles(ParticleTypes.LAVA, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.05);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.FIRECHARGE_USE, 0.85F, 0.75F);
+        return true;
+    }
+
+    /**
+     * CoC Air Sweeper: blasts a huge 50° 3D gust wave shoving flying & approaching mobs far backward!
+     */
+    private static boolean airSweeperAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.position().add(0.0, 0.9, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        Vec3 fwd = aim.lengthSqr() > 1.0E-4 ? aim.normalize() : new Vec3(0.0, 0.0, 1.0);
+        double range = stats.range();
+        double pushStrength = 1.65 + stats.knockback() * 0.25;
+
+        AABB coneBox = turret.getBoundingBox().inflate(range);
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, coneBox)) {
+            if (!mob.isAlive() || !(mob instanceof Enemy) || mob instanceof BaseTurretEntity) {
+                continue;
+            }
+            Vec3 toMob = mob.getBoundingBox().getCenter().subtract(origin);
+            double dist = toMob.length();
+            if (dist < 0.2 || dist > range) continue;
+            double dot = toMob.scale(1.0 / dist).dot(fwd);
+            if (dot < 0.62) continue; // ~52° half-cone
+            TempZeroGravity.apply(level, mob, 10);
+            mob.push(fwd.x * pushStrength, Math.max(0.32, fwd.y * 0.5 + 0.28), fwd.z * pushStrength);
+            mob.needsSync = true;
+            if (stats.damage() > 0.0) {
+                mob.setInvulnerableTime(0);
+                mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage());
+            }
+            if (stats.dryIceLevel() > 0) {
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel() - 1)));
+            }
+        }
+        // Render expanding 3D gust wave rings along cone!
+        for (int step = 2; step <= (int) Math.min(12, range); step += 2) {
+            Vec3 pt = origin.add(fwd.scale(step));
+            level.sendParticles(ParticleTypes.GUST, pt.x, pt.y, pt.z, 2, step * 0.14, 0.35, step * 0.14, 0.02);
+        }
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.95F, 0.85F);
+        return true;
+    }
+
+    /**
+     * CR Sparky Cannon: fires colossal Stage-3 charged plasma-electro nuke orb (4.5-block blast!).
+     */
+    private static boolean sparkyCannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.position().add(0.0, 0.95, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        TurretProjectileEntity blast = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.SPARKY_BLAST)
+                .configure((float) stats.damage(), 2 + stats.knockback(), 0, 0.0F, stats.fireSeconds(),
+                        stats.dryIceLevel(), stats.frailtyPercent(), 0, 70, stats.lifesteal())
+                .setDamageKind(TurretProjectileEntity.DamageKind.LIGHTNING)
+                .setSparkyBlast(4.5)
+                .setMaxLifeTicks(60);
+        blast.shoot(aim.x, aim.y, aim.z, 0.95F, stats.spreadDegrees());
+        level.addFreshEntity(blast);
+
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 24, 0.5, 0.5, 0.5, 0.18);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), 0.9F, 0.7F);
+        return true;
+    }
+
+    /**
+     * CR Log Launcher: launches a spinning 3D spiked timber log rolling 12.5 blocks across terrain!
+     */
+    private static boolean logLauncherAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.position().add(0.0, 0.1, 0.0);
+        Vec3 dir = target.position().subtract(origin);
+        RollingLogEntity.spawn(level, turret, origin.add(dir.multiply(1.0, 0.0, 1.0).normalize().scale(0.9)),
+                dir, (float) stats.damage(), stats.knockback());
+        level.sendParticles(ParticleTypes.CLOUD, turret.getX(), turret.getY() + 0.5, turret.getZ(), 6, 0.3, 0.2, 0.3, 0.05);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.PISTON_EXTEND, 0.85F, 0.8F);
+        return true;
+    }
+
+    /**
+     * BTD6 Glaive Ricochet Tower: throws spinning 3D glaive disc physically bouncing up to 6-10 targets!
+     */
+    private static boolean glaiveRicochetAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        Vec3 origin = turret.position().add(0.0, 0.85, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        int bounces = 6 + stats.pierce() * 2 + (stats.multishot() ? 2 : 0);
+
+        TurretProjectileEntity disc = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.GLAIVE_DISC)
+                .configure((float) stats.damage(), stats.knockback(), 0, (float) stats.explosiveRatio(),
+                        stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                .setRicochetBounces(bounces)
+                .setMaxLifeTicks(80);
+        disc.setNoGravity(true);
+        disc.shoot(aim.x, aim.y, aim.z, 1.85F, stats.spreadDegrees());
+        level.addFreshEntity(disc);
+
+        playTurretSound(level, turret.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.75F, 1.55F);
+        return true;
+    }
+
+    /**
+     * PvZ Magnet-shroom inspired Magnetic Disarmer:
+     * - Pulses electromagnetic shock to strip armor (Frailty IV), interrupt shields (Weakness II),
+     *   and deal bonus lightning damage scaling with the victim's armor value!
+     */
+    private static boolean magneticDisarmerPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        double range = stats.range();
+        int maxTargets = stats.multishot() ? 6 : 4;
+        Vec3 origin = turret.position().add(0.0, 1.0, 0.0);
+        List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, turret.getBoundingBox().inflate(range),
+                        e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity))
+                .stream()
+                .sorted(java.util.Comparator.<LivingEntity>comparingInt(LivingEntity::getArmorValue).reversed()
+                        .thenComparingDouble(turret::distanceToSqr))
+                .limit(maxTargets)
+                .toList();
+        if (victims.isEmpty()) {
+            return false;
+        }
+        for (LivingEntity mob : victims) {
+            float dmg = (float) (stats.damage() + mob.getArmorValue() * 0.65);
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+                if (ModContent.FRAILTY != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 160, 3)); // +40% vuln!
+                }
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
+                Vec3 pull = origin.subtract(mob.position()).multiply(1.0, 0.0, 1.0);
+                if (pull.lengthSqr() > 1.0E-4) {
+                    pull = pull.normalize().scale(0.32);
+                    mob.push(pull.x, 0.12, pull.z);
+                    mob.needsSync = true;
+                }
+                ElementalReactionHandler.tryReact(level, turret, mob, dmg, ElementalReactionHandler.Element.ELECTRIC);
+                spawnBeamParticles(level, origin, mob.getBoundingBox().getCenter(), ParticleTypes.ELECTRIC_SPARK, 6);
+                if (!mob.isAlive()) {
+                    turret.onTurretKill(level, mob);
+                }
+            }
+            if (mob.isAlive()) {
+                mob.setInvulnerableTime(0);
+            }
+        }
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_DEACTIVATE, 0.65F, 1.65F);
         return true;
     }
 

@@ -25,4 +25,5 @@ public class TurretRenderState extends LivingEntityRenderState {
     public int infernoTier = 1;
     public double infernoEyeHeight = 1.3125;
     public final List<Vec3> infernoBeamTargets = new ArrayList<>();
+    public int specialState = 0;
 }

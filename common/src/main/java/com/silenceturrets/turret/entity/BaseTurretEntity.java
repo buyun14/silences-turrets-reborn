@@ -89,6 +89,8 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> DATA_BUFF_FLAGS =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SPECIAL_STATE =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
 
     public static final int BUFF_ALCHEMIST_BREW = 1;
     public static final int BUFF_RADAR_AURA = 2;
@@ -154,6 +156,9 @@ public class BaseTurretEntity extends PathfinderMob {
     private boolean highGroundActive = false;
     private boolean redstoneSuppressed = false;
     private int lastSyncedBuffFlags = 0;
+    private int sparkyChargeTick = 0;
+    @Nullable
+    private BlockPos barracksRallyPos;
     @Nullable
     private LivingEntity lockedTarget;
     @Nullable
@@ -185,6 +190,7 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_INFERNO_HEAT, 0.0F);
         builder.define(DATA_INFERNO_TARGETS, "");
         builder.define(DATA_BUFF_FLAGS, 0);
+        builder.define(DATA_SPECIAL_STATE, 0);
     }
 
     public void setDefinition(TurretDefinition def) {
@@ -397,9 +403,36 @@ public class BaseTurretEntity extends PathfinderMob {
         return (getBuffFlags() & BUFF_REDSTONE_HOLD) != 0;
     }
 
+    public int getSpecialState() {
+        return this.entityData.get(DATA_SPECIAL_STATE);
+    }
+
+    public void setSpecialState(int value) {
+        if (this.entityData.get(DATA_SPECIAL_STATE) != value) {
+            this.entityData.set(DATA_SPECIAL_STATE, value);
+        }
+    }
+
+    public BlockPos getBarracksRallyPos() {
+        if (this.barracksRallyPos != null) {
+            return this.barracksRallyPos;
+        }
+        return this.blockPosition().offset(0, 0, 3);
+    }
+
+    public void setBarracksRallyPos(BlockPos pos) {
+        this.barracksRallyPos = pos.immutable();
+    }
+
     public int getComparatorSignal() {
         if (isInfernoTower()) {
             return Mth.clamp(Math.round(getInfernoHeat() * 15.0F), 0, 15);
+        }
+        if (TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(getDefinition().attackBehaviorId())) {
+            return Mth.clamp(getSpecialState() * 5, 0, 15);
+        }
+        if (TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY.equals(getDefinition().attackBehaviorId())) {
+            return getSpecialState() > 0 ? 15 : 0;
         }
         if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(getDefinition().attackBehaviorId())) {
             return radarCallCooldown <= 0 ? 15 : Math.max(1, 15 - (radarCallCooldown * 14) / 500);
@@ -701,6 +734,46 @@ public class BaseTurretEntity extends PathfinderMob {
         // Dedicated continuous CoC Inferno / Cryo Inferno Tower beam state machine
         if (isInfernoTower()) {
             tickInfernoTower(serverLevel, def, stats);
+            return;
+        }
+
+        // Dedicated CR Sparky Cannon 3-stage visible coil charge state machine (0 -> 1 -> 2 -> 3 -> NUKE!)
+        if (TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(def.attackBehaviorId())) {
+            int stage = getSpecialState();
+            int ticksPerStage = Math.max(12, stats.cooldownTicks() / 3);
+            if (stage < 3) {
+                sparkyChargeTick++;
+                if (sparkyChargeTick >= ticksPerStage) {
+                    sparkyChargeTick = 0;
+                    int next = stage + 1;
+                    setSpecialState(next);
+                    serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 0.95, this.getZ(),
+                            6 + next * 4, 0.45, 0.35, 0.45, 0.08);
+                    if (!TurretConfig.muteTurretSounds()) {
+                        serverLevel.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                                SoundSource.BLOCKS, 0.55F, 0.75F + next * 0.35F);
+                    }
+                }
+                return;
+            }
+            // Fully charged (Stage 3): wait for valid target, then unleash devastating super-blast & reset charge!
+            if (standbyTicks > 0) {
+                standbyTicks--;
+                return;
+            }
+            if (!TurretTargeting.isValidTarget(this, lockedTarget, stats.range())) {
+                lockedTarget = TurretTargeting.findBestTarget(this, stats.range());
+            }
+            if (lockedTarget == null) {
+                standbyTicks = 6;
+                return;
+            }
+            lookAtTarget(lockedTarget);
+            TurretAttackBehavior sparkyBehavior = TurretAttackBehaviors.get(def.attackBehaviorId());
+            if (sparkyBehavior.perform(serverLevel, this, lockedTarget, stats)) {
+                setSpecialState(0);
+                sparkyChargeTick = 0;
+            }
             return;
         }
 
@@ -1207,6 +1280,17 @@ public class BaseTurretEntity extends PathfinderMob {
         float mitigated = (float) (amount * (1.0 - stats.protectionPercent()));
         boolean result = super.hurtServer(level, source, mitigated);
 
+        // Authentic CR Sparky counterplay: heavy blast/zap shocks reset 2 charge stages!
+        if (result && TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(def.attackBehaviorId())
+                && (source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION) || amount >= 8.0F)) {
+            int curStage = getSpecialState();
+            if (curStage > 0) {
+                setSpecialState(Math.max(0, curStage - 2));
+                sparkyChargeTick = 0;
+                level.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.0, this.getZ(), 10, 0.4, 0.3, 0.4, 0.05);
+            }
+        }
+
         if (result && attacker instanceof LivingEntity livingAttacker && !(attacker instanceof Player)) {
             if (stats.spikeDamage() > 0.0) {
                 livingAttacker.hurtServer(level, level.damageSources().thorns(this), (float) stats.spikeDamage());
@@ -1439,6 +1523,27 @@ public class BaseTurretEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
+        // Quick-set Clockwork Barracks Rally Point 5 blocks in player's look direction via Shift + Empty-Hand Right-Click!
+        if (TurretDefinitions.BEHAVIOR_CLOCKWORK_BARRACKS.equals(getDefinition().attackBehaviorId())
+                && player.isShiftKeyDown() && held.isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                Vec3 look = player.getLookAngle().multiply(1.0, 0.0, 1.0);
+                if (look.lengthSqr() < 1.0E-4) look = new Vec3(0.0, 0.0, 1.0);
+                else look = look.normalize();
+                BlockPos rally = BlockPos.containing(this.getX() + look.x * 5.0, this.getY(), this.getZ() + look.z * 5.0);
+                setBarracksRallyPos(rally);
+                for (ClockworkGuardEntity g : sp.level().getEntitiesOfClass(ClockworkGuardEntity.class, this.getBoundingBox().inflate(20.0))) {
+                    if (this.getUUID().equals(g.getOwnerTurretUuid())) {
+                        g.setRallyPos(rally);
+                    }
+                }
+                sp.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, rally.getX() + 0.5, rally.getY() + 0.8, rally.getZ() + 0.5,
+                        10, 0.4, 0.4, 0.4, 0.04);
+                sp.sendOverlayMessage(Component.translatable("message.silence_turrets.barracks_rally_set",
+                        rally.getX(), rally.getY(), rally.getZ()));
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             Services.PLATFORM.openTurretMenu(serverPlayer, this);
         }
@@ -1472,6 +1577,9 @@ public class BaseTurretEntity extends PathfinderMob {
         output.putInt("TargetMode", getTargetMode().id());
         output.putInt("TargetPriority", getTargetPriority().id());
         output.putBoolean("InfernoMultiMode", isInfernoMultiMode());
+        if (this.barracksRallyPos != null) {
+            output.putLong("BarracksRallyPos", this.barracksRallyPos.asLong());
+        }
         if (this.basePos != null) {
             output.putLong("BasePos", this.basePos.asLong());
         }
@@ -1493,6 +1601,8 @@ public class BaseTurretEntity extends PathfinderMob {
         setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
         setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
         setInfernoMultiMode(input.getBooleanOr("InfernoMultiMode", false));
+        long savedRally = input.getLongOr("BarracksRallyPos", Long.MIN_VALUE);
+        this.barracksRallyPos = savedRally != Long.MIN_VALUE ? BlockPos.of(savedRally) : null;
         long savedBase = input.getLongOr("BasePos", Long.MIN_VALUE);
         this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);

@@ -119,6 +119,14 @@ public class TurretProjectileEntity extends AbstractArrow {
     private boolean catalystBlazeSplash = false;
     private boolean catalystSteam = false;
     private boolean alchemyConcoction = false;
+    // Phase 2 iconic projectile traits
+    private int ricochetBouncesLeft = 0;
+    private final Set<Integer> ricochetHitIds = new HashSet<>();
+    private int scattershotConeCount = 0;
+    @Nullable
+    private Vec3 eagleOrbitalTarget = null;
+    private boolean eagleDescending = false;
+    private double sparkyBlastRadius = 0.0;
 
     // Lightweight server-side homing missile guidance
     private int homingStartTick = -1;
@@ -161,6 +169,30 @@ public class TurretProjectileEntity extends AbstractArrow {
 
     public TurretProjectileEntity setAlchemyConcoction(boolean enabled) {
         this.alchemyConcoction = enabled;
+        return this;
+    }
+
+    public TurretProjectileEntity setRicochetBounces(int bounces) {
+        this.ricochetBouncesLeft = Math.max(0, bounces);
+        return this;
+    }
+
+    public TurretProjectileEntity setScattershotCone(int shrapnelCount) {
+        this.scattershotConeCount = Math.max(0, shrapnelCount);
+        return this;
+    }
+
+    public TurretProjectileEntity setEagleOrbital(Vec3 targetPos) {
+        this.eagleOrbitalTarget = targetPos;
+        this.eagleDescending = false;
+        this.setNoGravity(true);
+        this.maxLifeTicks = 80;
+        return this;
+    }
+
+    public TurretProjectileEntity setSparkyBlast(double radius) {
+        this.sparkyBlastRadius = Math.max(0.0, radius);
+        this.setNoGravity(true);
         return this;
     }
 
@@ -398,6 +430,16 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (eagleOrbitalTarget != null && !eagleDescending && this.tickCount >= 14) {
+                // Transition from sky-ascent to high-altitude orbital plunge straight onto target!
+                eagleDescending = true;
+                this.setPos(eagleOrbitalTarget.x, eagleOrbitalTarget.y + 26.0, eagleOrbitalTarget.z);
+                this.setDeltaMovement(0.0, -2.15, 0.0);
+                this.needsSync = true;
+                serverLevel.sendParticles(ParticleTypes.FLAME, eagleOrbitalTarget.x, eagleOrbitalTarget.y + 0.5, eagleOrbitalTarget.z,
+                        12, 0.8, 0.1, 0.8, 0.04);
+                return;
+            }
             if (!isShooterHostile()) {
                 checkCatalystPassThrough(serverLevel);
             }
@@ -720,6 +762,47 @@ public class TurretProjectileEntity extends AbstractArrow {
 
         if (cloudLift) {
             detonateCloudBurst(serverLevel, result.getLocation(), living);
+            this.discard();
+            return;
+        }
+
+        if (eagleOrbitalTarget != null) {
+            detonateEagleOrbital(serverLevel, result.getLocation());
+            this.discard();
+            return;
+        }
+
+        if (sparkyBlastRadius > 0.0) {
+            detonateSparkyBlast(serverLevel, result.getLocation());
+            this.discard();
+            return;
+        }
+
+        if (scattershotConeCount > 0) {
+            living.setInvulnerableTime(0);
+            if (living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage)) {
+                applyOnHitEffects(serverLevel, living, owner);
+            }
+            if (living.isAlive()) {
+                living.setInvulnerableTime(0);
+            }
+            detonateScattershotCone(serverLevel, result.getLocation(), this.getDeltaMovement(), living);
+            this.discard();
+            return;
+        }
+
+        if (ricochetBouncesLeft > 0) {
+            ricochetHitIds.add(living.getId());
+            living.setInvulnerableTime(0);
+            if (living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage)) {
+                applyOnHitEffects(serverLevel, living, owner);
+            }
+            if (living.isAlive()) {
+                living.setInvulnerableTime(0);
+            }
+            if (tryRicochetToNext(serverLevel, living)) {
+                return;
+            }
             this.discard();
             return;
         }
@@ -1464,6 +1547,150 @@ public class TurretProjectileEntity extends AbstractArrow {
         return null;
     }
 
+    private boolean tryRicochetToNext(ServerLevel serverLevel, LivingEntity justHit) {
+        if (ricochetBouncesLeft <= 0) {
+            return false;
+        }
+        Vec3 from = justHit.getBoundingBox().getCenter();
+        LivingEntity next = serverLevel.getEntitiesOfClass(LivingEntity.class,
+                        justHit.getBoundingBox().inflate(7.0),
+                        e -> e.isAlive() && !ricochetHitIds.contains(e.getId()) && canDamageTarget(e))
+                .stream()
+                .min(Comparator.comparingDouble(justHit::distanceToSqr))
+                .orElse(null);
+        if (next == null) {
+            return false;
+        }
+        ricochetBouncesLeft--;
+        Vec3 to = next.getBoundingBox().getCenter();
+        Vec3 dir = to.subtract(from);
+        double len = dir.length();
+        if (len < 1.0E-4) {
+            return false;
+        }
+        double spd = Math.max(1.5, this.getDeltaMovement().length());
+        Vec3 vel = dir.scale(spd / len);
+        this.setPos(from.x, from.y, from.z);
+        this.setDeltaMovement(vel);
+        this.needsSync = true;
+        for (int s = 1; s <= 5; s++) {
+            Vec3 p = from.lerp(to, s / 5.0);
+            serverLevel.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
+        }
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, justHit.blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.3F, 1.85F);
+        }
+        return true;
+    }
+
+    private void detonateScattershotCone(ServerLevel serverLevel, Vec3 impactPos, Vec3 incomingVel, @Nullable LivingEntity primary) {
+        Entity owner = this.getOwner();
+        BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+        Vec3 horiz = new Vec3(incomingVel.x, 0.0, incomingVel.z);
+        if (horiz.lengthSqr() < 1.0E-4) {
+            horiz = new Vec3(0.0, 0.0, 1.0);
+        } else {
+            horiz = horiz.normalize();
+        }
+        float shrapnelDmg = turretDamage * 0.58F;
+        double baseYaw = Math.atan2(horiz.z, horiz.x);
+        int count = Math.max(3, scattershotConeCount);
+        for (int i = 0; i < count; i++) {
+            double frac = (count == 1) ? 0.0 : ((i / (double) (count - 1)) - 0.5);
+            double angle = baseYaw + frac * Math.toRadians(55.0);
+            Vec3 coneDir = new Vec3(Math.cos(angle), 0.14, Math.sin(angle)).normalize();
+            if (ownerTurret != null) {
+                TurretProjectileEntity shard = TurretProjectileEntity.create(serverLevel, ownerTurret,
+                                impactPos.x + coneDir.x * 0.6, impactPos.y + 0.25, impactPos.z + coneDir.z * 0.6)
+                        .setStyle(ProjectileStyle.STICKY_BOMB)
+                        .configure(shrapnelDmg, 1, 0, 0.0F, 4, dryIceLevel, frailtyPercent, 0, 0, 0.0)
+                        .setMaxLifeTicks(16);
+                shard.shoot(coneDir.x, coneDir.y, coneDir.z, 1.55F, 2.0F);
+                serverLevel.addFreshEntity(shard);
+            }
+        }
+        serverLevel.sendParticles(ParticleTypes.LAVA, impactPos.x, impactPos.y + 0.3, impactPos.z, 14, 0.6, 0.35, 0.6, 0.08);
+        serverLevel.sendParticles(ParticleTypes.FLAME, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, 0.7, 0.35, 0.7, 0.08);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.75F, 1.2F);
+        }
+    }
+
+    private void detonateEagleOrbital(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+        BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+        AABB blast = new AABB(impactPos, impactPos).inflate(4.0);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            double dist = Math.sqrt(mob.distanceToSqr(impactPos));
+            float falloff = (float) Math.clamp(1.0 - (dist / 5.5) * 0.45, 0.55, 1.0);
+            float dmg = turretDamage * falloff;
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), dmg)) {
+                Vec3 push = mob.position().subtract(impactPos).multiply(1.0, 0.0, 1.0);
+                if (push.lengthSqr() > 1.0E-4) {
+                    push = push.normalize();
+                    mob.push(push.x * 0.85, 0.48, push.z * 0.85);
+                    mob.needsSync = true;
+                }
+                ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.KINETIC_HEAVY);
+                if (ownerTurret != null) {
+                    ownerTurret.notifyTargetHit(serverLevel, mob, dmg);
+                    if (!mob.isAlive()) {
+                        ownerTurret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            if (mob.isAlive()) {
+                mob.setInvulnerableTime(0);
+            }
+        }
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, impactPos.x, impactPos.y + 0.5, impactPos.z, 1, 0.0, 0.0, 0.0, 0.0);
+        serverLevel.sendParticles(ParticleTypes.FLAME, impactPos.x, impactPos.y + 0.3, impactPos.z, 28, 2.2, 0.5, 2.2, 0.12);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.25F, 0.8F);
+        }
+    }
+
+    private void detonateSparkyBlast(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+        BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+        AABB blast = new AABB(impactPos, impactPos).inflate(sparkyBlastRadius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), turretDamage)) {
+                if (ModContent.PARALYSIS != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 70, 5));
+                }
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
+                ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, turretDamage, ElementalReactionHandler.Element.ELECTRIC);
+                if (ownerTurret != null) {
+                    if (lifesteal > 0.0 && ownerTurret.isAlive()) {
+                        ownerTurret.heal((float) lifesteal);
+                    }
+                    ownerTurret.notifyTargetHit(serverLevel, mob, turretDamage);
+                    if (!mob.isAlive()) {
+                        ownerTurret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            if (mob.isAlive()) {
+                mob.setInvulnerableTime(0);
+            }
+        }
+        serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, impactPos.x, impactPos.y + 0.4, impactPos.z, 40, 2.4, 0.8, 2.4, 0.22);
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, impactPos.x, impactPos.y + 0.5, impactPos.z, 1, 0.0, 0.0, 0.0, 0.0);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 1.0F, 0.85F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.1F, 1.05F);
+        }
+    }
+
     private void spawnImpactBurst(ServerLevel serverLevel, double x, double y, double z) {
         ParticleOptions impact = getStyle().impactParticle();
         if (impact != null) {
@@ -1495,6 +1722,21 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             if (cloudLift) {
                 detonateCloudBurst(serverLevel, result.getLocation(), null);
+                this.discard();
+                return;
+            }
+            if (eagleOrbitalTarget != null) {
+                detonateEagleOrbital(serverLevel, result.getLocation());
+                this.discard();
+                return;
+            }
+            if (sparkyBlastRadius > 0.0) {
+                detonateSparkyBlast(serverLevel, result.getLocation());
+                this.discard();
+                return;
+            }
+            if (scattershotConeCount > 0) {
+                detonateScattershotCone(serverLevel, result.getLocation(), this.getDeltaMovement(), null);
                 this.discard();
                 return;
             }

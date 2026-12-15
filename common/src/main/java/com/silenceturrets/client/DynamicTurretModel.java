@@ -34,6 +34,16 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     private final ModelPart alchemistVials;
     @Nullable
     private final ModelPart radarDish;
+    @Nullable
+    private final ModelPart rotorPart;
+    @Nullable
+    private final ModelPart wingsLeft;
+    @Nullable
+    private final ModelPart wingsRight;
+    @Nullable
+    private final ModelPart bannerPart;
+    @Nullable
+    private final ModelPart coilPart;
 
     public DynamicTurretModel(ModelPart root, List<String> yawNames, List<String> pitchNames) {
         super(root);
@@ -50,6 +60,11 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
         this.isInfernoSpire = (infernoEye != null);
         this.alchemistVials = root.hasChild("VIALS") ? root.getChild("VIALS") : null;
         this.radarDish = root.hasChild("DISH") ? root.getChild("DISH") : null;
+        this.rotorPart = root.hasChild("ROTOR") ? root.getChild("ROTOR") : null;
+        this.wingsLeft = root.hasChild("WINGS_L") ? root.getChild("WINGS_L") : null;
+        this.wingsRight = root.hasChild("WINGS_R") ? root.getChild("WINGS_R") : null;
+        this.bannerPart = root.hasChild("BANNER") ? root.getChild("BANNER") : null;
+        this.coilPart = root.hasChild("COIL") ? root.getChild("COIL") : null;
     }
 
     private static List<ModelPart> resolveParts(ModelPart root, List<String> names) {
@@ -134,6 +149,27 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             radarDish.yRot = t * 0.095F;
             radarDish.xRot = -0.22F + Mth.sin(t * 0.06F) * 0.10F;
             return;
+        }
+        float t = state.ageInTicks;
+        if (rotorPart != null) {
+            rotorPart.yRot = t * 0.35F;
+        }
+        if (bannerPart != null) {
+            bannerPart.zRot = Mth.sin(t * 0.12F) * 0.16F;
+        }
+        if (wingsLeft != null && wingsRight != null) {
+            boolean awakened = state.specialState > 0;
+            float spread = awakened ? 0.55F + Mth.sin(t * 0.18F) * 0.08F : -0.35F;
+            wingsLeft.zRot = -spread;
+            wingsRight.zRot = spread;
+        }
+        if (coilPart != null) {
+            float charge = state.specialState / 3.0F;
+            coilPart.yRot = t * (0.04F + charge * 0.32F);
+            float pulse = 1.0F + charge * 0.18F + Mth.sin(t * 0.45F) * 0.04F * charge;
+            coilPart.xScale = pulse;
+            coilPart.yScale = pulse;
+            coilPart.zScale = pulse;
         }
         float yawRad = state.yRot * ((float) Math.PI / 180.0F);
         float pitchRad = state.xRot * ((float) Math.PI / 180.0F);

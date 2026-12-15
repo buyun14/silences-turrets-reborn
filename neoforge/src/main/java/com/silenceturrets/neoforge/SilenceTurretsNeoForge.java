@@ -7,6 +7,7 @@ import com.silenceturrets.block.LaboratoryBlock;
 import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
@@ -27,6 +28,7 @@ import com.silenceturrets.effect.PlagueMobEffect;
 import com.silenceturrets.effect.SoulBurningMobEffect;
 import com.silenceturrets.effect.StickyBombMobEffect;
 import com.silenceturrets.item.CatalystBlockItem;
+import com.silenceturrets.item.TacticalTrapBlockItem;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
 import com.silenceturrets.item.TurretModuleItem;
@@ -44,9 +46,12 @@ import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.ClockworkGuardEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import com.silenceturrets.turret.entity.JammerDroneEntity;
+import com.silenceturrets.turret.entity.RollingLogEntity;
+import com.silenceturrets.turret.entity.SpikePileEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import net.minecraft.core.registries.Registries;
@@ -153,6 +158,12 @@ public final class SilenceTurretsNeoForge {
         DeferredBlock<ProjectileCatalystBlock> frostCatalyst = BLOCKS.registerBlock("frost_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.FROST, p),
                 p -> p.strength(2.5F, 5.0F).sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 11));
+        DeferredBlock<TacticalTrapBlock> landmine = BLOCKS.registerBlock("tactical_landmine",
+                p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.LANDMINE, p),
+                p -> p.strength(1.5F, 4.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> s.getValue(TacticalTrapBlock.ARMED) ? 6 : 0));
+        DeferredBlock<TacticalTrapBlock> springPad = BLOCKS.registerBlock("spring_trap_pad",
+                p -> new TacticalTrapBlock(TacticalTrapBlock.Kind.SPRING_PAD, p),
+                p -> p.strength(2.0F, 5.0F).sound(SoundType.METAL).noOcclusion());
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
         ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
@@ -167,6 +178,8 @@ public final class SilenceTurretsNeoForge {
         ModContent.SOUL_CATALYST_BLOCK = () -> soulCatalyst.get();
         ModContent.VOLT_CATALYST_BLOCK = () -> voltCatalyst.get();
         ModContent.FROST_CATALYST_BLOCK = () -> frostCatalyst.get();
+        ModContent.TACTICAL_LANDMINE_BLOCK = landmine;
+        ModContent.SPRING_TRAP_PAD_BLOCK = springPad;
 
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("core_upgrade_table", coreTable);
@@ -181,6 +194,8 @@ public final class SilenceTurretsNeoForge {
         ITEMS.registerItem("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst.get(), p.useBlockDescriptionPrefix()));
         ITEMS.registerItem("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst.get(), p.useBlockDescriptionPrefix()));
         ITEMS.registerItem("frost_catalyst", p -> new CatalystBlockItem(frostCatalyst.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("tactical_landmine", p -> new TacticalTrapBlockItem(landmine.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("spring_trap_pad", p -> new TacticalTrapBlockItem(springPad.get(), p.useBlockDescriptionPrefix()));
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(
@@ -236,6 +251,24 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("hijacked_soul"))));
+        DeferredHolder<EntityType<?>, EntityType<ClockworkGuardEntity>> guardEntity = ENTITIES.register("clockwork_guard", () ->
+                EntityType.Builder.of(ClockworkGuardEntity::new, MobCategory.MISC)
+                        .sized(0.65F, 1.15F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("clockwork_guard"))));
+        DeferredHolder<EntityType<?>, EntityType<SpikePileEntity>> spikeEntity = ENTITIES.register("spike_pile", () ->
+                EntityType.Builder.of(SpikePileEntity::new, MobCategory.MISC)
+                        .sized(0.75F, 0.35F)
+                        .clientTrackingRange(64)
+                        .updateInterval(4)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("spike_pile"))));
+        DeferredHolder<EntityType<?>, EntityType<RollingLogEntity>> logEntity = ENTITIES.register("rolling_log", () ->
+                EntityType.Builder.of(RollingLogEntity::new, MobCategory.MISC)
+                        .sized(1.6F, 0.85F)
+                        .clientTrackingRange(64)
+                        .updateInterval(1)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("rolling_log"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
@@ -243,6 +276,9 @@ public final class SilenceTurretsNeoForge {
         ModContent.AMETHYST_CAGE_ENTITY = cageEntity;
         ModContent.JAMMER_DRONE_ENTITY = jammerEntity;
         ModContent.HIJACKED_SOUL_ENTITY = soulEntity;
+        ModContent.CLOCKWORK_GUARD_ENTITY = guardEntity;
+        ModContent.SPIKE_PILE_ENTITY = spikeEntity;
+        ModContent.ROLLING_LOG_ENTITY = logEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
@@ -401,6 +437,7 @@ public final class SilenceTurretsNeoForge {
         event.put(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineEntity.createAttributes().build());
         event.put(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
         event.put(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneEntity.createAttributes().build());
+        event.put(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardEntity.createAttributes().build());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

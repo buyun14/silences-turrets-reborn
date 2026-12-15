@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GNG",
+    "ECE",
+    "OOO"
+  ],
+  "key": {
+    "G": "minecraft:gold_block",
+    "N": "minecraft:nether_star",
+    "E": "minecraft:firework_rocket",
+    "C": "silence_turrets:driving_core_4",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "silence_turrets:eagle_artillery_placer"
+  }
+}

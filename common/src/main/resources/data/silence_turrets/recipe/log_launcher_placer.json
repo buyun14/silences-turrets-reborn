@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ILI",
+    "PCP",
+    "OOO"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:oak_log",
+    "P": "minecraft:piston",
+    "C": "silence_turrets:driving_core_2",
+    "O": "minecraft:stone_bricks"
+  },
+  "result": {
+    "id": "silence_turrets:log_launcher_placer"
+  }
+}

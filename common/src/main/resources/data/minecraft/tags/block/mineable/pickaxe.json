@@ -12,6 +12,8 @@
     "silence_turrets:blaze_catalyst",
     "silence_turrets:soul_catalyst",
     "silence_turrets:volt_catalyst",
-    "silence_turrets:frost_catalyst"
+    "silence_turrets:frost_catalyst",
+    "silence_turrets:tactical_landmine",
+    "silence_turrets:spring_trap_pad"
   ]
 }

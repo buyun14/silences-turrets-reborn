@@ -1,0 +1,7 @@
+{
+  "parent": "silence_turrets:custom/log_launcher_3d",
+  "textures": {
+    "0": "silence_turrets:block/log_launcher_item",
+    "particle": "silence_turrets:block/log_launcher_item"
+  }
+}

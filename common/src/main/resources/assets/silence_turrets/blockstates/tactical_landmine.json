@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "armed=true,facing=north": {
+      "model": "silence_turrets:block/tactical_landmine_armed",
+      "y": 0
+    },
+    "armed=true,facing=east": {
+      "model": "silence_turrets:block/tactical_landmine_armed",
+      "y": 90
+    },
+    "armed=true,facing=south": {
+      "model": "silence_turrets:block/tactical_landmine_armed",
+      "y": 180
+    },
+    "armed=true,facing=west": {
+      "model": "silence_turrets:block/tactical_landmine_armed",
+      "y": 270
+    },
+    "armed=false,facing=north": {
+      "model": "silence_turrets:block/tactical_landmine_idle",
+      "y": 0
+    },
+    "armed=false,facing=east": {
+      "model": "silence_turrets:block/tactical_landmine_idle",
+      "y": 90
+    },
+    "armed=false,facing=south": {
+      "model": "silence_turrets:block/tactical_landmine_idle",
+      "y": 180
+    },
+    "armed=false,facing=west": {
+      "model": "silence_turrets:block/tactical_landmine_idle",
+      "y": 270
+    }
+  }
+}
