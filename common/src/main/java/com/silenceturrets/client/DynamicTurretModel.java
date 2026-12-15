@@ -4,11 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Generic MC 26.3 EntityModel backed by any ported Blockbench LayerDefinition from PortedTurretModels.
- * Supports smooth turret aiming AND continuous client-side gyroscope animations (e.g. Healing Pylons Lv1-4).
+ * Supports smooth turret aiming, Healing Pylon gyroscopes, and CoC Inferno Tower hovering Eye + Multi-Target Ring.
  */
 public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     private final List<ModelPart> yawParts;
@@ -24,6 +25,11 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     @Nullable
     private final ModelPart gyroY3;
     private final boolean isHealingGyro;
+    @Nullable
+    private final ModelPart infernoEye;
+    @Nullable
+    private final ModelPart infernoRing;
+    private final boolean isInfernoSpire;
 
     public DynamicTurretModel(ModelPart root, List<String> yawNames, List<String> pitchNames) {
         super(root);
@@ -35,6 +41,9 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
         this.gyroZ = root.hasChild("Z") ? root.getChild("Z") : null;
         this.gyroY3 = root.hasChild("Y3") ? root.getChild("Y3") : null;
         this.isHealingGyro = (gyroY != null && (gyroX != null || gyroZ != null));
+        this.infernoEye = root.hasChild("EYE") ? root.getChild("EYE") : null;
+        this.infernoRing = root.hasChild("RING") ? root.getChild("RING") : null;
+        this.isInfernoSpire = (infernoEye != null);
     }
 
     private static List<ModelPart> resolveParts(ModelPart root, List<String> names) {
@@ -66,6 +75,45 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             }
             if (gyroY3 != null) {
                 gyroY3.zRot = spin;
+            }
+            return;
+        }
+        if (isInfernoSpire) {
+            float t = state.ageInTicks;
+            float heat = state.infernoHeat;
+            float bob = Mth.sin(t * 0.14F) * 0.45F;
+
+            // Hovering Molten / Cryo Eye accelerates and pulses with beam heat!
+            if (infernoEye != null) {
+                infernoEye.y += bob;
+                float eyeSpinSpeed = 0.055F + heat * 0.28F;
+                infernoEye.yRot = t * eyeSpinSpeed;
+                infernoEye.xRot = 0.35F + Mth.sin(t * (0.09F + heat * 0.16F)) * 0.28F;
+                infernoEye.zRot = Mth.cos(t * (0.08F + heat * 0.14F)) * 0.22F;
+                float eyeScale = 1.0F + heat * 0.22F + Mth.sin(t * 0.45F) * (0.04F + heat * 0.06F);
+                infernoEye.xScale = eyeScale;
+                infernoEye.yScale = eyeScale;
+                infernoEye.zScale = eyeScale;
+            }
+
+            // Multi-Target orbital crystal ring expands horizontally; Single-Target tucks tightly into an angled lens!
+            if (infernoRing != null) {
+                infernoRing.y += bob * 0.6F;
+                if (state.infernoMulti) {
+                    infernoRing.xScale = 1.20F;
+                    infernoRing.yScale = 1.20F;
+                    infernoRing.zScale = 1.20F;
+                    infernoRing.yRot = -t * (0.085F + heat * 0.10F);
+                    infernoRing.xRot = Mth.sin(t * 0.07F) * 0.10F;
+                    infernoRing.zRot = 0.0F;
+                } else {
+                    infernoRing.xScale = 0.60F;
+                    infernoRing.yScale = 0.60F;
+                    infernoRing.zScale = 0.60F;
+                    infernoRing.yRot = -t * (0.07F + heat * 0.22F);
+                    infernoRing.xRot = 0.55F;
+                    infernoRing.zRot = 0.35F;
+                }
             }
             return;
         }

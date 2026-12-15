@@ -18,6 +18,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
     private Button modeButton;
     private Button priorityButton;
+    private Button infernoModeButton;
 
     public TurretScreen(TurretMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title, 176, 178);
@@ -30,13 +31,28 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         int x = this.leftPos;
         int y = this.topPos;
 
-        this.modeButton = this.addRenderableWidget(Button.builder(modeLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_TARGET_MODE))
-                .bounds(x + 8, y + 60, 76, 18)
-                .build());
+        BaseTurretEntity turret = this.menu.getTurret();
+        boolean isInferno = turret != null && turret.isInfernoTower();
 
-        this.priorityButton = this.addRenderableWidget(Button.builder(priorityLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_PRIORITY))
-                .bounds(x + 90, y + 60, 78, 18)
-                .build());
+        if (isInferno) {
+            this.modeButton = this.addRenderableWidget(Button.builder(modeLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_TARGET_MODE))
+                    .bounds(x + 8, y + 60, 50, 18)
+                    .build());
+            this.priorityButton = this.addRenderableWidget(Button.builder(priorityLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_PRIORITY))
+                    .bounds(x + 61, y + 60, 52, 18)
+                    .build());
+            this.infernoModeButton = this.addRenderableWidget(Button.builder(infernoModeLabel(), btn -> sendAction(TurretActionPayload.ACTION_TOGGLE_INFERNO_MODE))
+                    .bounds(x + 116, y + 60, 52, 18)
+                    .build());
+        } else {
+            this.modeButton = this.addRenderableWidget(Button.builder(modeLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_TARGET_MODE))
+                    .bounds(x + 8, y + 60, 76, 18)
+                    .build());
+            this.priorityButton = this.addRenderableWidget(Button.builder(priorityLabel(), btn -> sendAction(TurretActionPayload.ACTION_CYCLE_PRIORITY))
+                    .bounds(x + 90, y + 60, 78, 18)
+                    .build());
+            this.infernoModeButton = null;
+        }
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.silence_turrets.disassemble"), btn -> {
             sendAction(TurretActionPayload.ACTION_DISASSEMBLE);
@@ -61,6 +77,16 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         return turret != null ? turret.getTargetPriority().displayName() : Component.literal("-");
     }
 
+    private Component infernoModeLabel() {
+        BaseTurretEntity turret = this.menu.getTurret();
+        if (turret == null) {
+            return Component.literal("-");
+        }
+        return Component.translatable(turret.isInfernoMultiMode()
+                ? "gui.silence_turrets.inferno.multi"
+                : "gui.silence_turrets.inferno.single");
+    }
+
     @Override
     protected void containerTick() {
         super.containerTick();
@@ -69,6 +95,9 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         }
         if (priorityButton != null) {
             priorityButton.setMessage(priorityLabel());
+        }
+        if (infernoModeButton != null) {
+            infernoModeButton.setMessage(infernoModeLabel());
         }
     }
 
@@ -117,10 +146,20 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         BaseTurretEntity turret = this.menu.getTurret();
         if (turret != null) {
             TurretStatsSnapshot s = turret.getStats();
-            double fireRate = 20.0 / Math.max(1, s.cooldownTicks());
-            String summary = String.format("HP:%.0f/%.0f D:%.1f %.1f/s R:%.0f A:%.0f%%",
-                    turret.getHealth(), turret.getMaxHealth(), s.damage(), fireRate, s.range(), s.protectionPercent() * 100.0);
-            graphics.text(this.font, summary, 8, 82, 0xFF8BE9FD, false);
+            if (turret.isInfernoTower()) {
+                String tag = turret.isInfernoCryo() ? "CRYO" : "LAVA";
+                int beams = turret.isInfernoMultiMode()
+                        ? (2 + turret.getDefinition().tier() + (s.multishot() ? 2 : 0))
+                        : (s.multishot() ? 2 : 1);
+                String summary = String.format("[%s] HP:%.0f/%.0f DPS:%.0f-%.0f x%d R:%.0f",
+                        tag, turret.getHealth(), turret.getMaxHealth(), s.damage(), s.maxDamage(), beams, s.range());
+                graphics.text(this.font, summary, 8, 82, turret.isInfernoCryo() ? 0xFF7BE8FF : 0xFFFFB86C, false);
+            } else {
+                double fireRate = 20.0 / Math.max(1, s.cooldownTicks());
+                String summary = String.format("HP:%.0f/%.0f D:%.1f %.1f/s R:%.0f A:%.0f%%",
+                        turret.getHealth(), turret.getMaxHealth(), s.damage(), fireRate, s.range(), s.protectionPercent() * 100.0);
+                graphics.text(this.font, summary, 8, 82, 0xFF8BE9FD, false);
+            }
         }
     }
 }

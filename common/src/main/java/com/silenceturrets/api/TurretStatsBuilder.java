@@ -39,6 +39,7 @@ public final class TurretStatsBuilder {
     public double acidCapBonus = 0.0;
     public int plagueLevel = 0;
     public int drivingCore3Count = 0;
+    public boolean cryoInferno = false;
 
     public TurretStatsSnapshot build(TurretDefinition def, TurretTechSavedData tech) {
         double techDamageMult = tech.damageMultiplier();
@@ -94,7 +95,8 @@ public final class TurretStatsBuilder {
                 Math.max(0.0, acidRampBonus),
                 Math.max(0.0, acidCapBonus),
                 Math.max(0, plagueLevel),
-                Math.max(0, drivingCore3Count)
+                Math.max(0, drivingCore3Count),
+                cryoInferno
         );
     }
 }

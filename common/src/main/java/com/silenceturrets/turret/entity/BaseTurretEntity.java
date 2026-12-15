@@ -21,6 +21,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,6 +29,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
@@ -35,6 +38,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -50,6 +55,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,6 +78,14 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TARGET_PRIORITY =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_INFERNO_MULTI_MODE =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_INFERNO_CRYO =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_INFERNO_HEAT =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<String> DATA_INFERNO_TARGETS =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
 
     private final SimpleContainer inventory = new SimpleContainer(INVENTORY_SIZE) {
         @Override
@@ -117,6 +131,13 @@ public class BaseTurretEntity extends PathfinderMob {
     }
     private double dummyWindowDamage = 0.0;
     private int dummyWindowStartTick = 0;
+    private int infernoPrimaryTargetId = -1;
+    private int infernoLosGraceTicks = 0;
+    private int infernoDamageTickCounter = 0;
+    private float infernoHeatInternal = 0.0F;
+    private float lastSyncedInfernoHeat = -1.0F;
+    private String lastSyncedInfernoTargets = "";
+    private final List<Integer> infernoMultiTargetIds = new ArrayList<>();
     @Nullable
     private LivingEntity lockedTarget;
     @Nullable
@@ -143,6 +164,10 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_DEFINITION_ID, TurretDefinitions.CANNON_LV1.id().toString());
         builder.define(DATA_TARGET_MODE, TargetMode.HOSTILE_ONLY.id());
         builder.define(DATA_TARGET_PRIORITY, TargetPriority.CLOSEST.id());
+        builder.define(DATA_INFERNO_MULTI_MODE, false);
+        builder.define(DATA_INFERNO_CRYO, false);
+        builder.define(DATA_INFERNO_HEAT, 0.0F);
+        builder.define(DATA_INFERNO_TARGETS, "");
     }
 
     public void setDefinition(TurretDefinition def) {
@@ -222,6 +247,88 @@ public class BaseTurretEntity extends PathfinderMob {
         this.entityData.set(DATA_TARGET_MODE, mode.id());
         if (mode == TargetMode.CEASE_FIRE) {
             this.lockedTarget = null;
+            resetInfernoLock();
+        }
+    }
+
+    public boolean isInfernoTower() {
+        return TurretDefinitions.BEHAVIOR_HELLRAISER.equals(getDefinition().attackBehaviorId());
+    }
+
+    public boolean isInfernoMultiMode() {
+        return this.entityData.get(DATA_INFERNO_MULTI_MODE);
+    }
+
+    public void setInfernoMultiMode(boolean multi) {
+        boolean changed = this.entityData.get(DATA_INFERNO_MULTI_MODE) != multi;
+        this.entityData.set(DATA_INFERNO_MULTI_MODE, multi);
+        if (changed) {
+            resetInfernoLock();
+        }
+    }
+
+    public void toggleInfernoMultiMode(@Nullable ServerPlayer actor) {
+        if (!isInfernoTower()) {
+            return;
+        }
+        boolean next = !isInfernoMultiMode();
+        setInfernoMultiMode(next);
+        if (actor != null) {
+            actor.sendOverlayMessage(Component.translatable(next
+                    ? "message.silence_turrets.inferno_mode_multi"
+                    : "message.silence_turrets.inferno_mode_single"));
+            if (!TurretConfig.muteTurretSounds() && this.level() instanceof ServerLevel sl) {
+                sl.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                        SoundSource.BLOCKS, 0.7F, next ? 1.35F : 0.85F);
+            }
+        }
+    }
+
+    public boolean isInfernoCryo() {
+        return this.entityData.get(DATA_INFERNO_CRYO);
+    }
+
+    public float getInfernoHeat() {
+        return this.entityData.get(DATA_INFERNO_HEAT);
+    }
+
+    public String getInfernoTargetsCsv() {
+        return this.entityData.get(DATA_INFERNO_TARGETS);
+    }
+
+    public boolean hasActiveInfernoBeams() {
+        return isInfernoTower() && !getInfernoTargetsCsv().isEmpty();
+    }
+
+    public double getInfernoEyeHeight() {
+        int tier = getDefinition().tier();
+        return tier <= 2 ? 1.3125 : (tier == 3 ? 1.375 : 1.40625);
+    }
+
+    private void resetInfernoLock() {
+        this.infernoPrimaryTargetId = -1;
+        this.infernoLosGraceTicks = 0;
+        this.infernoDamageTickCounter = 0;
+        this.infernoHeatInternal = 0.0F;
+        this.infernoMultiTargetIds.clear();
+        syncInfernoHeat(0.0F);
+        syncInfernoTargets("");
+    }
+
+    private void syncInfernoHeat(float heat) {
+        float clamped = Mth.clamp(heat, 0.0F, 1.0F);
+        if (Math.abs(clamped - lastSyncedInfernoHeat) >= 0.03F
+                || (clamped == 0.0F && lastSyncedInfernoHeat != 0.0F)
+                || (clamped >= 0.99F && lastSyncedInfernoHeat < 0.99F)) {
+            lastSyncedInfernoHeat = clamped;
+            this.entityData.set(DATA_INFERNO_HEAT, clamped);
+        }
+    }
+
+    private void syncInfernoTargets(String csv) {
+        if (!csv.equals(lastSyncedInfernoTargets)) {
+            lastSyncedInfernoTargets = csv;
+            this.entityData.set(DATA_INFERNO_TARGETS, csv);
         }
     }
 
@@ -269,6 +376,13 @@ public class BaseTurretEntity extends PathfinderMob {
         this.lastConfigRevision = TurretConfig.revision();
         this.statsDirty = false;
 
+        if (!this.level().isClientSide()) {
+            boolean cryoActive = isInfernoTower() && (cachedStats.cryoInferno() || cachedStats.dryIceLevel() > 0);
+            if (this.entityData.get(DATA_INFERNO_CRYO) != cryoActive) {
+                this.entityData.set(DATA_INFERNO_CRYO, cryoActive);
+            }
+        }
+
         AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null && Math.abs(maxHp.getBaseValue() - cachedStats.maxHealth()) > 0.01) {
             double oldMax = maxHp.getBaseValue();
@@ -287,6 +401,9 @@ public class BaseTurretEntity extends PathfinderMob {
         this.setDeltaMovement(0.0, Math.min(0.0, this.getDeltaMovement().y), 0.0);
 
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
+            if (this.level().isClientSide() && this.isAlive() && isInfernoTower()) {
+                tickClientInfernoParticles();
+            }
             return;
         }
 
@@ -361,6 +478,12 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
+        // Dedicated continuous CoC Inferno / Cryo Inferno Tower beam state machine
+        if (isInfernoTower()) {
+            tickInfernoTower(serverLevel, def, stats);
+            return;
+        }
+
         // Handle queued burst shots
         if (burstRemaining > 0) {
             if (burstDelayTicks > 0) {
@@ -421,6 +544,358 @@ public class BaseTurretEntity extends PathfinderMob {
             if (stats.burstShots() > 1) {
                 burstRemaining = stats.burstShots() - 1;
                 burstDelayTicks = 3;
+            }
+        }
+    }
+
+    private void tickInfernoTower(ServerLevel level, TurretDefinition def, TurretStatsSnapshot stats) {
+        if (!def.hostile() && getTargetMode() == TargetMode.CEASE_FIRE) {
+            resetInfernoLock();
+            return;
+        }
+        int tier = def.tier();
+        boolean multi = isInfernoMultiMode();
+        boolean cryo = isInfernoCryo();
+
+        if (!multi) {
+            // === SINGLE-TARGET MODE (Classic CoC Strict Reset + 3-Stage Exponential Heat) ===
+            LivingEntity primary = null;
+            if (infernoPrimaryTargetId >= 0) {
+                Entity e = level.getEntity(infernoPrimaryTargetId);
+                if (e instanceof LivingEntity living && living.isAlive() && !living.isRemoved()
+                        && this.distanceToSqr(living) <= stats.range() * stats.range()) {
+                    if (TurretTargeting.isValidTarget(this, living, stats.range())) {
+                        primary = living;
+                        infernoLosGraceTicks = 0;
+                    } else if (!living.isSpectator() && infernoLosGraceTicks < 8) {
+                        // Brief 0.4s LOS grace window before strict CoC reset
+                        primary = living;
+                        infernoLosGraceTicks++;
+                    }
+                }
+            }
+
+            if (primary == null) {
+                // Strict CoC reset whenever target dies, leaves range, or breaks LOS!
+                if (infernoPrimaryTargetId != -1 || infernoHeatInternal > 0.0F) {
+                    resetInfernoLock();
+                }
+                if (standbyTicks > 0) {
+                    standbyTicks--;
+                    return;
+                }
+                LivingEntity next = TurretTargeting.findBestTarget(this, stats.range());
+                if (next == null) {
+                    standbyTicks = 5;
+                    return;
+                }
+                primary = next;
+                infernoPrimaryTargetId = next.getId();
+                infernoLosGraceTicks = 0;
+                infernoHeatInternal = 0.0F;
+                infernoDamageTickCounter = 0;
+            }
+
+            // Tier-accelerated exponential ramp (1.0 / 1.20 / 1.25 / 1.35) + attack speed scaling
+            double tierRamp = switch (tier) {
+                case 1 -> 1.00;
+                case 2 -> 1.20;
+                case 3 -> 1.25;
+                default -> 1.35;
+            };
+            double speedFactor = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.2);
+            infernoHeatInternal = Math.min(1.0F, infernoHeatInternal + (float) ((tierRamp * speedFactor) / 70.0));
+            syncInfernoHeat(infernoHeatInternal);
+
+            // Optional Multishot chip splits 1 secondary beam at 40% damage
+            LivingEntity secondary = null;
+            if (stats.multishot()) {
+                for (LivingEntity cand : TurretTargeting.findBestTargets(this, stats.range(), 2)) {
+                    if (cand.getId() != primary.getId()) {
+                        secondary = cand;
+                        break;
+                    }
+                }
+            }
+
+            String csv = secondary != null
+                    ? (primary.getId() + "," + secondary.getId())
+                    : Integer.toString(primary.getId());
+            syncInfernoTargets(csv);
+
+            // Continuous 4-tick (5 Hz) i-frame-bypassing burn / freeze pulse
+            if (++infernoDamageTickCounter >= 4) {
+                infernoDamageTickCounter = 0;
+                int stage = infernoHeatInternal >= 0.99F ? 3 : (infernoHeatInternal >= 0.43F ? 2 : 1);
+                double stageMult;
+                if (stage == 1) {
+                    stageMult = 1.0;
+                } else if (stage == 2) {
+                    double frac = (infernoHeatInternal - 0.43) / 0.56;
+                    stageMult = 2.2 + frac * 2.3;
+                } else {
+                    stageMult = switch (tier) {
+                        case 1 -> 9.5;
+                        case 2 -> 10.5;
+                        case 3 -> 11.5;
+                        default -> 12.5;
+                    };
+                }
+                double pulseDmg = stats.damage() * stageMult * 0.20;
+                applyInfernoPulse(level, primary, pulseDmg, stage, tier, cryo, stats, true);
+                if (secondary != null && secondary.isAlive()) {
+                    applyInfernoPulse(level, secondary, pulseDmg * 0.40, Math.min(2, stage), tier, cryo, stats, false);
+                }
+                if (!primary.isAlive()) {
+                    resetInfernoLock();
+                }
+            }
+
+            playInfernoHum(level, cryo, infernoHeatInternal);
+        } else {
+            // === MULTI-TARGET MODE (3 / 4 / 5 / 6 Synchronized Beams; +2 with Multishot!) ===
+            int maxBeams = 2 + tier + (stats.multishot() ? 2 : 0);
+            List<LivingEntity> locked = new ArrayList<>(maxBeams);
+
+            // Keep previously locked valid targets first so beams stay sticky and smooth
+            for (int id : infernoMultiTargetIds) {
+                if (locked.size() >= maxBeams) {
+                    break;
+                }
+                Entity e = level.getEntity(id);
+                if (e instanceof LivingEntity living && TurretTargeting.isValidTarget(this, living, stats.range())) {
+                    locked.add(living);
+                }
+            }
+
+            if (locked.size() < maxBeams && (standbyTicks <= 0 || !locked.isEmpty())) {
+                for (LivingEntity cand : TurretTargeting.findBestTargets(this, stats.range(), maxBeams)) {
+                    if (locked.size() >= maxBeams) {
+                        break;
+                    }
+                    boolean exists = false;
+                    for (LivingEntity cur : locked) {
+                        if (cur.getId() == cand.getId()) {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists) {
+                        locked.add(cand);
+                    }
+                }
+            }
+
+            if (locked.isEmpty()) {
+                if (!infernoMultiTargetIds.isEmpty() || infernoHeatInternal > 0.0F) {
+                    resetInfernoLock();
+                }
+                if (standbyTicks > 0) {
+                    standbyTicks--;
+                } else {
+                    standbyTicks = 5;
+                }
+                return;
+            }
+            standbyTicks = 0;
+
+            infernoMultiTargetIds.clear();
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < locked.size(); i++) {
+                int id = locked.get(i).getId();
+                infernoMultiTargetIds.add(id);
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append(id);
+            }
+            infernoHeatInternal = 0.55F;
+            syncInfernoHeat(infernoHeatInternal);
+            syncInfernoTargets(sb.toString());
+
+            // 5-tick (4 Hz) synchronized swarm melt / freeze pulse across all locked targets
+            if (++infernoDamageTickCounter >= 5) {
+                infernoDamageTickCounter = 0;
+                double speedScale = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.0);
+                double pulseDmg = stats.damage() * 0.38 * speedScale;
+                for (LivingEntity target : locked) {
+                    if (target.isAlive()) {
+                        applyInfernoPulse(level, target, pulseDmg, 2, tier, cryo, stats, false);
+                    }
+                }
+            }
+
+            playInfernoHum(level, cryo, 0.55F);
+        }
+    }
+
+    private void applyInfernoPulse(ServerLevel level, LivingEntity target, double damage, int stage, int tier,
+                                   boolean cryo, TurretStatsSnapshot stats, boolean allowStage3Explosion) {
+        if (!target.isAlive() || damage <= 0.0) {
+            return;
+        }
+        target.setInvulnerableTime(0);
+        boolean hit;
+        if (cryo) {
+            hit = target.hurtServer(level, level.damageSources().freeze(), (float) damage);
+            if (!hit && target.isAlive()) {
+                target.setInvulnerableTime(0);
+                // Fallback for freeze-immune mobs (e.g. Strays) so Cryo Inferno still burns through with frost-magic
+                hit = target.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) (damage * 0.75));
+            }
+        } else {
+            hit = target.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) damage);
+        }
+        if (target.isAlive()) {
+            target.setInvulnerableTime(0);
+        }
+
+        if (hit) {
+            notifyTargetHit(level, target, damage);
+            // Built-in Lv2+ continuous siphon lifesteal + module lifesteal
+            double builtInHeal = tier <= 1 ? 0.0 : (tier == 2 ? 0.25 : (tier == 3 ? 0.40 : 0.60));
+            double totalHeal = builtInHeal + stats.lifesteal() * 0.25;
+            if (totalHeal > 0.0 && this.getHealth() < this.getMaxHealth()) {
+                this.heal((float) totalHeal);
+            }
+        }
+
+        if (target.isAlive()) {
+            if (cryo) {
+                target.clearFire();
+                int freezeCap = target.getTicksRequiredToFreeze() + 140;
+                target.setTicksFrozen(Math.min(freezeCap, target.getTicksFrozen() + (stage == 3 ? 34 : 22)));
+                int slowAmp = stage == 1 ? 0 : (stage == 2 ? 1 : 3);
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, slowAmp, false, true));
+                if (stage >= 2 && ModContent.HYPOTHERMIA != null) {
+                    target.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80,
+                            stage == 3 ? (1 + tier / 2) : 0, false, true));
+                }
+            } else {
+                target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 60));
+                if (stage >= 2) {
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, false, true));
+                    // Classic CoC healing suppression: strip active regeneration on burning targets!
+                    if (target.hasEffect(MobEffects.REGENERATION)) {
+                        target.removeEffect(MobEffects.REGENERATION);
+                    }
+                }
+                if (stage >= 3 && ModContent.INCINERATION != null) {
+                    target.addEffect(new MobEffectInstance(ModContent.INCINERATION, 60, 0, false, true));
+                }
+            }
+            if (stats.frailtyPercent() > 0 && ModContent.FRAILTY != null) {
+                target.addEffect(new MobEffectInstance(ModContent.FRAILTY, 60, Math.max(0, stats.frailtyPercent() / 20), false, true));
+            }
+        } else {
+            onTurretKill(level, target);
+            // Lv3 / Lv4 Stage III Kill Detonation: Core Meltdown (Molten) or Glacial Shatter (Cryo)!
+            if (allowStage3Explosion && tier >= 3 && stage >= 3) {
+                triggerInfernoStage3Blast(level, target.getBoundingBox().getCenter(), tier, cryo, stats);
+            }
+        }
+    }
+
+    private void triggerInfernoStage3Blast(ServerLevel level, Vec3 center, int tier, boolean cryo, TurretStatsSnapshot stats) {
+        double radius = 2.6;
+        double blastDmg = stats.damage() * (tier >= 4 ? 3.2 : 2.2);
+        AABB box = new AABB(center, center).inflate(radius);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e.isAlive() && e != this && TurretTargeting.isValidTarget(this, e, stats.range() + 4.0))) {
+            victim.setInvulnerableTime(0);
+            DamageSource src = cryo
+                    ? level.damageSources().freeze()
+                    : level.damageSources().indirectMagic(this, this);
+            boolean hit = victim.hurtServer(level, src, (float) blastDmg);
+            if (!hit && cryo && victim.isAlive()) {
+                victim.setInvulnerableTime(0);
+                victim.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) (blastDmg * 0.75));
+            }
+            if (victim.isAlive()) {
+                victim.setInvulnerableTime(0);
+                if (cryo) {
+                    victim.setTicksFrozen(Math.min(victim.getTicksRequiredToFreeze() + 140, victim.getTicksFrozen() + 60));
+                    victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 2, false, true));
+                    if (ModContent.HYPOTHERMIA != null) {
+                        victim.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 100, 1, false, true));
+                    }
+                } else {
+                    victim.setRemainingFireTicks(Math.max(victim.getRemainingFireTicks(), 100));
+                }
+            } else {
+                onTurretKill(level, victim);
+            }
+        }
+        if (cryo) {
+            level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y, center.z, 24, 0.85, 0.65, 0.85, 0.08);
+            level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, BlockPos.containing(center), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.75F);
+            }
+        } else {
+            level.sendParticles(ParticleTypes.LAVA, center.x, center.y, center.z, 16, 0.75, 0.55, 0.75, 0.08);
+            level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18, 0.85, 0.65, 0.85, 0.08);
+            level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0.0, 0.0, 0.0, 0.0);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.85F, 1.15F);
+            }
+        }
+    }
+
+    private void playInfernoHum(ServerLevel level, boolean cryo, float heat) {
+        if (TurretConfig.muteTurretSounds() || this.tickCount % 12 != 0) {
+            return;
+        }
+        if (cryo) {
+            level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.BLOCKS, 0.35F + heat * 0.35F, 0.85F + heat * 0.85F);
+        } else {
+            level.playSound(null, this.blockPosition(), SoundEvents.BLAZE_BURN,
+                    SoundSource.BLOCKS, 0.25F + heat * 0.35F, 0.75F + heat * 0.95F);
+        }
+    }
+
+    private void tickClientInfernoParticles() {
+        boolean cryo = isInfernoCryo();
+        float heat = getInfernoHeat();
+        double eyeY = this.getY() + getInfernoEyeHeight();
+
+        // Ambient ember / snowflake around the hovering spire eye
+        int eyeInterval = heat > 0.1F ? 3 : 10;
+        if (this.tickCount % eyeInterval == 0) {
+            double ox = (this.random.nextDouble() - 0.5) * 0.32;
+            double oz = (this.random.nextDouble() - 0.5) * 0.32;
+            this.level().addParticle(
+                    cryo ? ParticleTypes.SNOWFLAKE : (heat >= 0.85F ? ParticleTypes.LAVA : ParticleTypes.FLAME),
+                    this.getX() + ox, eyeY + (this.random.nextDouble() - 0.5) * 0.18, this.getZ() + oz,
+                    0.0, cryo ? 0.015 : 0.03, 0.0
+            );
+        }
+
+        // Impact sparks / frost bursts at every locked beam endpoint (zero server traffic!)
+        String csv = getInfernoTargetsCsv();
+        if (csv.isEmpty() || this.tickCount % 2 != 0) {
+            return;
+        }
+        String[] parts = csv.split(",");
+        for (String part : parts) {
+            try {
+                int id = Integer.parseInt(part.trim());
+                Entity target = this.level().getEntity(id);
+                if (target != null && target.isAlive()) {
+                    Vec3 hitPos = target.getBoundingBox().getCenter();
+                    double jx = (this.random.nextDouble() - 0.5) * 0.45;
+                    double jy = (this.random.nextDouble() - 0.5) * 0.45;
+                    double jz = (this.random.nextDouble() - 0.5) * 0.45;
+                    this.level().addParticle(
+                            cryo ? ParticleTypes.SNOWFLAKE : (heat >= 0.85F ? ParticleTypes.LAVA : ParticleTypes.FLAME),
+                            hitPos.x + jx, hitPos.y + jy, hitPos.z + jz,
+                            (this.random.nextDouble() - 0.5) * 0.06,
+                            0.04 + this.random.nextDouble() * 0.05,
+                            (this.random.nextDouble() - 0.5) * 0.06
+                    );
+                }
+            } catch (NumberFormatException ignored) {
             }
         }
     }
@@ -735,6 +1210,13 @@ public class BaseTurretEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
+        // Quick-toggle Inferno Tower Single-Target <-> Multi-Target via Shift + Empty-Hand Right-Click!
+        if (isInfernoTower() && player.isShiftKeyDown() && held.isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                toggleInfernoMultiMode(sp);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             Services.PLATFORM.openTurretMenu(serverPlayer, this);
         }
@@ -767,6 +1249,7 @@ public class BaseTurretEntity extends PathfinderMob {
         output.putString("TurretDefinition", getDefinition().id().toString());
         output.putInt("TargetMode", getTargetMode().id());
         output.putInt("TargetPriority", getTargetPriority().id());
+        output.putBoolean("InfernoMultiMode", isInfernoMultiMode());
         if (this.basePos != null) {
             output.putLong("BasePos", this.basePos.asLong());
         }
@@ -787,6 +1270,7 @@ public class BaseTurretEntity extends PathfinderMob {
         }
         setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
         setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
+        setInfernoMultiMode(input.getBooleanOr("InfernoMultiMode", false));
         long savedBase = input.getLongOr("BasePos", Long.MIN_VALUE);
         this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);

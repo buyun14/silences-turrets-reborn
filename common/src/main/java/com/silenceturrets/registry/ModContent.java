@@ -132,6 +132,7 @@ public final class ModContent {
     public static Supplier<Item> BLOOD_MAGIC_1;
     public static Supplier<Item> LARGE_FIREWORKS_1;
     public static Supplier<Item> LARGE_FIREWORKS_2;
+    public static Supplier<Item> CRYO_PRISM;
 
     // Turret Armors
     public static Supplier<Item> BRONZE_ARMOR_1;

@@ -35,7 +35,8 @@ public class VarietyStoreBlock extends Block {
                         ModContent.SOUL_CONTAINER_1,
                         ModContent.BLOOD_MAGIC_1,
                         ModContent.PLAGUE_CHIP_1,
-                        ModContent.FURY_CHIP_1
+                        ModContent.FURY_CHIP_1,
+                        ModContent.CRYO_PRISM
                 );
                 Item rolled = pool.get(serverLevel.getRandom().nextInt(pool.size())).get();
                 ItemStack reward = new ItemStack(rolled);

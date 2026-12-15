@@ -253,5 +253,10 @@
   "gui.silence_turrets.slot.chip2": "配件2",
   "gui.silence_turrets.slot.flex": "甲/配",
   "effect.silence_turrets.parasitism": "寄生禁锢",
-  "entity.silence_turrets.amethyst_cage": "诡异的紫水晶"
+  "entity.silence_turrets.amethyst_cage": "诡异的紫水晶",
+  "item.silence_turrets.cryo_prism": "配件：极寒棱镜（寒冰地狱塔转化 / 伤害+15%）",
+  "gui.silence_turrets.inferno.single": "单目标",
+  "gui.silence_turrets.inferno.multi": "多目标",
+  "message.silence_turrets.inferno_mode_single": "地狱塔已切换为：【单目标聚焦】（持续递增灼烧 / 融化Boss）",
+  "message.silence_turrets.inferno_mode_multi": "地狱塔已切换为：【多目标散射】（同步锁定多道射线）"
 }

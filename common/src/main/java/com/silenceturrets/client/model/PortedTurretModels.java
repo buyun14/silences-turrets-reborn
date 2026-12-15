@@ -52,10 +52,10 @@ public final class PortedTurretModels {
         register("acid_crossbow", PortedTurretModels::layer_acid_crossbow, List.of("T"), List.of("T"));
         register("acid_mortar_level1", PortedTurretModels::layer_acid_mortar_level1, List.of("T"), List.of());
         register("acid_mortar_level2", PortedTurretModels::layer_acid_mortar_level2, List.of("T"), List.of());
-        register("hellraiser_level1", PortedTurretModels::layer_hellraiser_level1, List.of("D", "T"), List.of("T"));
-        register("hellraiser_level2", PortedTurretModels::layer_hellraiser_level2, List.of("D", "T"), List.of("T"));
-        register("hellraiser_level3", PortedTurretModels::layer_hellraiser_level3, List.of("D", "T"), List.of("T"));
-        register("hellraiser_level4", PortedTurretModels::layer_hellraiser_level4, List.of("D", "T"), List.of("T"));
+        register("hellraiser_level1", () -> buildInfernoSpire(1), List.of(), List.of());
+        register("hellraiser_level2", () -> buildInfernoSpire(2), List.of(), List.of());
+        register("hellraiser_level3", () -> buildInfernoSpire(3), List.of(), List.of());
+        register("hellraiser_level4", () -> buildInfernoSpire(4), List.of(), List.of());
         register("soul_ballista_level1", PortedTurretModels::layer_soul_ballista_level1, List.of("T"), List.of("T"));
         register("soul_ballista_level2", PortedTurretModels::layer_soul_ballista_level2, List.of("T"), List.of("T"));
         register("sticky_bomb", PortedTurretModels::layer_sticky_bomb, List.of("D", "T"), List.of("T"));
@@ -1914,211 +1914,94 @@ public final class PortedTurretModels {
           return LayerDefinition.create(meshdefinition, 128, 128);
     }
 
-    private static LayerDefinition layer_hellraiser_level1() {
-          MeshDefinition meshdefinition = new MeshDefinition();
-          PartDefinition partdefinition = meshdefinition.getRoot();
-          PartDefinition T = partdefinition.addOrReplaceChild(
-             "T",
-             CubeListBuilder.create()
-                .texOffs(0, 0)
-                .addBox(-5.0F, -7.0F, -5.0F, 10.0F, 3.0F, 11.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 14)
-                .addBox(-5.0F, -1.0F, -5.0F, 10.0F, 2.0F, 11.0F, new CubeDeformation(0.0F))
-                .texOffs(42, 23)
-                .addBox(-5.0F, -4.0F, 5.0F, 5.0F, 3.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 44)
-                .addBox(4.0F, -5.0F, -6.0F, 2.0F, 4.0F, 7.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 27)
-                .addBox(-6.0F, -5.0F, -6.0F, 2.0F, 4.0F, 13.0F, new CubeDeformation(0.0F))
-                .texOffs(30, 27)
-                .addBox(-4.0F, 1.0F, -4.0F, 8.0F, 1.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(42, 0)
-                .addBox(-4.0F, -6.0F, -8.0F, 8.0F, 7.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(30, 37)
-                .addBox(-0.5F, -5.0F, -1.5F, 5.0F, 4.0F, 7.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 16.0F, 0.0F)
-          );
-          PartDefinition D = partdefinition.addOrReplaceChild(
-             "D",
-             CubeListBuilder.create()
-                .texOffs(42, 10)
-                .addBox(-2.0F, -9.0F, -2.0F, 4.0F, 9.0F, 4.0F, new CubeDeformation(0.0F))
-                .texOffs(30, 48)
-                .addBox(-1.0F, -9.0F, -3.5F, 2.0F, 9.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(18, 44)
-                .addBox(-3.5F, -9.0F, -1.0F, 1.0F, 9.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(24, 44)
-                .addBox(2.5F, -9.0F, -1.0F, 1.0F, 9.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(36, 48)
-                .addBox(-1.0F, -9.0F, 2.5F, 2.0F, 9.0F, 1.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 24.0F, 0.0F)
-          );
-          return LayerDefinition.create(meshdefinition, 64, 64);
-    }
+    /**
+     * Iconic CoC-inspired Obsidian Inferno Spire (Lv1..4) with floating spinning molten/cryo Eye
+     * and expandable Multi-Target orbital focus crystal ring (shared 64x64 UV atlas).
+     */
+    private static LayerDefinition buildInfernoSpire(int tier) {
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition root = meshdefinition.getRoot();
 
-    private static LayerDefinition layer_hellraiser_level2() {
-          MeshDefinition meshdefinition = new MeshDefinition();
-          PartDefinition partdefinition = meshdefinition.getRoot();
-          PartDefinition T = partdefinition.addOrReplaceChild(
-             "T",
-             CubeListBuilder.create()
-                .texOffs(0, 0)
-                .addBox(-5.5F, -4.0F, -4.6F, 11.0F, 3.0F, 12.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 15)
-                .addBox(-5.5F, -1.0F, -4.6F, 11.0F, 2.0F, 12.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 58)
-                .addBox(-5.5F, -7.0F, 4.4F, 11.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(36, 29)
-                .addBox(5.0F, -5.3F, -5.6F, 1.0F, 4.0F, 11.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 40)
-                .addBox(-6.0F, -5.3F, -5.6F, 1.0F, 4.0F, 11.0F, new CubeDeformation(0.0F))
-                .texOffs(46, 24)
-                .addBox(4.0F, -5.3F, -5.6F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(50, 24)
-                .addBox(-5.0F, -5.3F, -5.6F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(46, 0)
-                .addBox(-3.7F, -6.4F, -4.6F, 3.0F, 4.0F, 9.0F, new CubeDeformation(0.2F))
-                .texOffs(24, 44)
-                .addBox(0.7F, -6.4F, -4.6F, 3.0F, 5.0F, 9.0F, new CubeDeformation(0.2F))
-                .texOffs(0, 29)
-                .addBox(-4.0F, 1.0F, -5.0F, 8.0F, 1.0F, 10.0F, new CubeDeformation(0.0F))
-                .texOffs(46, 13)
-                .addBox(-4.5F, -7.0F, -7.6F, 9.0F, 8.0F, 3.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 16.0F, 0.0F)
-          );
-          PartDefinition D = partdefinition.addOrReplaceChild(
-             "D",
-             CubeListBuilder.create()
-                .texOffs(40, 58)
-                .addBox(-1.0F, -10.8F, -4.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(48, 44)
-                .addBox(-2.5F, -10.8F, -2.5F, 5.0F, 10.0F, 5.0F, new CubeDeformation(0.0F))
-                .texOffs(28, 58)
-                .addBox(2.9F, -10.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(46, 59)
-                .addBox(-1.0F, -10.8F, 3.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(34, 58)
-                .addBox(-3.9F, -10.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 25.0F, 0.0F)
-          );
-          return LayerDefinition.create(meshdefinition, 128, 128);
-    }
+        CubeListBuilder spire = CubeListBuilder.create()
+                // Heavy stepped obsidian pedestal (y=0..3)
+                .texOffs(0, 0).addBox(-6.0F, -3.0F, -6.0F, 12.0F, 3.0F, 12.0F)
+                // Base armored collar (y=3..5)
+                .texOffs(0, 44).addBox(-5.0F, -5.0F, -5.0F, 10.0F, 2.0F, 10.0F)
+                // Tapered lower obsidian shaft (y=5..12)
+                .texOffs(0, 16).addBox(-4.0F, -12.0F, -4.0F, 8.0F, 7.0F, 8.0F)
+                // Tapered upper neck & glowing emitter bowl (y=12..18)
+                .texOffs(32, 16).addBox(-3.0F, -18.0F, -3.0F, 6.0F, 6.0F, 6.0F)
+                // 4 Corner Buttress Ribs (y=3..12)
+                .texOffs(0, 32).addBox(-5.5F, -12.0F, -5.5F, 2.0F, 9.0F, 2.0F)
+                .texOffs(0, 32).addBox(3.5F, -12.0F, -5.5F, 2.0F, 9.0F, 2.0F)
+                .texOffs(0, 32).addBox(-5.5F, -12.0F, 3.5F, 2.0F, 9.0F, 2.0F)
+                .texOffs(0, 32).addBox(3.5F, -12.0F, 3.5F, 2.0F, 9.0F, 2.0F)
+                // 4 Crown Claws cradling the hovering molten/cryo eye (y=16..22)
+                .texOffs(8, 32).addBox(-4.5F, -22.0F, -4.5F, 2.0F, 6.0F, 2.0F)
+                .texOffs(8, 32).addBox(2.5F, -22.0F, -4.5F, 2.0F, 6.0F, 2.0F)
+                .texOffs(8, 32).addBox(-4.5F, -22.0F, 2.5F, 2.0F, 6.0F, 2.0F)
+                .texOffs(8, 32).addBox(2.5F, -22.0F, 2.5F, 2.0F, 6.0F, 2.0F);
 
-    private static LayerDefinition layer_hellraiser_level3() {
-          MeshDefinition meshdefinition = new MeshDefinition();
-          PartDefinition partdefinition = meshdefinition.getRoot();
-          PartDefinition T = partdefinition.addOrReplaceChild(
-             "T",
-             CubeListBuilder.create()
-                .texOffs(56, 27)
-                .addBox(-5.5F, -3.8F, 4.9F, 11.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(56, 33)
-                .addBox(4.5F, -4.5F, -4.1F, 1.0F, 1.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(20, 57)
-                .addBox(-0.5F, -4.8F, -4.1F, 1.0F, 0.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 57)
-                .addBox(-5.5F, -4.5F, -4.1F, 1.0F, 1.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(50, 7)
-                .addBox(-5.5F, -7.8F, -6.1F, 11.0F, 7.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 0)
-                .addBox(-5.5F, -0.8F, -6.1F, 11.0F, 2.0F, 14.0F, new CubeDeformation(0.0F))
-                .texOffs(50, 0)
-                .addBox(-5.5F, -7.8F, 4.9F, 11.0F, 4.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 29)
-                .addBox(5.5F, -4.8F, -7.1F, 1.0F, 4.0F, 13.0F, new CubeDeformation(0.0F))
-                .texOffs(28, 29)
-                .addBox(-6.5F, -4.8F, -7.1F, 1.0F, 4.0F, 13.0F, new CubeDeformation(0.0F))
-                .texOffs(66, 16)
-                .addBox(-5.5F, -4.8F, -7.1F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(64, 61)
-                .addBox(4.5F, -4.8F, -7.1F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(26, 46)
-                .addBox(-4.5F, -6.8F, -9.1F, 9.0F, 8.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 46)
-                .addBox(-4.5F, -6.5F, -4.1F, 4.0F, 2.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 16)
-                .addBox(-4.0F, 1.2F, -6.6F, 8.0F, 1.0F, 12.0F, new CubeDeformation(0.0F))
-                .texOffs(40, 16)
-                .addBox(0.5F, -6.5F, -4.1F, 4.0F, 2.0F, 9.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 15.0F, 0.0F)
-          );
-          PartDefinition D = partdefinition.addOrReplaceChild(
-             "D",
-             CubeListBuilder.create()
-                .texOffs(50, 46)
-                .addBox(-2.5F, -9.8F, -2.5F, 5.0F, 10.0F, 5.0F, new CubeDeformation(0.0F))
-                .texOffs(52, 61)
-                .addBox(-1.0F, -9.8F, -4.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(58, 61)
-                .addBox(-1.0F, -9.8F, 3.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(46, 61)
-                .addBox(-3.9F, -9.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(40, 57)
-                .addBox(2.9F, -9.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 24.0F, 0.0F)
-          );
-          return LayerDefinition.create(meshdefinition, 128, 128);
-    }
+        if (tier >= 2) {
+            // Molten-veined neck collar + 4 armored base corner spikes
+            spire.texOffs(32, 28).addBox(-3.5F, -13.0F, -3.5F, 7.0F, 2.0F, 7.0F)
+                    .texOffs(40, 44).addBox(-6.5F, -4.0F, -6.5F, 3.0F, 4.0F, 3.0F)
+                    .texOffs(40, 44).addBox(3.5F, -4.0F, -6.5F, 3.0F, 4.0F, 3.0F)
+                    .texOffs(40, 44).addBox(-6.5F, -4.0F, 3.5F, 3.0F, 4.0F, 3.0F)
+                    .texOffs(40, 44).addBox(3.5F, -4.0F, 3.5F, 3.0F, 4.0F, 3.0F);
+        }
 
-    private static LayerDefinition layer_hellraiser_level4() {
-          MeshDefinition meshdefinition = new MeshDefinition();
-          PartDefinition partdefinition = meshdefinition.getRoot();
-          PartDefinition T = partdefinition.addOrReplaceChild(
-             "T",
-             CubeListBuilder.create()
-                .texOffs(0, 57)
-                .addBox(-5.5F, -3.8F, 4.9F, 11.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(28, 57)
-                .addBox(4.5F, -4.5F, -4.1F, 1.0F, 1.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 63)
-                .addBox(-0.5F, -4.8F, -4.1F, 1.0F, 0.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(48, 61)
-                .addBox(-5.5F, -4.5F, -4.1F, 1.0F, 1.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(50, 7)
-                .addBox(-5.5F, -7.8F, -6.1F, 11.0F, 7.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 0)
-                .addBox(-5.5F, -0.8F, -6.1F, 11.0F, 2.0F, 14.0F, new CubeDeformation(0.0F))
-                .texOffs(50, 0)
-                .addBox(-5.5F, -7.8F, 4.9F, 11.0F, 4.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 29)
-                .addBox(5.5F, -4.8F, -7.1F, 1.0F, 4.0F, 13.0F, new CubeDeformation(0.0F))
-                .texOffs(28, 29)
-                .addBox(-6.5F, -4.8F, -7.1F, 1.0F, 4.0F, 13.0F, new CubeDeformation(0.0F))
-                .texOffs(42, 67)
-                .addBox(-5.5F, -4.8F, -7.1F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(38, 67)
-                .addBox(4.5F, -4.8F, -7.1F, 1.0F, 4.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(26, 46)
-                .addBox(-4.5F, -6.8F, -9.1F, 9.0F, 8.0F, 3.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 46)
-                .addBox(-4.5F, -6.5F, -4.1F, 4.0F, 2.0F, 9.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 16)
-                .addBox(-4.0F, 1.2F, -6.6F, 8.0F, 1.0F, 12.0F, new CubeDeformation(0.0F))
-                .texOffs(40, 16)
-                .addBox(0.5F, -6.5F, -4.1F, 4.0F, 2.0F, 9.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 15.0F, 0.0F)
-          );
-          PartDefinition cube_r1 = T.addOrReplaceChild(
-             "cube_r1",
-             CubeListBuilder.create().texOffs(56, 27).addBox(15.5F, -10.8F, 4.1F, 1.0F, 6.0F, 9.0F, new CubeDeformation(0.0F)),
-             PartPose.offsetAndRotation(8.0F, 9.0F, -8.2F, 0.0F, 0.0F, -1.5708F)
-          );
-          PartDefinition D = partdefinition.addOrReplaceChild(
-             "D",
-             CubeListBuilder.create()
-                .texOffs(50, 46)
-                .addBox(-2.5F, -9.8F, -2.5F, 5.0F, 10.0F, 5.0F, new CubeDeformation(0.0F))
-                .texOffs(66, 16)
-                .addBox(-1.0F, -9.8F, -4.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(32, 67)
-                .addBox(-1.0F, -9.8F, 3.0F, 2.0F, 10.0F, 1.0F, new CubeDeformation(0.0F))
-                .texOffs(26, 67)
-                .addBox(-3.9F, -9.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F))
-                .texOffs(20, 63)
-                .addBox(2.9F, -9.8F, -1.0F, 1.0F, 10.0F, 2.0F, new CubeDeformation(0.0F)),
-             PartPose.offset(0.0F, 24.0F, 0.0F)
-          );
-          return LayerDefinition.create(meshdefinition, 128, 128);
+        if (tier >= 3) {
+            // Furnace bastion fins (N/S) + sharp crown horn tips (y=22..26)
+            spire.texOffs(16, 32).addBox(-1.5F, -14.0F, -5.5F, 3.0F, 6.0F, 2.0F)
+                    .texOffs(16, 32).addBox(-1.5F, -14.0F, 3.5F, 3.0F, 6.0F, 2.0F)
+                    .texOffs(26, 32).addBox(-4.0F, -26.0F, -4.0F, 1.0F, 4.0F, 1.0F)
+                    .texOffs(26, 32).addBox(3.0F, -26.0F, -4.0F, 1.0F, 4.0F, 1.0F)
+                    .texOffs(26, 32).addBox(-4.0F, -26.0F, 3.0F, 1.0F, 4.0F, 1.0F)
+                    .texOffs(26, 32).addBox(3.0F, -26.0F, 3.0F, 1.0F, 4.0F, 1.0F);
+        }
+
+        if (tier >= 4) {
+            // Supreme platinum-gold spire finials
+            spire.texOffs(56, 20).addBox(-4.5F, -16.0F, -1.0F, 2.0F, 3.0F, 2.0F)
+                    .texOffs(56, 20).addBox(2.5F, -16.0F, -1.0F, 2.0F, 3.0F, 2.0F)
+                    .texOffs(56, 20).addBox(-1.0F, -16.0F, -4.5F, 2.0F, 3.0F, 2.0F)
+                    .texOffs(56, 20).addBox(-1.0F, -16.0F, 2.5F, 2.0F, 3.0F, 2.0F);
+        }
+
+        PartDefinition spirePart = root.addOrReplaceChild("SPIRE", spire, PartPose.offset(0.0F, 24.0F, 0.0F));
+        if (tier >= 3) {
+            // Rotated E/W bastion fins reusing the exact 3x6x2 UV cleanly
+            spirePart.addOrReplaceChild(
+                    "SPIRE_EW",
+                    CubeListBuilder.create()
+                            .texOffs(16, 32).addBox(-1.5F, -14.0F, -5.5F, 3.0F, 6.0F, 2.0F)
+                            .texOffs(16, 32).addBox(-1.5F, -14.0F, 3.5F, 3.0F, 6.0F, 2.0F),
+                    PartPose.rotation(0.0F, (float) (Math.PI / 2.0), 0.0F)
+            );
+        }
+
+        float eyeY = tier <= 2 ? 21.0F : (tier == 3 ? 22.0F : 22.5F);
+        float pivotY = 24.0F - eyeY;
+
+        // Hovering spinning molten / cryo crystal Eye
+        CubeListBuilder eye = CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F);
+        if (tier >= 2) {
+            eye.texOffs(48, 8).addBox(-1.5F, -2.5F, -1.5F, 3.0F, 5.0F, 3.0F);
+        }
+        root.addOrReplaceChild("EYE", eye, PartPose.offset(0.0F, pivotY, 0.0F));
+
+        // Orbital Multi-Target crystal focus ring (compact in Single mode, expanded in Multi mode!)
+        float r = tier <= 2 ? 4.2F : 4.6F;
+        CubeListBuilder ring = CubeListBuilder.create()
+                .texOffs(56, 16).addBox(r - 1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F)
+                .texOffs(56, 16).addBox(-r - 1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F)
+                .texOffs(56, 16).addBox(-1.0F, -1.0F, r - 1.0F, 2.0F, 2.0F, 2.0F)
+                .texOffs(56, 16).addBox(-1.0F, -1.0F, -r - 1.0F, 2.0F, 2.0F, 2.0F);
+        root.addOrReplaceChild("RING", ring, PartPose.offset(0.0F, pivotY, 0.0F));
+
+        return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
     private static LayerDefinition layer_soul_ballista_level1() {

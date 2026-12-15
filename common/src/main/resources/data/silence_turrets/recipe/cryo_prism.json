@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IAI",
+    "ACA",
+    "IDI"
+  ],
+  "key": {
+    "I": "minecraft:blue_ice",
+    "A": "minecraft:amethyst_shard",
+    "C": "silence_turrets:nether_core_1",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "silence_turrets:cryo_prism"
+  }
+}

@@ -17,6 +17,7 @@ public record TurretActionPayload(int entityId, int actionId) implements CustomP
     public static final int ACTION_CYCLE_TARGET_MODE = 0;
     public static final int ACTION_CYCLE_PRIORITY = 1;
     public static final int ACTION_DISASSEMBLE = 2;
+    public static final int ACTION_TOGGLE_INFERNO_MODE = 3;
 
     public static final Type<TurretActionPayload> TYPE = new Type<>(SilenceTurrets.id("turret_action"));
 
@@ -43,6 +44,7 @@ public record TurretActionPayload(int entityId, int actionId) implements CustomP
             case ACTION_CYCLE_TARGET_MODE -> turret.setTargetMode(turret.getTargetMode().next());
             case ACTION_CYCLE_PRIORITY -> turret.setTargetPriority(turret.getTargetPriority().next());
             case ACTION_DISASSEMBLE -> turret.disassemble(serverLevel, false);
+            case ACTION_TOGGLE_INFERNO_MODE -> turret.toggleInfernoMultiMode(player);
             default -> {
             }
         }

@@ -131,4 +131,37 @@ public final class TurretTargeting {
         }
         return candidates.stream().min(baseComparator).orElse(null);
     }
+
+    /**
+     * Returns up to {@code limit} valid targets sorted by the turret's current priority
+     * (used by Multi-Target Inferno Tower & secondary split-beam locks).
+     */
+    public static List<LivingEntity> findBestTargets(BaseTurretEntity turret, double range, int limit) {
+        if (limit <= 0 || turret.getDefinition().trainingDummy()) {
+            return List.of();
+        }
+        if (!turret.getDefinition().hostile() && turret.getTargetMode() == TargetMode.CEASE_FIRE) {
+            return List.of();
+        }
+        AABB box = turret.getBoundingBox().inflate(range);
+        List<LivingEntity> candidates = turret.level().getEntitiesOfClass(
+                LivingEntity.class,
+                box,
+                entity -> isValidTarget(turret, entity, range)
+        );
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        TargetPriority priority = turret.getTargetPriority();
+        Comparator<LivingEntity> baseComparator = switch (priority) {
+            case CLOSEST -> Comparator.comparingDouble(turret::distanceToSqr);
+            case LOWEST_HP -> Comparator.comparingDouble(LivingEntity::getHealth)
+                    .thenComparingDouble(turret::distanceToSqr);
+            case HIGHEST_HP -> Comparator.comparingDouble(LivingEntity::getHealth).reversed()
+                    .thenComparingDouble(turret::distanceToSqr);
+            case BOSS_FIRST -> Comparator.<LivingEntity>comparingDouble(LivingEntity::getMaxHealth).reversed()
+                    .thenComparingDouble(turret::distanceToSqr);
+        };
+        return candidates.stream().sorted(baseComparator).limit(limit).toList();
+    }
 }

@@ -2,8 +2,11 @@ package com.silenceturrets.client;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.turret.data.TurretDefinitions;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class TurretRenderState extends LivingEntityRenderState {
@@ -13,4 +16,13 @@ public class TurretRenderState extends LivingEntityRenderState {
     public Identifier modelId = SilenceTurrets.id("cannon_level1");
     public boolean shakingLowHealth = false;
     public float dynamicShadowRadius = 0.55F;
+
+    // Inferno Tower (Molten / Cryo) live client beam & animation state
+    public boolean infernoTower = false;
+    public boolean infernoMulti = false;
+    public boolean infernoCryo = false;
+    public float infernoHeat = 0.0F;
+    public int infernoTier = 1;
+    public double infernoEyeHeight = 1.3125;
+    public final List<Vec3> infernoBeamTargets = new ArrayList<>();
 }
