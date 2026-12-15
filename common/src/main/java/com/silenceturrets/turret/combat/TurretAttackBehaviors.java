@@ -267,22 +267,25 @@ public final class TurretAttackBehaviors {
                 }
                 : new Vec3[] { aim };
 
+        boolean steamMode = stats.thermalCore();
         for (Vec3 dir : dirs) {
             TurretProjectileEntity iceProj = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
-                    .setStyle(style)
+                    .setStyle(steamMode ? ProjectileStyle.CANNONBALL : style)
                     .configure(
                             (float) stats.damage(),
                             stats.knockback(),
                             stats.pierce(),
                             (float) stats.explosiveRatio(),
-                            0,
-                            stats.dryIceLevel(),
+                            steamMode ? Math.max(4, stats.fireSeconds()) : 0,
+                            steamMode ? 0 : stats.dryIceLevel(),
                             stats.frailtyPercent(),
                             0,
                             0,
                             stats.lifesteal()
                     )
                     .setIceFrostBurst(heavy ? 2 : 1, damageMult)
+                    .setThermalSteam(steamMode)
+                    .setArcanePrism(stats.arcanePrism())
                     .setMaxLifeTicks(lifeTicks);
             iceProj.shoot(dir.x, dir.y, dir.z, speed, stats.spreadDegrees());
             level.addFreshEntity(iceProj);
@@ -292,8 +295,8 @@ public final class TurretAttackBehaviors {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
 
-        level.sendParticles(ParticleTypes.SNOWFLAKE, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.05);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.POWDER_SNOW_BREAK, 1.0F, heavy ? 1.75F : 2.0F);
+        level.sendParticles(steamMode ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE, origin.x, origin.y, origin.z, 8, 0.25, 0.25, 0.25, 0.06);
+        playTurretSound(level, turret.blockPosition(), steamMode ? SoundEvents.LAVA_EXTINGUISH : SoundEvents.POWDER_SNOW_BREAK, 1.0F, heavy ? 1.55F : 1.85F);
         return true;
     }
 
@@ -341,6 +344,24 @@ public final class TurretAttackBehaviors {
             }
         }
 
+        // Phase 3 Swarm Hive Chip synergy: +2 agile homing wind micro-swarm darts!
+        if (stats.swarmHive()) {
+            float swarmDmg = (float) (stats.damage() * 0.55);
+            for (int s = 0; s < 2; s++) {
+                double side = (s == 0) ? 0.35 : -0.35;
+                Vec3 sAim = new Vec3(aim.x + side * aim.z, aim.y + 0.35, aim.z - side * aim.x);
+                TurretProjectileEntity micro = TurretProjectileEntity.create(level, turret, origin.x, origin.y + 0.2, origin.z)
+                        .setStyle(ProjectileStyle.HURRICANE_BOLT)
+                        .configure(swarmDmg, stats.knockback(), 0, (float) stats.explosiveRatio(),
+                                stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setHurricaneWind(Math.max(4, floatTicks - 2))
+                        .setHoming(2, 3, 5, 1.15, 10.0, target)
+                        .setMaxLifeTicks(life);
+                micro.shoot(sAim.x, sAim.y, sAim.z, speed * 1.1F, 8.0F);
+                level.addFreshEntity(micro);
+            }
+        }
+
         if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
@@ -359,8 +380,9 @@ public final class TurretAttackBehaviors {
         int acidStacks = acidDart ? 2 : 0;
         Vec3 initialAim = target.getBoundingBox().getCenter().subtract(turret.getEyePosition());
 
-        // Authentic rapid staggered 5-dart burst (t+0..t+4) with universal i-frame bypass so all darts land cleanly!
-        for (int i = 0; i < 5; i++) {
+        // Authentic rapid staggered 5-dart burst (7 homing swarm darts with Swarm Hive Chip!)
+        int burstCount = stats.swarmHive() ? 7 : 5;
+        for (int i = 0; i < burstCount; i++) {
             turret.scheduleDelayedAction(i, () -> {
                 Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
                 Vec3 aim = target.isAlive() ? target.getBoundingBox().getCenter().subtract(origin) : initialAim;
@@ -377,7 +399,11 @@ public final class TurretAttackBehaviors {
                             .configure((float) stats.damage(), stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
                                     stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
                             .setNoGravityUntilTick(zeroGTicks)
+                            .setArcanePrism(stats.arcanePrism())
                             .setMaxLifeTicks(life);
+                    if (stats.swarmHive()) {
+                        dart.setHoming(2, 4, 4, Math.max(1.2, speed * 0.9), 8.0, target);
+                    }
                     if (acidDart) {
                         dart.setAcidProfile(1, 40, 0.05 + stats.acidRampBonus(), stats.acidCapBonus(), false, -1, -1, stats.plagueLevel());
                     } else if (stats.plagueLevel() > 0) {
@@ -548,6 +574,7 @@ public final class TurretAttackBehaviors {
                 level.addFreshEntity(pellet);
             }
         }
+
         if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
             spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
         }
@@ -619,6 +646,8 @@ public final class TurretAttackBehaviors {
                             stats.lifesteal()
                     )
                     .setFireworkBurst(1.75)
+                    .setNapalmZone(stats.thermalCore() && !hostile)
+                    .setArcanePrism(stats.arcanePrism())
                     .setHoming(homingStart, homingInterval, maxHomingUpdates, 0.85, retargetRadius, target)
                     .setMaxLifeTicks(lifeTicks);
             rocket.shoot(dirs[i].x, dirs[i].y, dirs[i].z, spd, stats.spreadDegrees());
@@ -894,15 +923,16 @@ public final class TurretAttackBehaviors {
         if (target == null) return false;
         boolean lv2 = turret.getDefinition().tier() >= 3;
         double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
-        int addStacks = (int) Math.max(1, Math.round((lv2 ? 8 : 6) * dmgMult));
-        int capStacks = (int) Math.max(addStacks, Math.round((lv2 ? 64 : 36) * dmgMult));
+        boolean swarmSplit = stats.swarmHive();
+        int addStacks = (int) Math.max(1, Math.round((lv2 ? 8 : 6) * dmgMult * (swarmSplit ? 1.5 : 1.0)));
+        int capStacks = (int) Math.max(addStacks, Math.round((lv2 ? 64 : 36) * dmgMult * (swarmSplit ? 1.5 : 1.0)));
         float speed = stats.pierce() > 0 ? 4.0F : 2.0F;
         int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
         Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
         Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
 
         fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.SOUL_BOLT, 1, life,
-                p -> p.setSoulBurning(addStacks, capStacks, lv2 ? 1 : 0));
+                p -> p.setSoulBurning(addStacks, capStacks, lv2 ? 1 : 0).setSwarmSoulSplit(swarmSplit));
 
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
         playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.7F, 1.35F);
@@ -972,6 +1002,7 @@ public final class TurretAttackBehaviors {
                         stats.lifesteal()
                 )
                 .setAmethystCage(hostile, (float) stats.damage())
+                .setArcanePrism(stats.arcanePrism() && !hostile)
                 .setHoming(5, 5, -1, 1.45, hostile ? 0.0 : 8.0, target)
                 .setMaxLifeTicks(45);
         bolt.shoot(aim.x, aim.y, aim.z, speed, stats.spreadDegrees());
@@ -985,6 +1016,7 @@ public final class TurretAttackBehaviors {
                         .setStyle(ProjectileStyle.AMETHYST_SHARD)
                         .configure(1.0F, 1, 0, 0.0F, stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
                         .setAmethystCage(hostile, (float) stats.damage())
+                        .setArcanePrism(stats.arcanePrism() && !hostile)
                         .setHoming(5, 5, -1, 1.45, hostile ? 0.0 : 12.0, null)
                         .setMaxLifeTicks(45);
                 extra.shoot(wing.x, wing.y, wing.z, speed, stats.spreadDegrees());
@@ -1704,7 +1736,8 @@ public final class TurretAttackBehaviors {
                         paralysisTicks,
                         stats.lifesteal()
                 )
-                .setPlagueLevel(stats.plagueLevel());
+                .setPlagueLevel(stats.plagueLevel())
+                .setArcanePrism(stats.arcanePrism());
         customizer.accept(proj);
         proj.shoot(direction.x, direction.y, direction.z, speed, stats.spreadDegrees());
         level.addFreshEntity(proj);

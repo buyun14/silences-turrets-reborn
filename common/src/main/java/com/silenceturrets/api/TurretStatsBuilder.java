@@ -40,6 +40,9 @@ public final class TurretStatsBuilder {
     public int plagueLevel = 0;
     public int drivingCore3Count = 0;
     public boolean cryoInferno = false;
+    public boolean arcanePrism = false;
+    public boolean thermalCore = false;
+    public boolean swarmHive = false;
 
     public TurretStatsSnapshot build(TurretDefinition def, TurretTechSavedData tech) {
         double techDamageMult = tech.damageMultiplier();
@@ -96,7 +99,10 @@ public final class TurretStatsBuilder {
                 Math.max(0.0, acidCapBonus),
                 Math.max(0, plagueLevel),
                 Math.max(0, drivingCore3Count),
-                cryoInferno
+                cryoInferno,
+                arcanePrism,
+                thermalCore,
+                swarmHive
         );
     }
 }

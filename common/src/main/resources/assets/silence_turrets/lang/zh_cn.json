@@ -363,5 +363,8 @@
   "tooltip.silence_turrets.behavior.sparky_cannon": "三阶可见线圈蓄力 4.5s 轰出 4.5 格电浆核爆（受雷电/爆炸重击会打断蓄力）",
   "tooltip.silence_turrets.behavior.log_launcher": "推出自转 3D 荆棘滚木沿地形滚行 12.5 格，碾压并击退全线敌人",
   "tooltip.silence_turrets.behavior.glaive_ricochet": "投掷高速 3D 光刃，在最多 6-10 个敌人间连续物理弹射",
-  "tooltip.silence_turrets.behavior.magnetic_disarmer": "电磁脉冲施加 40% 脆弱破甲与虚弱，并按目标护甲值造成额外雷电伤害"
+  "tooltip.silence_turrets.behavior.magnetic_disarmer": "电磁脉冲施加 40% 脆弱破甲与虚弱，并按目标护甲值造成额外雷电伤害",
+  "item.silence_turrets.arcane_prism": "奥术畸变棱镜",
+  "item.silence_turrets.thermal_core": "热熔过载核",
+  "item.silence_turrets.swarm_hive_chip": "追踪蜂巢芯片"
 }

@@ -33,7 +33,10 @@ public record TurretStatsSnapshot(
         double acidCapBonus,
         int plagueLevel,
         int drivingCore3Count,
-        boolean cryoInferno
+        boolean cryoInferno,
+        boolean arcanePrism,
+        boolean thermalCore,
+        boolean swarmHive
 ) {
     public double estimatedDps() {
         double shotsPerCycle = burstShots * (multishot ? 3.0 : 1.0);

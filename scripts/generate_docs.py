@@ -307,7 +307,17 @@ def summarize_modifier_body(body: str) -> str:
     if "b.energyShield = true" in body:
         effects.append("可充能能量护盾 (吸收伤害)")
     if "b.cryoInferno = true" in body:
-        effects.append("寒冰地狱塔完全转化")
+        effects.append("寒冰地狱塔 / 冰川天鹰完全转化")
+    if "b.arcanePrism = true" in body:
+        effects.append("奥术畸变质变 (紫水晶炮变羊/7.5格回溯，通用12%微回溯)")
+    if "b.thermalCore = true" in body:
+        effects.append("热熔过载质变 (冰雪炮→蒸汽迫击炮，烟花→集束凝固汽油弹)")
+    if "b.swarmHive = true" in body:
+        effects.append("追踪蜂巢质变 (风之弩/飞镖→追踪蜂群，噬魂弩→双魂溅射)")
+    if "b.fireSeconds" in body:
+        m = re.search(r'b\.fireSeconds\s*\+=\s*(\d+)', body)
+        if m:
+            effects.append(f"点燃+{m.group(1)}s")
     if "b.dryIceLevel" in body:
         effects.append("干冰减速/冻伤 (可触发寒冰地狱塔)")
     if "b.spreadDegrees" in body:

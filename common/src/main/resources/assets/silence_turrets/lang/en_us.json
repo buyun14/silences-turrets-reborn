@@ -363,5 +363,8 @@
   "tooltip.silence_turrets.behavior.sparky_cannon": "3-stage visible coil charge (4.5s) -> 4.5-block plasma-electro nuke (heavy shocks reset charge)",
   "tooltip.silence_turrets.behavior.log_launcher": "Launches spinning 3D spiked timber log rolling 12.5 blocks across terrain",
   "tooltip.silence_turrets.behavior.glaive_ricochet": "Throws spinning 3D glaive disc ricocheting across 6-10 enemies",
-  "tooltip.silence_turrets.behavior.magnetic_disarmer": "Electromagnetic pulse inflicting Frailty IV & Weakness II + armor-scaling lightning DMG"
+  "tooltip.silence_turrets.behavior.magnetic_disarmer": "Electromagnetic pulse inflicting Frailty IV & Weakness II + armor-scaling lightning DMG",
+  "item.silence_turrets.arcane_prism": "Arcane Distortion Prism",
+  "item.silence_turrets.thermal_core": "Thermal Overload Core",
+  "item.silence_turrets.swarm_hive_chip": "Swarm Hive Chip"
 }

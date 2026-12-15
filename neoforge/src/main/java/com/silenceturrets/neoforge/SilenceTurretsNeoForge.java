@@ -393,6 +393,21 @@ public final class SilenceTurretsNeoForge {
             b.dryIceLevel = Math.max(b.dryIceLevel, 2);
             b.additiveDamage += 0.15;
         }, false, p));
+        ModContent.ARCANE_PRISM = ITEMS.registerItem("arcane_prism", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.arcanePrism = true;
+            b.additiveDamage += 0.12;
+            b.additiveSpeed += 0.15;
+        }, false, p));
+        ModContent.THERMAL_CORE = ITEMS.registerItem("thermal_core", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.thermalCore = true;
+            b.additiveDamage += 0.15;
+            b.fireSeconds += 4;
+        }, false, p));
+        ModContent.SWARM_HIVE_CHIP = ITEMS.registerItem("swarm_hive_chip", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.swarmHive = true;
+            b.additiveSpeed += 0.10;
+            b.bonusRange += 1.5;
+        }, false, p));
 
         // Turret Armors
         ModContent.BRONZE_ARMOR_1 = ITEMS.registerItem("bronze_armor_1", p -> new TurretArmorItem(0.20, false, b -> {}, p));

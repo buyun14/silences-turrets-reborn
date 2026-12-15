@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AEA",
+    "GCG",
+    "ADA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_block",
+    "E": "minecraft:ender_eye",
+    "G": "minecraft:gold_ingot",
+    "C": "silence_turrets:driving_core_2",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "silence_turrets:arcane_prism"
+  }
+}

@@ -31,6 +31,7 @@ public class HijackedSoulEntity extends Entity {
     private float boltDamage = 2.0F;
     private int shotsRemaining = 10;
     private int attackCooldown = 20;
+    private boolean splashSoul = false;
 
     public HijackedSoulEntity(EntityType<? extends HijackedSoulEntity> type, Level level) {
         super(type, level);
@@ -38,17 +39,26 @@ public class HijackedSoulEntity extends Entity {
     }
 
     public static void spawnFromVictim(ServerLevel level, LivingEntity victim) {
+        spawnFromVictim(level, victim, false);
+    }
+
+    public static void spawnFromVictim(ServerLevel level, LivingEntity victim, boolean swarmSplit) {
         if (ModContent.HIJACKED_SOUL_ENTITY == null) {
             return;
         }
-        HijackedSoulEntity soul = new HijackedSoulEntity(ModContent.HIJACKED_SOUL_ENTITY.get(), level);
-        soul.setPos(victim.getX(), victim.getY() + 0.8, victim.getZ());
+        int count = swarmSplit ? 2 : 1;
         double techMult = TurretTechSavedData.get(level).damageMultiplier() * TurretConfig.globalDamageMultiplier();
-        soul.boltDamage = (float) Math.max(1.0, victim.getMaxHealth() * 0.10 * techMult);
-        soul.shotsRemaining = 10;
-        soul.attackCooldown = 20;
-        level.addFreshEntity(soul);
-        level.sendParticles(ParticleTypes.SOUL, victim.getX(), victim.getY() + 1.0, victim.getZ(), 10, 0.35, 0.4, 0.35, 0.05);
+        for (int i = 0; i < count; i++) {
+            HijackedSoulEntity soul = new HijackedSoulEntity(ModContent.HIJACKED_SOUL_ENTITY.get(), level);
+            double ox = swarmSplit ? (i == 0 ? -0.55 : 0.55) : 0.0;
+            soul.setPos(victim.getX() + ox, victim.getY() + 0.8, victim.getZ());
+            soul.boltDamage = (float) Math.max(1.0, victim.getMaxHealth() * 0.10 * techMult);
+            soul.shotsRemaining = swarmSplit ? 12 : 10;
+            soul.attackCooldown = 16 + i * 6;
+            soul.splashSoul = swarmSplit;
+            level.addFreshEntity(soul);
+        }
+        level.sendParticles(ParticleTypes.SOUL, victim.getX(), victim.getY() + 1.0, victim.getZ(), swarmSplit ? 16 : 10, 0.45, 0.4, 0.45, 0.05);
     }
 
     @Override
@@ -114,7 +124,7 @@ public class HijackedSoulEntity extends Entity {
         bolt.setDamageKind(TurretProjectileEntity.DamageKind.MAGIC);
         bolt.setNoGravity(true);
         bolt.setMaxLifeTicks(30);
-        bolt.configure(boltDamage, 0, 0, 0.0F, 0, 0, 0, 0, 0, 0.0);
+        bolt.configure(boltDamage, 0, 0, splashSoul ? 0.65F : 0.0F, 0, 0, 0, 0, 0, 0.0);
         bolt.shoot(dir.x, dir.y, dir.z, 1.1F, 0.0F);
         serverLevel.addFreshEntity(bolt);
 
@@ -132,11 +142,13 @@ public class HijackedSoulEntity extends Entity {
     protected void readAdditionalSaveData(ValueInput input) {
         this.boltDamage = input.getFloatOr("BoltDamage", 2.0F);
         this.shotsRemaining = input.getIntOr("ShotsLeft", 10);
+        this.splashSoul = input.getBooleanOr("SplashSoul", false);
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         output.putFloat("BoltDamage", boltDamage);
         output.putInt("ShotsLeft", shotsRemaining);
+        output.putBoolean("SplashSoul", splashSoul);
     }
 }

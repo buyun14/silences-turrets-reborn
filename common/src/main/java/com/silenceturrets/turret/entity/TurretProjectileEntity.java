@@ -140,6 +140,11 @@ public class TurretProjectileEntity extends AbstractArrow {
     private boolean eagleCryo = false;
     private boolean eagleDescending = false;
     private double sparkyBlastRadius = 0.0;
+    // Phase 3 Transformation Chip flags
+    private boolean arcanePrism = false;
+    private boolean thermalSteam = false;
+    private boolean napalmZone = false;
+    private boolean swarmSoulSplit = false;
 
     // Lightweight server-side homing missile guidance
     private int homingStartTick = -1;
@@ -273,6 +278,26 @@ public class TurretProjectileEntity extends AbstractArrow {
     public TurretProjectileEntity setAmethystCage(boolean hostile, float cageTickDamage) {
         this.amethystCageMode = hostile ? 2 : 1;
         this.amethystCageDamage = Math.max(0.5F, cageTickDamage);
+        return this;
+    }
+
+    public TurretProjectileEntity setArcanePrism(boolean enabled) {
+        this.arcanePrism = enabled;
+        return this;
+    }
+
+    public TurretProjectileEntity setThermalSteam(boolean enabled) {
+        this.thermalSteam = enabled;
+        return this;
+    }
+
+    public TurretProjectileEntity setNapalmZone(boolean enabled) {
+        this.napalmZone = enabled;
+        return this;
+    }
+
+    public TurretProjectileEntity setSwarmSoulSplit(boolean enabled) {
+        this.swarmSoulSplit = enabled;
         return this;
     }
 
@@ -717,7 +742,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 AmethystCageEntity.spawnCage(serverLevel, ownerTurret, null, result.getLocation(), true, amethystCageDamage, 0.0);
             } else {
                 living.hurtServer(serverLevel, serverLevel.damageSources().magic(), 1.0F);
-                AmethystCageEntity.spawnCage(serverLevel, ownerTurret, living, living.position(), hostileCage, amethystCageDamage, lifesteal);
+                AmethystCageEntity.spawnCage(serverLevel, ownerTurret, living, living.position(), hostileCage, amethystCageDamage, lifesteal, arcanePrism);
             }
             spawnImpactBurst(serverLevel, living.getX(), living.getY() + living.getBbHeight() * 0.5, living.getZ());
             this.discard();
@@ -765,14 +790,16 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (iceFrostTier > 0) {
-            if (iceFrostTier == 1) {
+            if (thermalSteam) {
+                detonateThermalSteam(serverLevel, result.getLocation());
+            } else if (iceFrostTier == 1) {
                 if (bypassInvulnerableFrames) {
-            living.setInvulnerableTime(0);
-        }
-        boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
-        if (bypassInvulnerableFrames && living.isAlive()) {
-            living.setInvulnerableTime(0);
-        }
+                    living.setInvulnerableTime(0);
+                }
+                boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
+                if (bypassInvulnerableFrames && living.isAlive()) {
+                    living.setInvulnerableTime(0);
+                }
                 if (damaged) {
                     applyOnHitEffects(serverLevel, living, owner);
                 }
@@ -1218,6 +1245,41 @@ public class TurretProjectileEntity extends AbstractArrow {
                 }
             }
         }
+        // Phase 3 Thermal Core synergy: Firework rockets leave a 4-pulse Cluster Napalm Fire Zone!
+        if (napalmZone && owner instanceof BaseTurretEntity turret) {
+            float napalmTickDmg = Math.max(2.0F, turretDamage * 0.24F);
+            Vec3 center = impactPos;
+            for (int pulse = 1; pulse <= 4; pulse++) {
+                turret.scheduleDelayedAction(pulse * 18, () -> {
+                    serverLevel.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.15, center.z, 14, 1.6, 0.25, 1.6, 0.03);
+                    serverLevel.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.2, center.z, 5, 1.4, 0.2, 1.4, 0.04);
+                    AABB zone = new AABB(center, center).inflate(3.2, 1.6, 3.2);
+                    for (LivingEntity victim : serverLevel.getEntitiesOfClass(LivingEntity.class, zone)) {
+                        if (!victim.isAlive() || victim instanceof Player) {
+                            continue;
+                        }
+                        if (victim instanceof BaseTurretEntity t && !t.getDefinition().hostile() && !t.getDefinition().trainingDummy()) {
+                            continue;
+                        }
+                        if (!(victim instanceof net.minecraft.world.entity.monster.Enemy) && !(victim instanceof BaseTurretEntity)) {
+                            continue;
+                        }
+                        victim.igniteForSeconds(3);
+                        if (ModContent.INCINERATION != null) {
+                            victim.addEffect(new MobEffectInstance(ModContent.INCINERATION, 80, 0));
+                        }
+                        victim.setInvulnerableTime(0);
+                        if (victim.hurtServer(serverLevel, serverLevel.damageSources().onFire(), napalmTickDmg)) {
+                            ElementalReactionHandler.tryReact(serverLevel, turret, victim, napalmTickDmg, ElementalReactionHandler.Element.FIRE);
+                            turret.notifyTargetHit(serverLevel, victim, napalmTickDmg);
+                            if (!victim.isAlive()) {
+                                turret.onTurretKill(serverLevel, victim);
+                            }
+                        }
+                    }
+                });
+            }
+        }
     }
 
     private void applyOnHitEffects(ServerLevel serverLevel, LivingEntity living, Entity owner) {
@@ -1277,8 +1339,26 @@ public class TurretProjectileEntity extends AbstractArrow {
             MobEffectInstance cur = living.getEffect(ModContent.SOUL_BURNING);
             int nextAmp = cur != null ? Math.min(soulBurningCap, cur.getAmplifier() + soulBurningLevel) : Math.min(soulBurningCap, soulBurningLevel - 1);
             living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 120, Math.max(0, nextAmp)));
+            if (swarmSoulSplit) {
+                com.silenceturrets.effect.SoulBurningMobEffect.markSwarmSoul(living);
+            }
             if (soulSlowAmp >= 0) {
                 living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, soulSlowAmp));
+            }
+        }
+        // Phase 3 Arcane Prism universal synergy: 12% mini spatial recall warp on non-Amethyst turrets!
+        if (arcanePrism && amethystCageMode == 0 && living.getMaxHealth() < 80.0F && !(living instanceof Player)
+                && serverLevel.getRandom().nextDouble() < 0.12) {
+            Vec3 away = owner != null
+                    ? living.position().subtract(owner.position()).multiply(1.0, 0.0, 1.0)
+                    : this.getDeltaMovement().multiply(1.0, 0.0, 1.0);
+            if (away.lengthSqr() > 1.0E-4) {
+                away = away.normalize();
+                double nx = living.getX() + away.x * 2.8;
+                double nz = living.getZ() + away.z * 2.8;
+                serverLevel.sendParticles(ParticleTypes.PORTAL, living.getX(), living.getY() + 0.8, living.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
+                living.teleportTo(nx, living.getY(), nz);
+                serverLevel.sendParticles(ParticleTypes.PORTAL, nx, living.getY() + 0.8, nz, 10, 0.3, 0.4, 0.3, 0.1);
             }
         }
         if (stickyBombLevel > 0 && ModContent.STICKY_BOMB != null) {
@@ -1361,6 +1441,51 @@ public class TurretProjectileEntity extends AbstractArrow {
      * - Progressive Slowness escalation: no Slowness -> Slowness I (60t), already Slowed -> Slowness II (100t)
      * - Extinguishes fire + 16 snowflake burst particles
      */
+    /**
+     * Phase 3 Thermal Core Transformation: Ice Cannon -> High-Pressure Steam Mortar!
+     * Detonates a 3.8-4.4 block scalding steam wave dealing 1.35x magic steam damage,
+     * Blinding + applying Frailty II, and detonating Thermal Shock on chilled foes!
+     */
+    private void detonateThermalSteam(ServerLevel serverLevel, Vec3 impactPos) {
+        Entity owner = this.getOwner();
+        BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+        double radius = iceFrostTier >= 2 ? 4.4 : 3.8;
+        float steamDmg = turretDamage * 1.35F;
+
+        serverLevel.sendParticles(ParticleTypes.CLOUD, impactPos.x, impactPos.y + 0.4, impactPos.z, 26, radius * 0.45, 0.55, radius * 0.45, 0.08);
+        serverLevel.sendParticles(ParticleTypes.FLAME, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, radius * 0.35, 0.35, radius * 0.35, 0.06);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.35F, 1.15F);
+        }
+
+        AABB area = new AABB(impactPos, impactPos).inflate(radius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            mob.setInvulnerableTime(0);
+            boolean hit = mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), steamDmg);
+            mob.setInvulnerableTime(0);
+            if (hit) {
+                mob.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 70, 0));
+                if (ModContent.FRAILTY != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, 1));
+                }
+                mob.igniteForSeconds(Math.max(3, fireSeconds));
+                ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, steamDmg, ElementalReactionHandler.Element.FIRE);
+                if (ownerTurret != null) {
+                    if (lifesteal > 0.0 && ownerTurret.isAlive()) {
+                        ownerTurret.heal((float) lifesteal);
+                    }
+                    ownerTurret.notifyTargetHit(serverLevel, mob, steamDmg);
+                    if (!mob.isAlive()) {
+                        ownerTurret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+        }
+    }
+
     private void detonateIceLevel1(ServerLevel serverLevel, Vec3 impactPos) {
         Entity owner = this.getOwner();
         float splashDmg = (float) Math.max(1.0, iceSplashMultiplier);

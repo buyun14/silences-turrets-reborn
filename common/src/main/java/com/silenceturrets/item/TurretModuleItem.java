@@ -76,7 +76,11 @@ public class TurretModuleItem extends Item implements ITurretModule {
         if (b.lifesteal > 0.0) lines.add(String.format("Lifesteal +%.1f HP", b.lifesteal));
         if (b.explosiveRatio > 0.0) lines.add(String.format("Explosive Splash +%.0f%%", b.explosiveRatio * 100.0));
         if (b.energyShield) lines.add("Rechargeable Energy Shield");
-        if (b.cryoInferno) lines.add("Converts Inferno Tower -> Cryo Inferno Tower!");
+        if (b.cryoInferno) lines.add("Converts Inferno/Eagle -> Cryo / Glacial!");
+        if (b.arcanePrism) lines.add("Amethyst -> Arcane Polymorph & 7.5m Recall Warp!");
+        if (b.thermalCore) lines.add("Ice -> Steam Mortar | Firework -> Cluster Napalm!");
+        if (b.swarmHive) lines.add("Hurricane/Dart -> Homing Swarm | Soul -> Double Splash Souls!");
+        if (b.fireSeconds > 0) lines.add("Ignites target (" + b.fireSeconds + "s)");
         if (b.dryIceLevel > 0) lines.add("Cryo Chill / Hypothermia (Lv." + b.dryIceLevel + ")");
         if (b.lightningChainCount > 0) lines.add("Lightning Chain +" + b.lightningChainCount);
         if (b.paralysisBonus > 0.0) lines.add(String.format("Paralysis +%.0f%%", b.paralysisBonus * 100.0));

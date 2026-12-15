@@ -57,6 +57,8 @@ public class AmethystCageEntity extends Mob {
     private int pulseTimer = 0;
     private int pulsesDone = 0;
     private int shakeTicks = 0;
+    private boolean arcanePrism = false;
+    private boolean arcaneTriggered = false;
 
     public AmethystCageEntity(EntityType<? extends AmethystCageEntity> type, Level level) {
         super(type, level);
@@ -82,6 +84,12 @@ public class AmethystCageEntity extends Mob {
     public static void spawnCage(ServerLevel level, @Nullable BaseTurretEntity owner,
                                  @Nullable LivingEntity target, Vec3 pos,
                                  boolean hostile, float damage, double lifestealBonus) {
+        spawnCage(level, owner, target, pos, hostile, damage, lifestealBonus, false);
+    }
+
+    public static void spawnCage(ServerLevel level, @Nullable BaseTurretEntity owner,
+                                 @Nullable LivingEntity target, Vec3 pos,
+                                 boolean hostile, float damage, double lifestealBonus, boolean arcanePrism) {
         if (ModContent.AMETHYST_CAGE_ENTITY == null) {
             return;
         }
@@ -101,6 +109,7 @@ public class AmethystCageEntity extends Mob {
         cage.yBodyRot = cage.getYRot();
         cage.yHeadRot = cage.getYRot();
         cage.configure(owner, target, hostile, damage, lifestealBonus);
+        cage.arcanePrism = arcanePrism && !hostile;
         level.addFreshEntity(cage);
 
         if (target != null) {
@@ -232,6 +241,9 @@ public class AmethystCageEntity extends Mob {
             if (!trapped.isAlive()) {
                 owner.onTurretKill(level, trapped);
                 shatter(level, false);
+            } else if (arcanePrism && !arcaneTriggered && trapped.getHealth() <= trapped.getMaxHealth() * 0.45F) {
+                arcaneTriggered = true;
+                triggerArcaneAnomaly(level, trapped, owner);
             }
         }
     }
@@ -278,6 +290,10 @@ public class AmethystCageEntity extends Mob {
                 if (trapped instanceof Mob mob && owner != null && owner.isAlive()) {
                     mob.setTarget(owner);
                 }
+                if (arcanePrism && trapped.isAlive() && !arcaneTriggered) {
+                    arcaneTriggered = true;
+                    triggerArcaneAnomaly(level, trapped, owner);
+                }
             }
         }
 
@@ -320,6 +336,53 @@ public class AmethystCageEntity extends Mob {
             return;
         }
         super.die(source);
+    }
+
+    /**
+     * Phase 3 Arcane Prism Transformation (KR Arcane Wizard Polymorph / Recall):
+     * - Non-Boss mob: 50% Arcane Sheep-Polymorph disarm (5s GLOWING + WEAKNESS IV + SLOWNESS III + Frailty III + sheep bleat)
+     * - Fast mob / Boss / alternate roll: 7.5-block spatial recall warp away from turret onto safe surface!
+     */
+    private void triggerArcaneAnomaly(ServerLevel level, LivingEntity trapped, @Nullable BaseTurretEntity owner) {
+        boolean isBoss = trapped.getMaxHealth() >= 80.0F;
+        boolean doPolymorph = !isBoss && level.getRandom().nextBoolean();
+        if (doPolymorph) {
+            trapped.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+            trapped.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 3));
+            trapped.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2));
+            if (ModContent.FRAILTY != null) {
+                trapped.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, 2));
+            }
+            if (trapped instanceof Mob mob) {
+                mob.setTarget(null);
+            }
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, trapped.getX(), trapped.getY() + 1.0, trapped.getZ(), 10, 0.45, 0.45, 0.45, 0.04);
+            level.sendParticles(ParticleTypes.WITCH, trapped.getX(), trapped.getY() + 0.9, trapped.getZ(), 14, 0.5, 0.5, 0.5, 0.08);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, trapped.blockPosition(), SoundEvents.SHEEP_AMBIENT, SoundSource.HOSTILE, 1.2F, 1.25F);
+            }
+        } else {
+            Vec3 away = owner != null
+                    ? trapped.position().subtract(owner.position()).multiply(1.0, 0.0, 1.0)
+                    : new Vec3(level.getRandom().nextDouble() - 0.5, 0.0, level.getRandom().nextDouble() - 0.5);
+            if (away.lengthSqr() < 1.0E-4) {
+                away = new Vec3(1.0, 0.0, 0.0);
+            }
+            away = away.normalize();
+            double dist = isBoss ? 4.5 : 7.5;
+            double nx = trapped.getX() + away.x * dist;
+            double nz = trapped.getZ() + away.z * dist;
+            int surfaceY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (int) Math.floor(nx), (int) Math.floor(nz));
+            double ny = Math.abs(surfaceY - trapped.getY()) <= 5.0 ? surfaceY : trapped.getY();
+            level.sendParticles(ParticleTypes.PORTAL, trapped.getX(), trapped.getY() + 0.9, trapped.getZ(), 20, 0.4, 0.6, 0.4, 0.15);
+            trapped.teleportTo(nx, ny, nz);
+            trapped.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
+            level.sendParticles(ParticleTypes.PORTAL, nx, ny + 0.9, nz, 20, 0.4, 0.6, 0.4, 0.15);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, trapped.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1.0F, 1.15F);
+            }
+        }
     }
 
     @Nullable

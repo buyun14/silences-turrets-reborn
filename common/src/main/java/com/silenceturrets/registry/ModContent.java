@@ -146,6 +146,9 @@ public final class ModContent {
     public static Supplier<Item> LARGE_FIREWORKS_1;
     public static Supplier<Item> LARGE_FIREWORKS_2;
     public static Supplier<Item> CRYO_PRISM;
+    public static Supplier<Item> ARCANE_PRISM;
+    public static Supplier<Item> THERMAL_CORE;
+    public static Supplier<Item> SWARM_HIVE_CHIP;
 
     // Turret Armors
     public static Supplier<Item> BRONZE_ARMOR_1;
