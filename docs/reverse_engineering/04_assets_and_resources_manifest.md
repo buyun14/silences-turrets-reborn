@@ -101,7 +101,7 @@
 | `fyt` / `dta` | 防御塔 / 敌对攻击目标 | Forge Entity Tags (`forge:fyt`, `forge:dta`) |
 
 ## 5. 本地一键提取全部贴图、模型与反编译源码脚本
-项目中已预置 [`scripts/extract_reference.sh`](../../scripts/extract_reference.sh)，执行后可将原始贴图、JSON 模型、音效、语言文件、结构与全部 1,794 个 Vineflower 反编译 Java 源码解包至 `reference/` 目录（建议加入 `.gitignore` 仅作本地开发参考）：
+项目中已预置 [`scripts/extract_reference.sh`](https://github.com/buyun14/silences-turrets-reborn/blob/master/scripts/extract_reference.sh)，执行后可将原始贴图、JSON 模型、音效、语言文件、结构与全部 1,794 个 Vineflower 反编译 Java 源码解包至 `reference/` 目录（建议加入 `.gitignore` 仅作本地开发参考）：
 
 ```bash
 bash scripts/extract_reference.sh
