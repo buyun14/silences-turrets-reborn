@@ -1,29 +1,29 @@
 # Silence's Turrets Reborn (`silence_turrets`)
 
-> **面向 Minecraft 26.3（NeoForge + Fabric MultiLoader）的现代化完全重构版炮台模组**  
-> 基于原版 [Silence's Turrets v2.14.3（MC百科）](https://www.mcmod.cn/class/10765.html) 进行全量逆向工程与从零架构重写，在忠实保留并精雕原版特色玩法的同时，彻底解决 MCreator 性能瓶颈与历史 Bug，并为后续多版本（1.21.1 / 1.20.1 / Fabric）维护打下工程基础。
+> **面向 Minecraft 26.3 / 1.21.1 / 1.20.1（NeoForge / Forge + Fabric MultiLoader）的现代化完全重构版炮台模组**  
+> 基于原版 [Silence's Turrets v2.14.3（MC百科）](https://www.mcmod.cn/class/10765.html) 进行全量逆向工程与从零架构重写，在忠实保留并精雕原版特色玩法的同时，彻底解决 MCreator 性能瓶颈与历史 Bug，并同步维护全 3 个主流 MC 版本、6 个加载器产物。
 
 ---
 
-## 环境要求与下载
+## 多版本与多加载器支持矩阵
 
-| 项目 | 要求 |
-| :--- | :--- |
-| **Minecraft** | `26.3` |
-| **Mod Loader** | **NeoForge** `26.3.0.119+`（Fabric `26.3` 适配骨架已预置） |
-| **Java** | `Java 25` |
-| **可选联动** | **JEI** `31.25.0.136+`（完整展示 6 大工作站交互与合成说明） |
+| MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.2.0-beta+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc26.3) |
+| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.2.0-beta+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.21.1) |
+| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.2.0-beta+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.20.1) |
 
-- 前往本仓库 **Releases** 页面下载最新 `silence_turrets-neoforge-*-mc26.3.jar`，放入 `.minecraft/mods/` 即可游玩。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.2.0-beta+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 所有版本均保持 **1:1 全量内容对等**（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
 
 ---
 
 ## 核心亮点与重构成果
 
 ### 1. 现代化 MultiLoader 分层架构
-- `common/`：纯 Vanilla MC 26.3 核心逻辑（零加载器耦合，基于 `NeoForm 26.3-1`），通过 `PlatformServices` SPI 桥接不同加载器。
-- `neoforge/`：MC 26.3 NeoForge 完整实现 + 可选 JEI 26.3 联动插件。
-- `fabric/`：MC 26.3 Fabric 适配骨架已预置（构建时加 `-PenableFabric=true` 即可启用）。
+- `common/`：零加载器耦合的纯 Vanilla 核心逻辑（通过 `PlatformServices` SPI 桥接各加载器，已原生适配 `MC 26.3` / `1.21.1` / `1.20.1`）。
+- `neoforge/`（`mc/1.20.1` 分支为 `forge/`）：NeoForge / Forge 完整实现 + 服务端同步配置 + 可选 JEI 联动插件。
+- `fabric/`：完整 Fabric 加载器实现（与 NeoForge/Forge **100% 1:1 注册表与功能对等**，含服务端安全桥接、同步网络包与内置配置文件，默认启用 `enableFabric=true`）。
 
 ### 2. 架构级性能与工程品质跃升
 - **7 个统一实体替代原版 143 个实体类**：
@@ -81,8 +81,8 @@
 ## 项目结构与文档导航
 
 - [`common/`](common/) — MultiLoader 共享核心模块（实体、AI、战斗行为、模型、渲染、GUI、资源与数据包）
-- [`neoforge/`](neoforge/) — MC 26.3 NeoForge 入口、注册表、配置与 JEI 联动
-- [`fabric/`](fabric/) — MC 26.3 Fabric 适配骨架
+- [`neoforge/`](neoforge/) — NeoForge 入口、注册表、配置与 JEI 联动（`mc/1.20.1` 分支对应 `forge/`）
+- [`fabric/`](fabric/) — Fabric 完整实现（含服务端安全客户端桥接、网络包、自定义配置与全量注册表）
 - [`docs/new_mechanics_and_synergies.md`](docs/new_mechanics_and_synergies.md) — 新增协同机制、元素增幅柱、支援光环塔、元素反应、红石/高地联动与地狱塔重制全手册
 - [`docs/reference/turrets.md`](docs/reference/turrets.md) — *(自动生成)* 全炮台数值与合成配方图鉴
 - [`docs/reference/modules_and_blocks.md`](docs/reference/modules_and_blocks.md) — *(自动生成)* 全配件芯片、护甲与元素增幅柱参考表
@@ -94,17 +94,30 @@
 
 ---
 
-## 从源码构建（Java 25 + MC 26.3）
+## 从源码构建
+
+各分支默认同时构建双加载器（`enableFabric=true`）：
 
 ```bash
-# 编译 common 与 NeoForge 26.3（联网或 --offline 离线均可）
-JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 gradle --no-daemon build
+# 1. MC 26.3 (master 分支, Java 25) -> NeoForge + Fabric
+git checkout master
+gradle --no-daemon :common:build :neoforge:build :fabric:build
 
-# 启用 Fabric 26.3 子模块共同构建
-JAVA_HOME=/usr/lib/jvm/zulu-25-amd64 gradle -PenableFabric=true --no-daemon build
+# 2. MC 1.21.1 (mc/1.21.1 分支, Java 21 目标字节码) -> NeoForge + Fabric
+git checkout mc/1.21.1
+gradle --no-daemon :common:build :neoforge:build :fabric:build
+
+# 3. MC 1.20.1 (mc/1.20.1 分支, Java 17 目标字节码) -> Forge + Fabric
+git checkout mc/1.20.1
+gradle --no-daemon :common:build :forge:build :fabric:build
 ```
 
-编译产物位于 `neoforge/build/libs/silence_turrets-neoforge-<version>+mc26.3.jar`。
+> 若在 Java 25 环境下统一运行 `fabric-loom:1.20.2` 并跨版本编译 Java 17/21 目标字节码，可通过 `-Porg.gradle.java.installations.paths=/path/to/jdk17,/path/to/jdk21,/path/to/jdk25` 指定多 JDK Toolchain 路径。
+
+编译产物位于：
+- NeoForge：`neoforge/build/libs/silence_turrets-neoforge-<version>+mc<ver>.jar`
+- Forge（1.20.1）：`forge/build/libs/silence_turrets-forge-<version>+mc1.20.1.jar`
+- Fabric：`fabric/build/libs/silence_turrets-fabric-<version>+mc<ver>.jar`
 
 ---
 
