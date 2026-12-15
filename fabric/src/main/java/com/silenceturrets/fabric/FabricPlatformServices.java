@@ -3,10 +3,10 @@ package com.silenceturrets.fabric;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -21,7 +21,6 @@ import net.minecraft.world.inventory.MenuType;
 
 /**
  * Fabric 26.3 platform SPI implementation sharing 100% of :common gameplay code.
- * Enable via `-PenableFabric=true` once Fabric Loom 26.3 dependencies are fetched.
  */
 public final class FabricPlatformServices implements PlatformServices {
     @Override
@@ -41,7 +40,7 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public void openTurretMenu(ServerPlayer player, BaseTurretEntity turret) {
-        player.openMenu(new ExtendedScreenHandlerFactory<Integer>() {
+        player.openMenu(new ExtendedMenuProvider<Integer>() {
             @Override
             public Integer getScreenOpeningData(ServerPlayer sp) {
                 return turret.getId();
@@ -61,7 +60,10 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        ClientPlayNetworking.send(payload);
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT) {
+            return;
+        }
+        ClientBridge.send(payload);
     }
 
     @Override
@@ -78,10 +80,21 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
-        return new ExtendedScreenHandlerType<>((syncId, inv, data) -> {
-            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), inv.player.registryAccess());
+        return new ExtendedMenuType<>((syncId, inv, data) -> {
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(
+                    io.netty.buffer.Unpooled.buffer(), inv.player.registryAccess());
             buf.writeVarInt(data);
             return factory.create(syncId, inv, buf);
         }, ByteBufCodecs.VAR_INT);
+    }
+
+    /** Lazily loaded so dedicated servers never touch client-only Fabric networking classes. */
+    private static final class ClientBridge {
+        private ClientBridge() {
+        }
+
+        static void send(CustomPacketPayload payload) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(payload);
+        }
     }
 }
