@@ -836,57 +836,94 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Hellraiser Lv1..4 (DieEntity / Die2..4Entity):
+     * - Fires zero-gravity homing 3D magic orb (HELL_ORB) every 40t
+     * - Deals armor- & fire-immunity-bypassing MAGIC damage ramping via shared target HATRED (+5/+7/+9/+9 per hit)
+     * - Applies WEAKNESS I (100t), forces aggro taunt, and built-in self-heal (0 / 0.75 / 1.0 / 1.0 HP per hit)!
+     */
     private static boolean hellraiserBeamAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        int existingHatred = 0;
-        if (ModContent.HATRED != null) {
-            MobEffectInstance current = target.getEffect(ModContent.HATRED);
-            if (current != null) existingHatred = current.getAmplifier();
-        }
-        double rampedDamage = Math.min(stats.maxDamage(), stats.damage() + (existingHatred / 2.0));
-        boolean hit = target.hurtServer(level, level.damageSources().inFire(), (float) rampedDamage);
-        if (hit) {
-            target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0));
-            if (ModContent.HATRED != null) {
-                target.addEffect(new MobEffectInstance(ModContent.HATRED, 200, Math.min(100, existingHatred + 5)));
-            }
-            if (target instanceof Mob mob) mob.setTarget(turret);
-            if (stats.lifesteal() > 0.0) turret.heal((float) stats.lifesteal());
-            turret.notifyTargetHit(level, target, rampedDamage);
-            if (!target.isAlive()) turret.onTurretKill(level, target);
-        }
-        // Beam intensifies visually with Hatred ramp-up stacks
-        Vec3 from = turret.getEyePosition();
-        Vec3 to = target.getBoundingBox().getCenter();
-        int beamSteps = Math.min(24, 12 + existingHatred / 6);
-        spawnBeamParticles(level, from, to, ParticleTypes.FLAME, beamSteps);
-        if (existingHatred >= 10) {
-            spawnBeamParticles(level, from, to, ParticleTypes.LAVA, Math.max(5, beamSteps / 3));
-        }
-        if (existingHatred >= 25) {
-            spawnBeamParticles(level, from, to, ParticleTypes.SOUL_FIRE_FLAME, Math.max(6, beamSteps / 2));
-        }
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.65F, Math.min(1.8F, 1.1F + existingHatred * 0.015F));
+        int tier = turret.getDefinition().tier();
+        int hatredStep = switch (tier) {
+            case 1 -> 5;
+            case 2 -> 7;
+            default -> 9;
+        };
+        double selfHeal = tier == 1 ? 0.0 : (tier == 2 ? 0.75 : 1.0);
+        Vec3 origin = turret.position().add(0.0, 0.7, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        double homingSpeed = 0.7 * Math.clamp(stats.range() / 16.0, 0.9, 1.4);
+        int life = 8 + (int) Math.ceil(stats.range() / 0.7);
+
+        TurretProjectileEntity orb = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.HELL_ORB)
+                .configure((float) stats.damage(), stats.knockback(), 0, (float) stats.explosiveRatio(),
+                        stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                .setHellraiserOrb(hatredStep, stats.maxDamage(), selfHeal)
+                .setHoming(1, 6, -1, homingSpeed, 8.0, target)
+                .setMaxLifeTicks(life);
+        orb.shoot(aim.x, aim.y, aim.z, 0.7F, stats.spreadDegrees());
+        level.addFreshEntity(orb);
+
+        level.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.65F, 1.15F);
         return true;
     }
 
+    /**
+     * Authentic Soul Ballista Lv1 / Lv2 (SoulNu1Entity / SoulNu2Entity):
+     * - Zero-gravity Soul Bolt dealing 1.0*mult direct hit + stacking SOUL_BURNING (Lv1: +6 cap 36, Lv2: +8 cap 64) + Slowness I/II (120t)
+     * - Victims dying with SOUL_BURNING summon floating Hijacked Souls that fire 10% victim MaxHP magic bolts!
+     */
     private static boolean soulBallistaAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        int soulLevel = turret.getDefinition().tier() * 2;
-        fireVolley(level, turret, target, stats, ProjectileStyle.SOUL_BOLT, 0, 0, 0.0F,
-                stats.dryIceLevel(), stats.frailtyPercent(), 1, 0,
-                p -> p.setSoulBurning(soulLevel));
-        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), 0.85F, 1.15F);
+        boolean lv2 = turret.getDefinition().tier() >= 3;
+        double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
+        int addStacks = (int) Math.max(1, Math.round((lv2 ? 8 : 6) * dmgMult));
+        int capStacks = (int) Math.max(addStacks, Math.round((lv2 ? 64 : 36) * dmgMult));
+        float speed = stats.pierce() > 0 ? 4.0F : 2.0F;
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.SOUL_BOLT, 1, life,
+                p -> p.setSoulBurning(addStacks, capStacks, lv2 ? 1 : 0));
+
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BLAZE_SHOOT, 0.7F, 1.35F);
         return true;
     }
 
+    /**
+     * Authentic Sticky Bomb Battery (NianEntity):
+     * - 60t cycle launching a 5-bomb homing swarm (t+0..t+4, 20° spread, 5t homing)
+     * - Each bomb attaches +2.4*mult fixed damage + 0.8% current HP + Weakness I (60t) to the target's 15t fuse pool!
+     */
     private static boolean stickyBombAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        fireVolley(level, turret, target, stats, ProjectileStyle.STICKY_BOMB, 0, 0, 0.0F,
-                stats.dryIceLevel(), stats.frailtyPercent(), 0, 0,
-                p -> p.setStickyBomb(1));
-        level.sendParticles(ParticleTypes.LAVA, turret.getX(), turret.getEyeY(), turret.getZ(), 3, 0.15, 0.15, 0.15, 0.04);
+        double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
+        double fixedPerBomb = 2.4 * dmgMult;
+        double homingSpeed = 0.7 * Math.clamp(stats.range() / 22.0, 0.85, 1.3);
+        Vec3 initialAim = target.getBoundingBox().getCenter().subtract(turret.position().add(0.0, 0.6, 0.0));
+
+        for (int i = 0; i < 5; i++) {
+            final boolean primaryBomb = (i == 0);
+            turret.scheduleDelayedAction(i, () -> {
+                Vec3 origin = turret.position().add(0.0, 0.6, 0.0);
+                Vec3 aim = target.isAlive() ? target.getBoundingBox().getCenter().subtract(origin) : initialAim;
+                TurretProjectileEntity bomb = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                        .setStyle(ProjectileStyle.STICKY_BOMB)
+                        .configure(0.0F, 0, 0, 0.0F, stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(),
+                                0, 0, primaryBomb ? stats.lifesteal() : 0.0)
+                        .setStickyBombPayload(fixedPerBomb, 0.008)
+                        .setHoming(5, 5, -1, homingSpeed, 8.0, target)
+                        .setMaxLifeTicks(46);
+                bomb.shoot(aim.x, aim.y, aim.z, 0.5F, 20.0F + stats.spreadDegrees());
+                level.addFreshEntity(bomb);
+            });
+        }
+        level.sendParticles(ParticleTypes.LAVA, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.2, 0.2, 0.2, 0.04);
         playTurretSound(level, turret.blockPosition(), SoundEvents.SLIME_SQUISH, 0.75F, 0.85F);
         return true;
     }
@@ -947,35 +984,99 @@ public final class TurretAttackBehaviors {
     }
 
     /**
-     * Tyrant Cannon dual-mode: close-range melee bite with 5 HP lifesteal, or heavy Tyrant Shell at range.
+     * Authentic Tyrant Cannon Lv1 / Lv2 dual-mode (BJjnp1Entity / BJjnp2Entity):
+     * - Priority 2.5-block melee scan: Frenzy Bite (12/15 dmg, self-heal 5 + Regen II 60t, devour 30% victim MaxHP on kill!)
+     * - Ranged mode: zero-gravity Tyrant Shell (9.0 dmg, KB 1) with built-in +2.0 ranged lifesteal!
      */
     private static boolean tyrantDualAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        if (turret.distanceToSqr(target) <= 20.25) {
+
+        // Priority scan within 2.5 blocks for close-range frenzy bite
+        LivingEntity meleeTarget = level.getEntitiesOfClass(LivingEntity.class, turret.getBoundingBox().inflate(2.5))
+                .stream()
+                .filter(e -> e.isAlive() && e != turret && com.silenceturrets.turret.ai.TurretTargeting.isValidTarget(turret, e, 3.0))
+                .min(java.util.Comparator.comparingDouble(turret::distanceToSqr))
+                .orElse(null);
+
+        if (meleeTarget != null) {
             double meleeDmg = Math.max(stats.maxDamage(), stats.damage());
-            if (target.hurtServer(level, level.damageSources().mobAttack(turret), (float) meleeDmg)) {
-                turret.heal((float) (5.0 + stats.lifesteal()));
-                level.sendParticles(ParticleTypes.CRIMSON_SPORE, target.getX(), target.getY() + 0.8, target.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
-                if (!target.isAlive()) turret.onTurretKill(level, target);
+            turret.heal((float) (5.0 + stats.lifesteal()));
+            turret.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, false));
+            meleeTarget.setInvulnerableTime(0);
+            if (meleeTarget.hurtServer(level, level.damageSources().mobAttack(turret), (float) meleeDmg)) {
+                Vec3 push = meleeTarget.position().subtract(turret.position()).multiply(1.0, 0.0, 1.0);
+                if (push.lengthSqr() > 1.0E-4) {
+                    push = push.normalize();
+                    meleeTarget.push(push.x * 0.55, 0.2, push.z * 0.55);
+                    meleeTarget.needsSync = true;
+                }
+                level.sendParticles(ParticleTypes.CRIMSON_SPORE, meleeTarget.getX(), meleeTarget.getY() + 0.8,
+                        meleeTarget.getZ(), 15, 0.35, 0.35, 0.35, 0.06);
+                turret.notifyTargetHit(level, meleeTarget, meleeDmg);
+                if (!meleeTarget.isAlive()) {
+                    // Authentic Devour Execute: heal 30% of victim's Max HP!
+                    turret.heal(meleeTarget.getMaxHealth() * 0.30F);
+                    turret.onTurretKill(level, meleeTarget);
+                }
             }
-            playTurretSound(level, turret.blockPosition(), SoundEvents.RAVAGER_ATTACK, 0.85F, 1.1F);
+            meleeTarget.setInvulnerableTime(0);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.RAVAGER_ATTACK, 0.85F, 1.05F);
             return true;
         }
-        fireVolley(level, turret, target, stats, ProjectileStyle.TYRANT_SHELL, 0, 0, 0.0F,
-                stats.dryIceLevel(), stats.frailtyPercent(), 0, 1, p -> {});
+
+        float speed = stats.pierce() > 0 ? 4.0F : 1.5F;
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        double rangedLifesteal = 2.0 + stats.lifesteal();
+        Vec3[] dirs = stats.multishot()
+                ? new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                }
+                : new Vec3[] { aim };
+        for (Vec3 d : dirs) {
+            TurretProjectileEntity shell = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                    .setStyle(ProjectileStyle.TYRANT_SHELL)
+                    .configure((float) stats.damage(), 1 + stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
+                            stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, rangedLifesteal)
+                    .setMaxLifeTicks(life);
+            shell.setNoGravity(true);
+            if (stats.lifesteal() > 0.0) {
+                shell.setDamageKind(TurretProjectileEntity.DamageKind.MAGIC);
+            }
+            shell.shoot(d.x, d.y, d.z, speed, stats.spreadDegrees());
+            level.addFreshEntity(shell);
+        }
         playTurretSound(level, turret.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), 0.45F, 1.25F);
         return true;
     }
 
+    /**
+     * Authentic Cloud Cannon (CloudJNPEntity):
+     * - Fires zero-gravity homing Cloud Orb (2.0F initial, homing every 6t at 0.7)
+     * - Deals 7.5 magic hit + 3.5-block magic cloud burst (2.25 splash + AoE LEVITATION 100t + differential cloud knock-up)!
+     */
     private static boolean cloudCannonAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        fireVolley(level, turret, target, stats, ProjectileStyle.CLOUD_ORB, 0, 0, 0.0F,
-                stats.dryIceLevel(), stats.frailtyPercent(), 0, 1,
-                p -> {
-                    p.setNoGravity(true);
-                    p.setCloudLift(true);
-                });
-        level.sendParticles(ParticleTypes.CLOUD, turret.getX(), turret.getEyeY(), turret.getZ(), 6, 0.25, 0.25, 0.25, 0.06);
+        Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        double homingSpeed = 0.7 * Math.clamp(stats.range() / 16.0, 0.9, 1.4);
+        int life = 8 + (int) Math.ceil(stats.range() / 0.7);
+
+        TurretProjectileEntity cloud = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                .setStyle(ProjectileStyle.CLOUD_ORB)
+                .configure((float) stats.damage(), 1 + stats.knockback(), 0, (float) stats.explosiveRatio(),
+                        stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                .setDamageKind(TurretProjectileEntity.DamageKind.MAGIC)
+                .setCloudLift(true)
+                .setHoming(6, 6, -1, homingSpeed, 8.0, target)
+                .setMaxLifeTicks(life);
+        cloud.shoot(aim.x, aim.y, aim.z, 2.0F, stats.spreadDegrees());
+        level.addFreshEntity(cloud);
+
+        level.sendParticles(ParticleTypes.CLOUD, origin.x, origin.y, origin.z, 6, 0.25, 0.25, 0.25, 0.06);
         playTurretSound(level, turret.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 0.7F, 1.2F);
         return true;
     }

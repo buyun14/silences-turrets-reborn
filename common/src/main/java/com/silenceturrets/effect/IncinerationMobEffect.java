@@ -1,5 +1,7 @@
 package com.silenceturrets.effect;
 
+import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.progression.TurretTechSavedData;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
@@ -7,7 +9,8 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Incineration: intense armor-piercing fire DOT.
+ * Authentic Incineration effect: only burns targets that are currently on fire,
+ * dealing ((amp + 1) / 4.0) * techMult fire damage every 15 ticks and extinguishing itself when fire goes out!
  */
 public class IncinerationMobEffect extends MobEffect {
     public IncinerationMobEffect() {
@@ -16,12 +19,19 @@ public class IncinerationMobEffect extends MobEffect {
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        return duration % 15 == 0;
+        return duration > 0 && duration % 15 == 0;
     }
 
     @Override
     public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
-        entity.hurtServer(level, level.damageSources().onFire(), 1.2F + amplifier * 0.6F);
+        if (!entity.isOnFire()) {
+            return false; // Automatically remove effect when fire is extinguished
+        }
+        double techMult = TurretTechSavedData.get(level).damageMultiplier() * TurretConfig.globalDamageMultiplier();
+        float dmg = (float) (((amplifier + 1) / 4.0) * techMult);
+        entity.setInvulnerableTime(0);
+        entity.hurtServer(level, level.damageSources().onFire(), Math.max(0.5F, dmg));
+        entity.setInvulnerableTime(0);
         level.sendParticles(ParticleTypes.FLAME, entity.getX(), entity.getY() + 0.7, entity.getZ(), 3, 0.2, 0.3, 0.2, 0.02);
         return true;
     }

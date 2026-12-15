@@ -43,6 +43,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
+import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import com.silenceturrets.turret.entity.JammerDroneEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
@@ -207,12 +208,19 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("jammer_drone"))));
+        DeferredHolder<EntityType<?>, EntityType<HijackedSoulEntity>> soulEntity = ENTITIES.register("hijacked_soul", () ->
+                EntityType.Builder.of(HijackedSoulEntity::new, MobCategory.MISC)
+                        .sized(0.55F, 0.75F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("hijacked_soul"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
         ModContent.SUBMARINE_ENTITY = subEntity;
         ModContent.AMETHYST_CAGE_ENTITY = cageEntity;
         ModContent.JAMMER_DRONE_ENTITY = jammerEntity;
+        ModContent.HIJACKED_SOUL_ENTITY = soulEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);

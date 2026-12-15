@@ -15,6 +15,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
+import com.silenceturrets.turret.entity.HijackedSoulEntity;
 import com.silenceturrets.turret.entity.JammerDroneEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
@@ -45,6 +46,7 @@ public final class ModContent {
     public static Supplier<EntityType<TurretSubmarineEntity>> SUBMARINE_ENTITY;
     public static Supplier<EntityType<AmethystCageEntity>> AMETHYST_CAGE_ENTITY;
     public static Supplier<EntityType<JammerDroneEntity>> JAMMER_DRONE_ENTITY;
+    public static Supplier<EntityType<HijackedSoulEntity>> HIJACKED_SOUL_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;

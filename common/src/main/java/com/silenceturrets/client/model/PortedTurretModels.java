@@ -69,6 +69,7 @@ public final class PortedTurretModels {
         register("submarine", PortedTurretModels::layer_submarine, List.of(), List.of());
         register("test_robot", PortedTurretModels::layer_test_robot, List.of(), List.of());
         register("jammer_drone", PortedTurretModels::layer_jammer_drone, List.of(), List.of());
+        register("hijacked_soul", PortedTurretModels::layer_hijacked_soul, List.of("T", "bone"), List.of());
     }
 
     private PortedTurretModels() {
@@ -2820,6 +2821,23 @@ public final class PortedTurretModels {
              "D",
              CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, 2.0F, -2.5F, 5.0F, 5.0F, 5.0F, new CubeDeformation(0.0F)),
              PartPose.offset(0.0F, 17.0F, -0.5F)
+          );
+          return LayerDefinition.create(meshdefinition, 32, 32);
+    }
+
+    private static LayerDefinition layer_hijacked_soul() {
+          MeshDefinition meshdefinition = new MeshDefinition();
+          PartDefinition partdefinition = meshdefinition.getRoot();
+          PartDefinition T = partdefinition.addOrReplaceChild("T", CubeListBuilder.create(), PartPose.offset(0.0F, 21.0F, 0.0F));
+          T.addOrReplaceChild(
+             "cube_r1",
+             CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -5.0F, -4.0F, 8.0F, 7.0F, 8.0F, new CubeDeformation(0.0F)),
+             PartPose.offsetAndRotation(0.0F, -2.0F, 0.0F, -0.0873F, 0.0F, 0.0F)
+          );
+          partdefinition.addOrReplaceChild(
+             "bone",
+             CubeListBuilder.create().texOffs(0, 15).addBox(-3.0F, 0.0F, -3.0F, 6.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, 21.0F, 0.0F)
           );
           return LayerDefinition.create(meshdefinition, 32, 32);
     }

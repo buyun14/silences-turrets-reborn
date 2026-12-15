@@ -4,6 +4,7 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
+import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
@@ -36,6 +37,7 @@ public final class SilenceTurretsNeoForgeClient {
         event.registerEntityRenderer(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
         event.registerEntityRenderer(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
         event.registerEntityRenderer(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
+        event.registerEntityRenderer(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
     }
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

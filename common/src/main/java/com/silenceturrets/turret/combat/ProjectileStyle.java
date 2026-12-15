@@ -29,7 +29,7 @@ public enum ProjectileStyle {
     ACID_GLOB(14, "cannonball", "acid_glob.png", 0.85F, 15.0F, 2, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
     ACID_MORTAR(15, "cannonball", "acid_glob.png", 1.35F, 16.0F, 1, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
     SOUL_BOLT(16, "bolt", "soul_bolt.png", 1.1F, 0.0F, 1, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.SOUL),
-    STICKY_BOMB(17, "hell_orb", "sticky_bomb.png", 1.05F, 20.0F, 2, ParticleTypes.LAVA, ParticleTypes.FLAME),
+    STICKY_BOMB(17, "cannonball", "sticky_bomb.png", 0.72F, 22.0F, 2, ParticleTypes.LAVA, ParticleTypes.FLAME),
     AMETHYST_SHARD(18, "heavy_bolt", "amethyst_shard.png", 0.85F, 18.0F, 2, ParticleTypes.WITCH, ParticleTypes.END_ROD),
     TYRANT_SHELL(19, "tyrant_shell", "tyrant_shell.png", 1.15F, 14.0F, 2, ParticleTypes.CRIMSON_SPORE, ParticleTypes.FLAME),
     CLOUD_ORB(20, "cannonball", "ice_ball.png", 1.1F, 12.0F, 1, ParticleTypes.CLOUD, ParticleTypes.GUST),
@@ -39,7 +39,8 @@ public enum ProjectileStyle {
     CANDY_PELLET(24, "candy_1", "candy_1.png", 0.55F, 28.0F, 2, ParticleTypes.HAPPY_VILLAGER, ParticleTypes.CRIT),
     PLASMA_ORB(25, "cannonball", "plasma_orb.png", 1.15F, 20.0F, 1, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.ELECTRIC_SPARK),
     ACID_BOLT(26, "bolt", "bolt.png", 1.0F, 0.0F, 1, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
-    ACID_DART(27, "bolt", "bolt.png", 0.8F, 0.0F, 2, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME);
+    ACID_DART(27, "bolt", "bolt.png", 0.8F, 0.0F, 2, ParticleTypes.SNEEZE, ParticleTypes.ITEM_SLIME),
+    HELL_ORB(28, "hell_orb", "hell_orb.png", 1.05F, 18.0F, 1, ParticleTypes.FLAME, ParticleTypes.LAVA);
 
     private static final ProjectileStyle[] BY_ID = values();
 

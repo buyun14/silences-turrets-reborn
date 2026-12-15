@@ -100,17 +100,17 @@ public final class TurretDefinitions {
     public static final TurretDefinition ACID_MORTAR_LV2 = turret("acid_mortar_level2", TurretFaction.ACID, 3, 50, 14, 2.0, 2.0, 80, 24, 1.5F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level2", "acid_mortar_level2.png");
 
     // --- 4. NETHER / SOUL FACTION ---
-    public static final TurretDefinition HELLRAISER_LV1 = turret("hellraiser_level1", TurretFaction.NETHER, 1, 22, 10, 3.0, 15.0, 40, 16, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level1", "hellraiser_level1.png");
-    public static final TurretDefinition HELLRAISER_LV2 = turret("hellraiser_level2", TurretFaction.NETHER, 2, 28, 12, 4.0, 20.0, 38, 17, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level2", "hellraiser_level2.png");
-    public static final TurretDefinition HELLRAISER_LV3 = turret("hellraiser_level3", TurretFaction.NETHER, 3, 36, 14, 5.0, 28.0, 36, 18, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level3", "hellraiser_level3.png");
-    public static final TurretDefinition HELLRAISER_LV4 = turret("hellraiser_level4", TurretFaction.NETHER, 4, 40, 17, 8.0, 32.0, 34, 18, 3.0F, BEHAVIOR_HELLRAISER, "hellraiser_level4", "hellraiser_level4.png");
-    public static final TurretDefinition SOUL_BALLISTA_LV1 = turret("soul_ballista_level1", TurretFaction.NETHER, 2, 32, 18, 6.0, 6.0, 32, 17, 2.6F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level1", "soul_ballista_level1.png");
-    public static final TurretDefinition SOUL_BALLISTA_LV2 = turret("soul_ballista_level2", TurretFaction.NETHER, 3, 40, 20, 8.0, 8.0, 28, 18, 2.8F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level2", "soul_ballista_level2.png");
-    public static final TurretDefinition STICKY_BOMB_BATTERY = turret("sticky_bomb_battery", TurretFaction.NETHER, 2, 36, 15, 2.4, 2.4, 60, 20, 1.9F, BEHAVIOR_STICKY_BOMB, "sticky_bomb", "sticky_bomb_battery.png");
+    public static final TurretDefinition HELLRAISER_LV1 = turret("hellraiser_level1", TurretFaction.NETHER, 1, 22, 10, 3.0, 15.0, 40, 16, 0.7F, BEHAVIOR_HELLRAISER, "hellraiser_level1", "hellraiser_level1.png");
+    public static final TurretDefinition HELLRAISER_LV2 = turret("hellraiser_level2", TurretFaction.NETHER, 2, 28, 12, 4.0, 20.0, 40, 17, 0.7F, BEHAVIOR_HELLRAISER, "hellraiser_level2", "hellraiser_level2.png");
+    public static final TurretDefinition HELLRAISER_LV3 = turret("hellraiser_level3", TurretFaction.NETHER, 3, 36, 14, 5.0, 28.0, 40, 18, 0.7F, BEHAVIOR_HELLRAISER, "hellraiser_level3", "hellraiser_level3.png");
+    public static final TurretDefinition HELLRAISER_LV4 = turret("hellraiser_level4", TurretFaction.NETHER, 4, 40, 17, 8.0, 32.0, 40, 18, 0.7F, BEHAVIOR_HELLRAISER, "hellraiser_level4", "hellraiser_level4.png");
+    public static final TurretDefinition SOUL_BALLISTA_LV1 = turret("soul_ballista_level1", TurretFaction.NETHER, 2, 32, 18, 1.0, 9.0, 30, 17, 2.0F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level1", "soul_ballista_level1.png");
+    public static final TurretDefinition SOUL_BALLISTA_LV2 = turret("soul_ballista_level2", TurretFaction.NETHER, 3, 40, 20, 1.0, 16.0, 30, 18, 2.0F, BEHAVIOR_SOUL_BALLISTA, "soul_ballista_level2", "soul_ballista_level2.png");
+    public static final TurretDefinition STICKY_BOMB_BATTERY = turret("sticky_bomb_battery", TurretFaction.NETHER, 2, 36, 15, 2.4, 12.0, 60, 20, 0.5F, BEHAVIOR_STICKY_BOMB, "sticky_bomb", "sticky_bomb_battery.png");
     public static final TurretDefinition AMETHYST_CANNON = turret("amethyst_cannon", TurretFaction.NETHER, 3, 40, 18, 2.0, 2.0, 60, 18, 1.5F, BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "amethyst_cannon.png");
-    public static final TurretDefinition TYRANT_LV1 = turret("tyrant_cannon_level1", TurretFaction.NETHER, 2, 40, 15, 9.0, 12.0, 55, 16, 2.0F, BEHAVIOR_TYRANT_DUAL, "tyrant_level1", "tyrant_cannon_level1.png");
-    public static final TurretDefinition TYRANT_LV2 = turret("tyrant_cannon_level2", TurretFaction.NETHER, 3, 50, 18, 9.0, 15.0, 48, 16, 2.1F, BEHAVIOR_TYRANT_DUAL, "tyrant_level2", "tyrant_cannon_level2.png");
-    public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 7.5, 42, 16, 2.0F, BEHAVIOR_CLOUD_CANNON, "cloud_cannon", "cloud_cannon.png");
+    public static final TurretDefinition TYRANT_LV1 = turret("tyrant_cannon_level1", TurretFaction.NETHER, 2, 40, 15, 9.0, 12.0, 60, 16, 1.5F, BEHAVIOR_TYRANT_DUAL, "tyrant_level1", "tyrant_cannon_level1.png");
+    public static final TurretDefinition TYRANT_LV2 = turret("tyrant_cannon_level2", TurretFaction.NETHER, 3, 50, 18, 9.0, 15.0, 50, 16, 1.5F, BEHAVIOR_TYRANT_DUAL, "tyrant_level2", "tyrant_cannon_level2.png");
+    public static final TurretDefinition CLOUD_CANNON = turret("cloud_cannon", TurretFaction.NETHER, 3, 50, 16, 7.5, 9.75, 60, 16, 2.0F, BEHAVIOR_CLOUD_CANNON, "cloud_cannon", "cloud_cannon.png");
 
     // --- 5. SUPPORT / HEALING PYLONS ---
     public static final TurretDefinition HEALING_PYLON_LV1 = pylon("healing_pylon_level1", 1, 150, 10, 15, 12.0, 1.3, "healing_pylon_level1", "healing_pylon_level1.png");

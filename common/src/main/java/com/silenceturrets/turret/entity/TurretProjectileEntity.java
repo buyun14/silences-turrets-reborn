@@ -75,7 +75,14 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int amethystCageMode = 0; // 1 = friendly cage, 2 = hostile cage
     private float amethystCageDamage = 2.0F;
     private int stickyBombLevel = 0;
+    private double stickyBombFixedDmg = 0.0;
+    private double stickyBombPctDmg = 0.0;
     private int soulBurningLevel = 0;
+    private int soulBurningCap = 36;
+    private int soulSlowAmp = -1;
+    private int hellraiserHatredStep = 0;
+    private double hellraiserMaxDamage = 15.0;
+    private double hellraiserSelfHeal = 0.0;
     private int hypothermiaLevel = 0;
     private int iceFrostTier = 0; // 1 = Lv1 frost splash + progressive slowness, 2 = Lv2/3 dual-zone heavy frost + AoE knockback
     private double iceSplashMultiplier = 1.0;
@@ -212,8 +219,27 @@ public class TurretProjectileEntity extends AbstractArrow {
         return this;
     }
 
-    public TurretProjectileEntity setSoulBurning(int level) {
-        this.soulBurningLevel = level;
+    public TurretProjectileEntity setStickyBombPayload(double fixedDmg, double pctDmg) {
+        this.stickyBombLevel = 1;
+        this.stickyBombFixedDmg = fixedDmg;
+        this.stickyBombPctDmg = pctDmg;
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setSoulBurning(int addStacks, int maxStacks, int slowAmp) {
+        this.soulBurningLevel = addStacks;
+        this.soulBurningCap = maxStacks;
+        this.soulSlowAmp = slowAmp;
+        return this;
+    }
+
+    public TurretProjectileEntity setHellraiserOrb(int hatredStep, double maxDamage, double builtInSelfHeal) {
+        this.hellraiserHatredStep = hatredStep;
+        this.hellraiserMaxDamage = maxDamage;
+        this.hellraiserSelfHeal = builtInSelfHeal;
+        this.damageKind = DamageKind.MAGIC;
+        this.setNoGravity(true);
         return this;
     }
 
@@ -531,6 +557,58 @@ public class TurretProjectileEntity extends AbstractArrow {
             } else {
                 this.discard();
             }
+            return;
+        }
+
+        if (stickyBombLevel > 0 && stickyBombFixedDmg > 0.0) {
+            BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+            com.silenceturrets.effect.StickyBombMobEffect.attachBomb(living, ownerTurret, stickyBombFixedDmg, stickyBombPctDmg);
+            if (ownerTurret != null && lifesteal > 0.0 && ownerTurret.isAlive()) {
+                ownerTurret.heal((float) lifesteal);
+            }
+            spawnImpactBurst(serverLevel, living.getX(), living.getY() + living.getBbHeight() * 0.5, living.getZ());
+            this.discard();
+            return;
+        }
+
+        if (hellraiserHatredStep > 0) {
+            int existingHatred = 0;
+            if (ModContent.HATRED != null) {
+                MobEffectInstance cur = living.getEffect(ModContent.HATRED);
+                if (cur != null) existingHatred = cur.getAmplifier();
+            }
+            float ramped = (float) Math.min(hellraiserMaxDamage, turretDamage + (existingHatred / 2.0));
+            living.setInvulnerableTime(0);
+            boolean damaged = living.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), ramped);
+            living.setInvulnerableTime(0);
+            if (damaged) {
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                if (ModContent.HATRED != null) {
+                    living.addEffect(new MobEffectInstance(ModContent.HATRED, 200, Math.min(100, existingHatred + hellraiserHatredStep)));
+                }
+                if (owner instanceof BaseTurretEntity turret) {
+                    if (living instanceof net.minecraft.world.entity.Mob m) {
+                        m.setTarget(turret);
+                    }
+                    double totalHeal = hellraiserSelfHeal + lifesteal;
+                    if (totalHeal > 0.0 && turret.isAlive()) {
+                        turret.heal((float) totalHeal);
+                    }
+                    turret.notifyTargetHit(serverLevel, living, ramped);
+                    if (!living.isAlive()) {
+                        turret.onTurretKill(serverLevel, living);
+                    }
+                }
+                serverLevel.sendParticles(ParticleTypes.LAVA, living.getX(), living.getY() + living.getBbHeight() * 0.5,
+                        living.getZ(), 8, 0.25, 0.3, 0.25, 0.06);
+            }
+            this.discard();
+            return;
+        }
+
+        if (cloudLift) {
+            detonateCloudBurst(serverLevel, result.getLocation(), living);
+            this.discard();
             return;
         }
 
@@ -927,12 +1005,16 @@ public class TurretProjectileEntity extends AbstractArrow {
             triggerLightningChain(serverLevel, living, owner, lightningChainCount, turretDamage * 0.5F, electricParaBonus);
         }
         if (soulBurningLevel > 0 && ModContent.SOUL_BURNING != null) {
-            living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 140, soulBurningLevel));
+            MobEffectInstance cur = living.getEffect(ModContent.SOUL_BURNING);
+            int nextAmp = cur != null ? Math.min(soulBurningCap, cur.getAmplifier() + soulBurningLevel) : Math.min(soulBurningCap, soulBurningLevel - 1);
+            living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 120, Math.max(0, nextAmp)));
+            if (soulSlowAmp >= 0) {
+                living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, soulSlowAmp));
+            }
         }
         if (stickyBombLevel > 0 && ModContent.STICKY_BOMB != null) {
-            MobEffectInstance existing = living.getEffect(ModContent.STICKY_BOMB);
-            int nextAmp = existing != null ? Math.min(8, existing.getAmplifier() + stickyBombLevel) : stickyBombLevel;
-            living.addEffect(new MobEffectInstance(ModContent.STICKY_BOMB, 50, nextAmp));
+            BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
+            com.silenceturrets.effect.StickyBombMobEffect.attachBomb(living, ownerTurret, 2.4, 0.008);
         }
         if (candyPop) {
             int roll = this.random.nextInt(3);
@@ -1111,6 +1193,60 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
     }
 
+    /**
+     * Authentic Cloud Cannon 3.5-block magic cloud burst (Cloud1aJZProcedure):
+     * - Primary target takes full magic damage (7.5 * mult)
+     * - All enemies within 3.5 blocks take 0.3x magic splash + LEVITATION I (100t / 5s) + differential cloud knock-up!
+     */
+    private void detonateCloudBurst(ServerLevel serverLevel, Vec3 impactPos, @Nullable LivingEntity primary) {
+        Entity owner = this.getOwner();
+        if (primary != null && primary.isAlive()) {
+            primary.setInvulnerableTime(0);
+            if (primary.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), turretDamage)) {
+                if (owner instanceof BaseTurretEntity turret) {
+                    if (lifesteal > 0.0 && turret.isAlive()) {
+                        turret.heal((float) lifesteal);
+                    }
+                    turret.notifyTargetHit(serverLevel, primary, turretDamage);
+                    if (!primary.isAlive()) {
+                        turret.onTurretKill(serverLevel, primary);
+                    }
+                }
+            }
+            primary.setInvulnerableTime(0);
+        }
+        float splashDmg = turretDamage * 0.3F;
+        AABB area = new AABB(impactPos, impactPos).inflate(3.5);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            boolean alreadyFloating = mob.hasEffect(MobEffects.LEVITATION);
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), splashDmg)) {
+                mob.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 0));
+                Vec3 away = mob.position().subtract(impactPos);
+                Vec3 horiz = new Vec3(away.x, 0.0, away.z);
+                if (horiz.lengthSqr() > 1.0E-4) {
+                    horiz = horiz.normalize().scale(0.45);
+                }
+                mob.push(horiz.x, alreadyFloating ? 0.14 : 0.45, horiz.z);
+                mob.needsSync = true;
+                if (owner instanceof BaseTurretEntity turret) {
+                    turret.notifyTargetHit(serverLevel, mob, splashDmg);
+                    if (!mob.isAlive()) {
+                        turret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            mob.setInvulnerableTime(0);
+        }
+        serverLevel.sendParticles(ParticleTypes.CLOUD, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, 1.8, 0.6, 1.8, 0.08);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 0.75F, 1.05F);
+        }
+    }
+
     private void detonateMortar(ServerLevel serverLevel, Vec3 impactPos) {
         Entity owner = this.getOwner();
         AABB blast = new AABB(impactPos, impactPos).inflate(mortarSplashRadius);
@@ -1182,6 +1318,11 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             if (sentryBlastRadius > 0.0) {
                 detonateSentryShell(serverLevel, result.getLocation(), null);
+                this.discard();
+                return;
+            }
+            if (cloudLift) {
+                detonateCloudBurst(serverLevel, result.getLocation(), null);
                 this.discard();
                 return;
             }
