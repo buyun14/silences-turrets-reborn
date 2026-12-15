@@ -5,9 +5,13 @@ import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -16,6 +20,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +51,26 @@ public class TurretBaseBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new TurretBaseBlockEntity(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level instanceof ServerLevel serverLevel && player.getMainHandItem().isEmpty()
+                && serverLevel.getBlockEntity(pos) instanceof TurretBaseBlockEntity baseBe) {
+            UUID boundUuid = baseBe.getMountedTurretUuid();
+            if (boundUuid != null && serverLevel.getEntity(boundUuid) instanceof BaseTurretEntity turret
+                    && turret.isAlive()
+                    && com.silenceturrets.turret.data.TurretDefinitions.BEHAVIOR_CANDY.equals(turret.getDefinition().attackBehaviorId())
+                    && turret.getHealth() > 2.0F) {
+                // Authentic Candy Turret easter egg (CandydzYouJianProcedure): spend 1 HP to harvest a sweet snack!
+                turret.setHealth(turret.getHealth() - 1.0F);
+                turret.spawnAtLocation(serverLevel, new ItemStack(Items.COOKIE), 0.6F);
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
+                        5, 0.25, 0.25, 0.25, 0.04);
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return super.useWithoutItem(state, level, pos, player, hit);
     }
 
     @Override

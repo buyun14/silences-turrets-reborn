@@ -43,6 +43,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
+import com.silenceturrets.turret.entity.JammerDroneEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import net.minecraft.core.registries.Registries;
@@ -200,11 +201,18 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(2)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("amethyst_cage"))));
+        DeferredHolder<EntityType<?>, EntityType<JammerDroneEntity>> jammerEntity = ENTITIES.register("jammer_drone", () ->
+                EntityType.Builder.of(JammerDroneEntity::new, MobCategory.MISC)
+                        .sized(0.5F, 0.5F)
+                        .clientTrackingRange(64)
+                        .updateInterval(2)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("jammer_drone"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
         ModContent.SUBMARINE_ENTITY = subEntity;
         ModContent.AMETHYST_CAGE_ENTITY = cageEntity;
+        ModContent.JAMMER_DRONE_ENTITY = jammerEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
@@ -350,6 +358,7 @@ public final class SilenceTurretsNeoForge {
         event.put(ModContent.TURRET_ENTITY.get(), BaseTurretEntity.createAttributes().build());
         event.put(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineEntity.createAttributes().build());
         event.put(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
+        event.put(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneEntity.createAttributes().build());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {

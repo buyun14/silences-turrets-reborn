@@ -48,6 +48,7 @@ public final class TurretAttackBehaviors {
         register(TurretDefinitions.BEHAVIOR_HURRICANE, TurretAttackBehaviors::hurricaneAttack);
         register(TurretDefinitions.BEHAVIOR_DART_BURST, TurretAttackBehaviors::dartBurstAttack);
         register(TurretDefinitions.BEHAVIOR_GIANT_DART, TurretAttackBehaviors::giantDartAttack);
+        register(TurretDefinitions.BEHAVIOR_SENTRY_GUN, TurretAttackBehaviors::sentryGunAttack);
         register(TurretDefinitions.BEHAVIOR_CANDY, TurretAttackBehaviors::candyAttack);
         register(TurretDefinitions.BEHAVIOR_FIREWORK_AOE, TurretAttackBehaviors::fireworkAoeAttack);
         register(TurretDefinitions.BEHAVIOR_JAMMER, TurretAttackBehaviors::jammerPulse);
@@ -333,44 +334,203 @@ public final class TurretAttackBehaviors {
 
     private static boolean dartBurstAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        Vec3 origin = turret.getEyePosition();
-        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
-        float speed = turret.getDefinition().projectileSpeed();
-        for (int i = -2; i <= 2; i++) {
-            double angle = i * 0.14;
-            Vec3 fanned = new Vec3(aim.x + angle * aim.z, aim.y, aim.z - angle * aim.x);
-            spawnSingleProjectile(level, turret, origin, fanned, speed, stats, ProjectileStyle.DART,
-                    0, 0, 0.0F, stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, p -> {});
+        boolean acidDart = turret.getDefinition().tier() >= 2;
+        float speed = stats.pierce() > 0 ? 4.0F : (acidDart ? 2.2F : 1.1F);
+        float spread = (acidDart ? 10.0F : 14.0F) + stats.spreadDegrees();
+        int zeroGTicks = acidDart ? 6 : 10;
+        int life = Math.max(8, (int) Math.ceil(stats.range() / speed) + 5);
+        int acidStacks = acidDart ? 2 : 0;
+        Vec3 initialAim = target.getBoundingBox().getCenter().subtract(turret.getEyePosition());
+
+        // Authentic rapid staggered 5-dart burst (t+0..t+4) with universal i-frame bypass so all darts land cleanly!
+        for (int i = 0; i < 5; i++) {
+            turret.scheduleDelayedAction(i, () -> {
+                Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
+                Vec3 aim = target.isAlive() ? target.getBoundingBox().getCenter().subtract(origin) : initialAim;
+                Vec3[] dirs = stats.multishot()
+                        ? new Vec3[] {
+                                aim,
+                                new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                                new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                        }
+                        : new Vec3[] { aim };
+                for (Vec3 d : dirs) {
+                    TurretProjectileEntity dart = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                            .setStyle(ProjectileStyle.DART)
+                            .configure((float) stats.damage(), stats.knockback(), stats.pierce(), (float) stats.explosiveRatio(),
+                                    stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), acidStacks, 0, stats.lifesteal())
+                            .setNoGravityUntilTick(zeroGTicks)
+                            .setMaxLifeTicks(life);
+                    dart.shoot(d.x, d.y, d.z, speed, spread);
+                    level.addFreshEntity(dart);
+                }
+            });
+        }
+        if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, turret.getEyePosition(), initialAim, stats);
         }
         playTurretSound(level, turret.blockPosition(), SoundEvents.ARROW_SHOOT, 0.7F, 1.45F);
         return true;
     }
 
+    /**
+     * Authentic Giant Dart Launcher Lv1 & Lv2:
+     * - Lv1: launches horizontal Hover-Saw disc that stops on contact and slices all nearby enemies 6x (every 10t) + Slowness II
+     * - Lv2: Dual-weapon electric launcher firing 18t rapid electro bolts (3.6 lightning + Boss-scaled Paralysis + Weakness),
+     *   plus every 3rd shot launches an emissive Electric Hover-Saw slicing 7x (1.5 lightning + Paralysis + Weakness)!
+     */
     private static boolean giantDartAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
         boolean electric = turret.getDefinition().tier() >= 3;
-        ProjectileStyle style = electric ? ProjectileStyle.GIANT_DART_2 : ProjectileStyle.GIANT_DART_1;
-        int paralysis = electric ? 16 : 0;
-        fireVolley(level, turret, target, stats, style, 0, paralysis, 0.0F,
-                stats.dryIceLevel(), stats.frailtyPercent(), 4, 1,
-                p -> {
-                    p.setNoGravity(true);
-                    p.setMaxLifeTicks(90);
-                });
-        playTurretSound(level, turret.blockPosition(),
-                electric ? SoundEvents.TRIDENT_THUNDER.value() : SoundEvents.TRIDENT_THROW.value(),
-                0.65F, electric ? 1.5F : 0.85F);
+        Vec3 origin = turret.position().add(0.0, 0.6, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        if (!electric) {
+            int cuts = Math.max(6, (int) Math.round(6.0 * stats.range() / 16.0));
+            TurretProjectileEntity saw = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                    .setStyle(ProjectileStyle.GIANT_DART_1)
+                    .configure((float) stats.damage(), stats.knockback(), 0, (float) stats.explosiveRatio(),
+                            stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                    .setHoverSaw(1, cuts)
+                    .setMaxLifeTicks(26);
+            saw.shoot(aim.x, aim.y, aim.z, 1.2F, stats.spreadDegrees());
+            level.addFreshEntity(saw);
+            if (!turret.getDefinition().hostile() && stats.largeFireworksBonus() > 0.0) {
+                spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+            }
+            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.75F, 1.15F);
+            return true;
+        }
+
+        // Lv2 Primary Weapon: rapid electric bolt every 18t
+        float boltSpeed = stats.pierce() > 0 ? 4.0F : 2.0F;
+        int boltLife = Math.max(8, (int) Math.ceil(stats.range() / boltSpeed) + 3);
+        int paraTicks = (int) Math.max(0.0, stats.damage() * 3.5 - target.getMaxHealth() / 15.0);
+        fireZeroGVolley(level, turret, origin, aim, boltSpeed, stats, ProjectileStyle.ELECTRO_BOLT, 0, boltLife, p -> {
+            p.setDamageKind(TurretProjectileEntity.DamageKind.LIGHTNING);
+        });
+        if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+            target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+        }
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 15, 0));
+        SoundEvent electroSfx = ModContent.SOUND_PLASMA_RAIL != null
+                ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+        playTurretSound(level, turret.blockPosition(), electroSfx, 0.45F, 1.55F);
+
+        // Lv2 Secondary Weapon (every 3rd cycle): Emissive Electric Hover-Saw!
+        if (turret.nextAttackCycle() % 3 == 2) {
+            double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
+            float sawDmg = (float) (1.5 * dmgMult);
+            Vec3 highOrigin = turret.position().add(0.0, 1.35, 0.0);
+            Vec3 sawAim = target.getBoundingBox().getCenter().subtract(highOrigin);
+            TurretProjectileEntity eSaw = TurretProjectileEntity.create(level, turret, highOrigin.x, highOrigin.y, highOrigin.z)
+                    .setStyle(ProjectileStyle.GIANT_DART_2)
+                    .configure(sawDmg, 0, 0, 0.0F, stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                    .setHoverSaw(2, 7)
+                    .setMaxLifeTicks(28);
+            eSaw.shoot(sawAim.x, sawAim.y, sawAim.z, 1.4F, 0.0F);
+            level.addFreshEntity(eSaw);
+            playTurretSound(level, turret.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.7F, 1.4F);
+        }
         return true;
     }
 
+    /**
+     * Authentic Sentry Gun Lv1 / Lv2 & Hostile Modified Sentry Gun (BLEntity / BL2Entity / BL3Entity):
+     * - 30t high-explosive shells detonating on entity OR block impact (zero block destruction)
+     * - Lv1: 3.0 direct + 2.0 blast (2.0-block radius)
+     * - Lv2: 4.0 direct + 3.0 blast with dynamic radius expanding from 2.5 -> 5.5 blocks (5..11 diameter) as damage multiplier scales!
+     * - Modified (Hostile): timed proximity airburst (dist / 1.5) completely negated by raising a shield!
+     */
+    private static boolean sentryGunAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        TurretDefinition def = turret.getDefinition();
+        boolean hostile = def.hostile();
+        boolean lv2 = !hostile && def.tier() >= 3;
+
+        Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
+        Vec3 targetCenter = target.getBoundingBox().getCenter();
+        Vec3 aim = targetCenter.subtract(origin);
+        double dist = aim.length();
+
+        float speed = hostile ? 1.5F : (stats.pierce() > 0 ? 4.0F : 1.0F);
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        double dmgMult = stats.damage() / Math.max(1.0, def.baseDamage());
+
+        float directDmg = hostile ? 1.0F : (float) stats.damage();
+        float blastDmg = hostile ? (float) stats.damage() : (float) ((lv2 ? 3.0 : 2.0) * dmgMult);
+        double blastRadius = hostile ? 2.25 : (lv2 ? 2.5 + Math.clamp(2.0 * (dmgMult - 1.0), 0.0, 3.0) : 2.0);
+        int airburstTick = hostile ? Math.max(3, (int) Math.round(dist / 1.5)) : -1;
+
+        Vec3[] dirs = (!hostile && stats.multishot())
+                ? new Vec3[] {
+                        aim,
+                        new Vec3(aim.x + 0.27 * aim.z, aim.y, aim.z - 0.27 * aim.x),
+                        new Vec3(aim.x - 0.27 * aim.z, aim.y, aim.z + 0.27 * aim.x)
+                }
+                : new Vec3[] { aim };
+
+        for (Vec3 d : dirs) {
+            TurretProjectileEntity shell = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                    .setStyle(ProjectileStyle.SENTRY_SHELL)
+                    .configure(directDmg, 1 + stats.knockback(), stats.pierce(), 0.0F,
+                            stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                    .setSentryExplosive(blastRadius, blastDmg, airburstTick, hostile)
+                    .setMaxLifeTicks(life);
+            shell.shoot(d.x, d.y, d.z, speed, stats.spreadDegrees());
+            level.addFreshEntity(shell);
+        }
+
+        if (!hostile && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        level.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y, origin.z, 4, 0.15, 0.15, 0.15, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.9F, 0.25F);
+        return true;
+    }
+
+    /**
+     * Authentic Candy Turret Lv1 / Lv2 3-stage attack cycle (CandygenxinK04Procedure):
+     * - Stage 0: CANDY_1 heavy single shot (9/13 TRIDENT damage, KB 1)
+     * - Stage 1: CANDY_2 heavy knockback shot (9/13 TRIDENT damage, KB 2)
+     * - Stage 2: 7-pellet 18° candy shotgun burst (2.0/3.5 per pellet, i-frame bypass, 10t zero-g then drop!)
+     */
     private static boolean candyAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        ProjectileStyle style = turret.getDefinition().tier() >= 3 ? ProjectileStyle.CANDY_2 : ProjectileStyle.CANDY_1;
-        fireVolley(level, turret, target, stats, style, 0, 0,
-                (float) Math.max(0.55, stats.explosiveRatio()), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0,
-                p -> p.setCandyPop(true));
-        level.sendParticles(ParticleTypes.FIREWORK, turret.getX(), turret.getEyeY(), turret.getZ(), 5, 0.2, 0.2, 0.2, 0.08);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.65F, 1.35F);
+        TurretDefinition def = turret.getDefinition();
+        int stage = turret.nextAttackCycle() % 3;
+        Vec3 origin = turret.position().add(0.0, 0.45, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+        double dmgMult = stats.damage() / Math.max(1.0, def.baseDamage());
+
+        if (stage == 0 || stage == 1) {
+            ProjectileStyle style = (stage == 0) ? ProjectileStyle.CANDY_1 : ProjectileStyle.CANDY_2;
+            int kb = (stage == 0 ? 1 : 2) + stats.knockback();
+            float speed = stats.pierce() > 0 ? 4.0F : 1.5F;
+            int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+            fireZeroGVolley(level, turret, origin, aim, speed, stats, style, kb, life,
+                    p -> p.setDamageKind(TurretProjectileEntity.DamageKind.TRIDENT));
+        } else {
+            // Stage 2: 7-pellet candy shotgun burst!
+            float pelletDmg = (float) ((def.tier() >= 3 ? 3.5 : 2.0) * dmgMult);
+            float pelletSpeed = (float) (1.0 * Math.clamp(stats.range() / 17.0, 0.85, 1.4));
+            for (int i = 0; i < 7; i++) {
+                TurretProjectileEntity pellet = TurretProjectileEntity.create(level, turret, origin.x, origin.y, origin.z)
+                        .setStyle(ProjectileStyle.CANDY_PELLET)
+                        .configure(pelletDmg, stats.knockback(), stats.pierce(), (float) (stats.explosiveRatio() * 0.5),
+                                stats.fireSeconds(), stats.dryIceLevel(), stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setDamageKind(TurretProjectileEntity.DamageKind.TRIDENT)
+                        .setNoGravityUntilTick(10)
+                        .setMaxLifeTicks(22);
+                pellet.shoot(aim.x, aim.y, aim.z, pelletSpeed, 18.0F + stats.spreadDegrees());
+                level.addFreshEntity(pellet);
+            }
+        }
+        if (!def.hostile() && stats.largeFireworksBonus() > 0.0) {
+            spawnLargeFireworksBonus(level, turret, target, origin, aim, stats);
+        }
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.x, origin.y, origin.z, 5, 0.25, 0.25, 0.25, 0.06);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.DISPENSER_LAUNCH, 0.8F, stage == 2 ? 1.35F : 0.45F);
         return true;
     }
 
@@ -488,16 +648,9 @@ public final class TurretAttackBehaviors {
 
     private static boolean jammerPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        AABB area = target.getBoundingBox().inflate(4.5);
-        for (LivingEntity enemy : level.getEntitiesOfClass(LivingEntity.class, area)) {
-            if (enemy instanceof Enemy && !(enemy instanceof BaseTurretEntity) && !(enemy instanceof Player)) {
-                enemy.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
-                enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1));
-                enemy.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
-            }
-        }
-        spawnBeamParticles(level, turret.getEyePosition(), target.getBoundingBox().getCenter(), ParticleTypes.WITCH, 10);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_AMBIENT, 0.7F, 1.6F);
+        com.silenceturrets.turret.entity.JammerDroneEntity.launch(level, turret, target, stats.range());
+        level.sendParticles(ParticleTypes.WITCH, turret.getX(), turret.getEyeY(), turret.getZ(), 6, 0.2, 0.2, 0.2, 0.04);
+        playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_ACTIVATE, 0.6F, 1.65F);
         return true;
     }
 

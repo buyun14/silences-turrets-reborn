@@ -80,6 +80,14 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int iceFrostTier = 0; // 1 = Lv1 frost splash + progressive slowness, 2 = Lv2/3 dual-zone heavy frost + AoE knockback
     private double iceSplashMultiplier = 1.0;
     private int hurricaneFloatTicks = 0; // >0 = Hurricane Ballista quadratic flight-time scaling + safe zero-gravity wind launch
+    private int hoverSawMode = 0; // 1 = Giant Dart Lv1 (6x Slowness II), 2 = Giant Dart Lv2 (7x Electric Paralysis + Weakness)
+    private boolean hoverSawActive = false;
+    private int hoverSawCutsLeft = 0;
+    private int hoverSawTickCounter = 0;
+    private double sentryBlastRadius = 0.0;
+    private float sentryBlastDamage = 0.0F;
+    private int sentryAirburstTick = -1;
+    private boolean sentryHostileShieldBlock = false;
     private boolean candyPop = false;
     private boolean cloudLift = false;
 
@@ -196,6 +204,22 @@ public class TurretProjectileEntity extends AbstractArrow {
         return this;
     }
 
+    public TurretProjectileEntity setHoverSaw(int mode, int cuts) {
+        this.hoverSawMode = mode;
+        this.hoverSawCutsLeft = Math.max(1, cuts);
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setSentryExplosive(double blastRadius, float blastDamage, int airburstTick, boolean shieldBlockable) {
+        this.sentryBlastRadius = blastRadius;
+        this.sentryBlastDamage = blastDamage;
+        this.sentryAirburstTick = airburstTick;
+        this.sentryHostileShieldBlock = shieldBlockable;
+        this.setNoGravity(true);
+        return this;
+    }
+
     public TurretProjectileEntity setCandyPop(boolean enabled) {
         this.candyPop = enabled;
         return this;
@@ -262,6 +286,15 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (this.level() instanceof ServerLevel serverLevel) {
             if (noGravityUntilTick > 0 && this.tickCount == noGravityUntilTick) {
                 this.setNoGravity(false);
+            }
+            if (sentryAirburstTick > 0 && this.tickCount >= sentryAirburstTick) {
+                detonateSentryShell(serverLevel, this.position(), null);
+                this.discard();
+                return;
+            }
+            if (hoverSawMode > 0) {
+                tickHoverSaw(serverLevel);
+                return;
             }
             if (this.tickCount > maxLifeTicks) {
                 if (fireworkBurstRadius > 0.0) {
@@ -385,6 +418,26 @@ public class TurretProjectileEntity extends AbstractArrow {
             return;
         }
 
+        if (hoverSawMode > 0) {
+            if (!hoverSawActive) {
+                hoverSawActive = true;
+                hoverSawTickCounter = 10; // Trigger first slice immediately
+                this.setDeltaMovement(Vec3.ZERO);
+                this.needsSync = true;
+            }
+            return;
+        }
+
+        if (sentryBlastRadius > 0.0) {
+            detonateSentryShell(serverLevel, result.getLocation(), living);
+            if (this.pierceRemaining > 0) {
+                this.pierceRemaining--;
+            } else {
+                this.discard();
+            }
+            return;
+        }
+
         if (fireworkBurstRadius > 0.0) {
             detonateFirework(serverLevel, result.getLocation());
             if (this.pierceRemaining > 0) {
@@ -496,6 +549,135 @@ public class TurretProjectileEntity extends AbstractArrow {
      * - Deals i-frame-bypassing explosion damage across 1.75-block radius (so triple salvos never lose hits)
      * - Propagates Dry Ice, Fire/Incineration, and Frailty chip effects across all affected enemies
      */
+    private void tickHoverSaw(ServerLevel serverLevel) {
+        if (!hoverSawActive) {
+            if (this.tickCount > maxLifeTicks) {
+                this.discard();
+                return;
+            }
+            AABB detect = this.getBoundingBox().inflate(hoverSawMode == 2 ? 2.0 : 2.1);
+            List<LivingEntity> found = serverLevel.getEntitiesOfClass(LivingEntity.class, detect,
+                    e -> e.isAlive() && canDamageTarget(e));
+            if (!found.isEmpty()) {
+                hoverSawActive = true;
+                hoverSawTickCounter = 10;
+                this.setDeltaMovement(Vec3.ZERO);
+                this.needsSync = true;
+            }
+            return;
+        }
+
+        this.setDeltaMovement(Vec3.ZERO);
+        hoverSawTickCounter++;
+        if (hoverSawTickCounter < 10) {
+            return;
+        }
+        hoverSawTickCounter = 0;
+
+        Entity owner = this.getOwner();
+        double sliceRadius = hoverSawMode == 2 ? 1.65 : 1.85;
+        AABB sliceBox = this.getBoundingBox().inflate(sliceRadius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, sliceBox)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            mob.setInvulnerableTime(0);
+            DamageSource src = hoverSawMode == 2
+                    ? serverLevel.damageSources().lightningBolt()
+                    : serverLevel.damageSources().generic();
+            if (mob.hurtServer(serverLevel, src, turretDamage)) {
+                if (hoverSawMode == 1) {
+                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 24, 1));
+                } else {
+                    int paraTicks = (int) Math.max(0.0, 7.0 - mob.getMaxHealth() / 20.0);
+                    if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+                        mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 0));
+                    }
+                    mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20, 0));
+                }
+                if (dryIceLevel > 0) {
+                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, dryIceLevel - 1)));
+                }
+                if (fireSeconds > 0) {
+                    mob.igniteForSeconds(fireSeconds);
+                }
+                if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, frailtyPercent - 1));
+                }
+                if (owner instanceof BaseTurretEntity turret) {
+                    if (lifesteal > 0.0 && turret.isAlive()) {
+                        turret.heal((float) lifesteal);
+                    }
+                    turret.notifyTargetHit(serverLevel, mob, turretDamage);
+                    if (!mob.isAlive()) {
+                        turret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            mob.setInvulnerableTime(0);
+        }
+
+        ParticleOptions slash = hoverSawMode == 2 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SWEEP_ATTACK;
+        serverLevel.sendParticles(slash, this.getX(), this.getY() + 0.1, this.getZ(),
+                hoverSawMode == 2 ? 8 : 2, 0.7, 0.2, 0.7, 0.06);
+
+        hoverSawCutsLeft--;
+        if (hoverSawCutsLeft <= 0) {
+            if (hoverSawMode == 1 && explosiveRatio > 0.0F) {
+                float finishDmg = turretDamage * 3.0F * explosiveRatio;
+                AABB blast = this.getBoundingBox().inflate(2.5);
+                for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
+                    if (mob.isAlive() && canDamageTarget(mob)) {
+                        mob.setInvulnerableTime(0);
+                        mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), finishDmg);
+                    }
+                }
+                if (!TurretConfig.muteTurretSounds()) {
+                    serverLevel.explode(this, this.getX(), this.getY(), this.getZ(), 0.0F, false, Level.ExplosionInteraction.NONE);
+                }
+            }
+            this.discard();
+        }
+    }
+
+    private void detonateSentryShell(ServerLevel serverLevel, Vec3 impactPos, @Nullable LivingEntity directTarget) {
+        Entity owner = this.getOwner();
+        if (directTarget != null && turretDamage > 0.0F) {
+            boolean blocked = sentryHostileShieldBlock && directTarget.isBlocking();
+            if (!blocked) {
+                directTarget.setInvulnerableTime(0);
+                if (directTarget.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage)) {
+                    applyOnHitEffects(serverLevel, directTarget, owner);
+                }
+                directTarget.setInvulnerableTime(0);
+            }
+        }
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.explode(this, impactPos.x, impactPos.y, impactPos.z, 0.0F, false, Level.ExplosionInteraction.NONE);
+        }
+        serverLevel.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, impactPos.y + 0.15, impactPos.z, 2, 0.3, 0.3, 0.3, 0.02);
+
+        AABB blast = new AABB(impactPos, impactPos).inflate(sentryBlastRadius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            if (sentryHostileShieldBlock && mob.isBlocking()) {
+                continue;
+            }
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), sentryBlastDamage)) {
+                if (owner instanceof BaseTurretEntity turret) {
+                    turret.notifyTargetHit(serverLevel, mob, sentryBlastDamage);
+                    if (!mob.isAlive()) {
+                        turret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            mob.setInvulnerableTime(0);
+        }
+    }
+
     private void detonateFirework(ServerLevel serverLevel, Vec3 impactPos) {
         Entity owner = this.getOwner();
         if (!TurretConfig.muteTurretSounds()) {
@@ -807,6 +989,20 @@ public class TurretProjectileEntity extends AbstractArrow {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (hoverSawMode > 0) {
+                if (!hoverSawActive) {
+                    hoverSawActive = true;
+                    hoverSawTickCounter = 10;
+                    this.setDeltaMovement(Vec3.ZERO);
+                    this.needsSync = true;
+                }
+                return;
+            }
+            if (sentryBlastRadius > 0.0) {
+                detonateSentryShell(serverLevel, result.getLocation(), null);
+                this.discard();
+                return;
+            }
             if (fireworkBurstRadius > 0.0) {
                 detonateFirework(serverLevel, result.getLocation());
             } else if (iceFrostTier == 1) {

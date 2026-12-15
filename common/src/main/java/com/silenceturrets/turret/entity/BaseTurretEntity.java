@@ -101,6 +101,7 @@ public class BaseTurretEntity extends PathfinderMob {
     private int queuedLaunchSounds = 0;
     private int attackCycle = 0;
     private double spinUpHeat = 0.0;
+    private double candySugarBoost = 0.0; // Up to +0.55 attack speed from feeding Sugar / Honey Bottles!
     private int lastAttackTick = -200;
     private final List<DelayedAction> delayedActions = new ArrayList<>();
     private int dummyLastHitTick = -200;
@@ -260,6 +261,9 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
+        if (candySugarBoost > 0.0) {
+            builder.additiveSpeed += candySugarBoost;
+        }
         this.cachedStats = builder.build(def, tech);
         this.lastTechRevision = tech.revision();
         this.lastConfigRevision = TurretConfig.revision();
@@ -689,6 +693,38 @@ public class BaseTurretEntity extends PathfinderMob {
                     sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
                             this.getX(), this.getY() + 1.0, this.getZ(), 5, 0.3, 0.3, 0.3, 0.03);
                     return InteractionResult.SUCCESS;
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
+        // Authentic Candy Turret feeding: right-click with Honey Bottle (+3.45% speed, +6 HP) or Sugar (+0.65% speed, +1.5 HP)
+        if (TurretDefinitions.BEHAVIOR_CANDY.equals(getDefinition().attackBehaviorId()) && !held.isEmpty()
+                && (held.is(net.minecraft.world.item.Items.HONEY_BOTTLE) || held.is(net.minecraft.world.item.Items.SUGAR))) {
+            boolean isHoney = held.is(net.minecraft.world.item.Items.HONEY_BOTTLE);
+            if (player instanceof ServerPlayer sp) {
+                boolean healed = this.getHealth() < this.getMaxHealth();
+                boolean boosted = this.candySugarBoost < 0.55;
+                if (healed || boosted) {
+                    if (healed) {
+                        this.heal(isHoney ? 6.0F : 1.5F);
+                    }
+                    if (boosted) {
+                        this.candySugarBoost = Math.min(0.55, this.candySugarBoost + (isHoney ? 0.06 : 0.02));
+                        this.statsDirty = true;
+                    }
+                    if (!player.getAbilities().instabuild) {
+                        held.shrink(1);
+                        if (isHoney) {
+                            ItemStack bottle = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
+                            if (!player.getInventory().add(bottle)) {
+                                this.spawnAtLocation(sp.level(), bottle, 0.5F);
+                            }
+                        }
+                    }
+                    sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                            this.getX(), this.getY() + 0.9, this.getZ(), 6, 0.3, 0.3, 0.3, 0.04);
+                    sp.sendOverlayMessage(Component.literal(String.format(
+                            "[Candy Turret] Sugar Speed Boost: +%.0f%%", this.candySugarBoost * 100.0)));
                 }
             }
             return InteractionResult.SUCCESS;

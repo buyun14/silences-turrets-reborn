@@ -64,11 +64,19 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
             return;
         }
         poseStack.pushPose();
-        // Match original Blockbench projectile orientation from JNPa2ProjectileRenderer
-        poseStack.rotateDegrees(Axis.YP, state.yRot - 90.0F);
-        poseStack.rotateDegrees(Axis.ZP, 90.0F + state.xRot);
-        if (state.spinDegrees != 0.0F) {
-            poseStack.rotateDegrees(Axis.YP, state.spinDegrees);
+        boolean isHorizontalDisc = (style == ProjectileStyle.GIANT_DART_1 || style == ProjectileStyle.GIANT_DART_2);
+        if (isHorizontalDisc) {
+            // Horizontal spinning sawblade discs (ModelGBiaopd / ModelGBiao2pd) rotate flat around Y without 90° arrow flip
+            if (state.spinDegrees != 0.0F) {
+                poseStack.rotateDegrees(Axis.YP, state.spinDegrees);
+            }
+        } else {
+            // Match original Blockbench projectile orientation from JNPa2ProjectileRenderer
+            poseStack.rotateDegrees(Axis.YP, state.yRot - 90.0F);
+            poseStack.rotateDegrees(Axis.ZP, 90.0F + state.xRot);
+            if (state.spinDegrees != 0.0F) {
+                poseStack.rotateDegrees(Axis.YP, state.spinDegrees);
+            }
         }
         float s = style.scale();
         if (s != 1.0F) {
@@ -83,6 +91,17 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
                 OverlayTexture.NO_OVERLAY,
                 state.outlineColor
         );
+        if (style == ProjectileStyle.GIANT_DART_2) {
+            collector.order(1).submitModel(
+                    model,
+                    state,
+                    poseStack,
+                    RenderTypes.eyes(com.silenceturrets.SilenceTurrets.id("textures/entity/projectile/giant_dart_2_glow.png")),
+                    state.lightCoords,
+                    OverlayTexture.NO_OVERLAY,
+                    state.outlineColor
+            );
+        }
         poseStack.popPose();
         super.submit(state, poseStack, collector, camera);
     }

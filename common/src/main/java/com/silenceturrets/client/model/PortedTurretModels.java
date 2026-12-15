@@ -68,6 +68,7 @@ public final class PortedTurretModels {
         register("healing_pylon_level4", PortedTurretModels::layer_healing_pylon_level4, List.of("Y", "Y2"), List.of());
         register("submarine", PortedTurretModels::layer_submarine, List.of(), List.of());
         register("test_robot", PortedTurretModels::layer_test_robot, List.of(), List.of());
+        register("jammer_drone", PortedTurretModels::layer_jammer_drone, List.of(), List.of());
     }
 
     private PortedTurretModels() {
@@ -2802,6 +2803,25 @@ public final class PortedTurretModels {
              PartPose.offsetAndRotation(0.0F, -1.0F, 7.0F, -0.0873F, 0.0F, 0.0F)
           );
           return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    private static LayerDefinition layer_jammer_drone() {
+          MeshDefinition meshdefinition = new MeshDefinition();
+          PartDefinition partdefinition = meshdefinition.getRoot();
+          partdefinition.addOrReplaceChild(
+             "L",
+             CubeListBuilder.create()
+                .texOffs(4, 12).addBox(-0.5F, -0.5F, -2.5F, 1.0F, 1.0F, 2.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 10).addBox(-3.5F, -0.5F, -0.5F, 7.0F, 1.0F, 1.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 12).addBox(-0.5F, -3.5F, -0.5F, 1.0F, 7.0F, 1.0F, new CubeDeformation(0.0F)),
+             PartPose.offsetAndRotation(0.0F, 17.0F, -0.5F, 1.5708F, 0.0F, 0.0F)
+          );
+          partdefinition.addOrReplaceChild(
+             "D",
+             CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, 2.0F, -2.5F, 5.0F, 5.0F, 5.0F, new CubeDeformation(0.0F)),
+             PartPose.offset(0.0F, 17.0F, -0.5F)
+          );
+          return LayerDefinition.create(meshdefinition, 32, 32);
     }
 
 }

@@ -27,6 +27,7 @@ public final class TurretDefinitions {
     public static final Identifier BEHAVIOR_HURRICANE = SilenceTurrets.id("hurricane");
     public static final Identifier BEHAVIOR_DART_BURST = SilenceTurrets.id("dart_burst");
     public static final Identifier BEHAVIOR_GIANT_DART = SilenceTurrets.id("giant_dart");
+    public static final Identifier BEHAVIOR_SENTRY_GUN = SilenceTurrets.id("sentry_gun");
     public static final Identifier BEHAVIOR_CANDY = SilenceTurrets.id("candy");
     public static final Identifier BEHAVIOR_FIREWORK_AOE = SilenceTurrets.id("firework_aoe");
     public static final Identifier BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
@@ -64,12 +65,12 @@ public final class TurretDefinitions {
     public static final TurretDefinition ICE_CANNON_LV2 = turret("ice_cannon_level2", TurretFaction.DRIVING, 2, 30, 18, 5.5, 5.5, 48, 17, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
     public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 46, 18, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level3.png");
 
-    public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 2.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
-    public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 4.0, 4.0, 70, 16, 1.5F, BEHAVIOR_GIANT_DART, "giant_dart_level1", "giant_dart_launcher_level1.png");
-    public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 5.5, 5.5, 50, 20, 1.8F, BEHAVIOR_GIANT_DART, "giant_dart_level2", "giant_dart_launcher_level2.png");
+    public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 1.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
+    public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 2.0, 12.0, 80, 16, 1.2F, BEHAVIOR_GIANT_DART, "giant_dart_level1", "giant_dart_launcher_level1.png");
+    public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 3.6, 10.5, 18, 20, 2.0F, BEHAVIOR_GIANT_DART, "giant_dart_level2", "giant_dart_launcher_level2.png");
 
-    public static final TurretDefinition SENTRY_LV1 = turret("sentry_gun_level1", TurretFaction.DRIVING, 2, 28, 20, 3.0, 3.0, 12, 17, 2.8F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
-    public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 4.0, 10, 18, 3.0F, BEHAVIOR_BALLISTIC, "sentry_gun", "sentry_gun_level1.png");
+    public static final TurretDefinition SENTRY_LV1 = turret("sentry_gun_level1", TurretFaction.DRIVING, 2, 28, 20, 3.0, 5.0, 30, 17, 1.0F, BEHAVIOR_SENTRY_GUN, "sentry_gun", "sentry_gun_level1.png");
+    public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 7.0, 30, 18, 1.0F, BEHAVIOR_SENTRY_GUN, "sentry_gun", "sentry_gun_level1.png");
 
     public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
     public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
@@ -122,8 +123,8 @@ public final class TurretDefinitions {
             "modified_amethyst_cannon", TurretFaction.NETHER, 3, 40, 16, 2.5, 2.5, 60, 18, 1.5F,
             BEHAVIOR_AMETHYST_CANNON, "amethyst_cannon", "modified_amethyst_cannon.png", true, false);
     public static final TurretDefinition MODIFIED_SENTRY_GUN = special(
-            "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 3.0, 14, 17, 2.8F,
-            BEHAVIOR_BALLISTIC, "sentry_gun", "modified_sentry_gun.png", true, false);
+            "modified_sentry_gun", TurretFaction.DRIVING, 2, 28, 12, 3.0, 4.0, 30, 17, 1.5F,
+            BEHAVIOR_SENTRY_GUN, "sentry_gun", "modified_sentry_gun.png", true, false);
 
     // --- 7. TRAINING / DPS TEST ROBOT (fixes original `text_robot` typo & uses authentic ModelJiqir3!) ---
     public static final TurretDefinition TEST_ROBOT = special(
