@@ -62,7 +62,10 @@ public class AcidEtchingMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return true;
+        }
         AcidState st = ACID_STATES.get(entity.getUUID());
         double ramp = st != null ? st.ramp : 0.0;
         double capBonus = st != null ? st.capBonus : 0.0;
@@ -74,20 +77,23 @@ public class AcidEtchingMobEffect extends MobEffect {
         if (scaled >= 10.0) {
             entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, scaled >= 30.0 ? 1 : 0));
             if (ramp >= 0.4) {
-                entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 2));
+                entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2));
             }
         }
 
         double techMult = TurretTechSavedData.get(level).damageMultiplier() * TurretConfig.globalDamageMultiplier();
         float damage = (float) (0.1 * stacks * mult * techMult);
-        entity.setInvulnerableTime(0);
-        entity.hurtServer(level, level.damageSources().generic(), damage);
-        entity.setInvulnerableTime(0);
+        entity.invulnerableTime = 0;
+        entity.hurt(level.damageSources().generic(), damage);
+        entity.invulnerableTime = 0;
         return true;
     }
 
     @Override
-    public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+    public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
         ACID_STATES.remove(entity.getUUID());
     }
 }

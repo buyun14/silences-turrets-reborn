@@ -6,8 +6,12 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
-    "B": "minecraft:blaze_powder"
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": {
+      "item": "minecraft:blaze_powder"
+    }
   },
   "result": {
     "id": "silence_turrets:nether_core_1"

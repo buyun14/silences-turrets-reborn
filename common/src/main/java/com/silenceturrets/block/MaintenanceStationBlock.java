@@ -5,7 +5,7 @@ import com.silenceturrets.item.TurretPlacerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -24,26 +24,26 @@ public class MaintenanceStationBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof TurretPlacerItem placer && stack.isDamaged()) {
             if (!level.isClientSide()) {
                 TurretFaction faction = placer.getDefinition().faction();
                 int slot = findIngot(player, faction.repairIngot());
                 if (!player.getAbilities().instabuild && slot < 0) {
-                    player.sendOverlayMessage(Component.translatable(
+                    player.displayClientMessage(Component.translatable(
                             "message.silence_turrets.need_repair_ingot",
                             faction.repairIngot().getName(new ItemStack(faction.repairIngot()))
-                    ));
-                    return InteractionResult.FAIL;
+                    ), true);
+                    return ItemInteractionResult.FAIL;
                 }
                 if (!player.getAbilities().instabuild) {
                     player.getInventory().getItem(slot).shrink(1);
                 }
                 stack.setDamageValue(Math.max(0, stack.getDamageValue() - faction.repairValue()));
-                player.sendOverlayMessage(Component.translatable("message.silence_turrets.repaired_turret"));
+                player.displayClientMessage(Component.translatable("message.silence_turrets.repaired_turret"), true);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }

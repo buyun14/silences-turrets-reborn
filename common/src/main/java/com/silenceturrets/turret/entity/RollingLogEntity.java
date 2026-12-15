@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ElementalReactionHandler;
@@ -24,8 +26,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -136,12 +136,12 @@ public class RollingLogEntity extends Entity {
             if (!hitIds.add(mob.getId())) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            boolean hit = mob.hurtServer(serverLevel, serverLevel.damageSources().fallingBlock(this), crushDamage);
+            mob.invulnerableTime = 0;
+            boolean hit = mob.hurt(serverLevel.damageSources().fallingBlock(this), crushDamage);
             if (mob.isAlive()) {
-                mob.setInvulnerableTime(0);
+                mob.invulnerableTime = 0;
                 mob.push(dirX * knockback, 0.38, dirZ * knockback);
-                mob.needsSync = true;
+                mob.hurtMarked = true;
             }
             if (hit) {
                 ElementalReactionHandler.tryReact(serverLevel, owner, mob, crushDamage, ElementalReactionHandler.Element.KINETIC_HEAVY);
@@ -169,23 +169,26 @@ public class RollingLogEntity extends Entity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        this.dirX = input.getDoubleOr("DirX", 0.0);
-        this.dirZ = input.getDoubleOr("DirZ", 1.0);
-        this.crushDamage = input.getFloatOr("Damage", 9.0F);
-        this.entityData.set(DATA_TRAVEL_YAW, input.getFloatOr("Yaw", 0.0F));
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        this.dirX = tag.contains("DirX") ? tag.getDouble("DirX") : 0.0;
+        this.dirZ = tag.contains("DirZ") ? tag.getDouble("DirZ") : 1.0;
+        this.crushDamage = tag.contains("Damage") ? tag.getFloat("Damage") : 9.0F;
+        this.entityData.set(DATA_TRAVEL_YAW, tag.contains("Yaw") ? tag.getFloat("Yaw") : 0.0F);
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        output.putDouble("DirX", dirX);
-        output.putDouble("DirZ", dirZ);
-        output.putFloat("Damage", crushDamage);
-        output.putFloat("Yaw", getTravelYaw());
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putDouble("DirX", dirX);
+        tag.putDouble("DirZ", dirZ);
+        tag.putFloat("Damage", crushDamage);
+        tag.putFloat("Yaw", getTravelYaw());
     }
 }

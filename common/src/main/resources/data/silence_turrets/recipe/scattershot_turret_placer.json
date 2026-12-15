@@ -6,11 +6,21 @@
     "OOO"
   ],
   "key": {
-    "B": "minecraft:blaze_rod",
-    "M": "minecraft:magma_block",
-    "N": "minecraft:nether_bricks",
-    "C": "silence_turrets:nether_core_3",
-    "O": "minecraft:blackstone"
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "M": {
+      "item": "minecraft:magma_block"
+    },
+    "N": {
+      "item": "minecraft:nether_bricks"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "O": {
+      "item": "minecraft:blackstone"
+    }
   },
   "result": {
     "id": "silence_turrets:scattershot_turret_placer"

@@ -6,9 +6,15 @@
     " G "
   ],
   "key": {
-    "G": "minecraft:gold_ingot",
-    "D": "minecraft:diamond",
-    "C": "silence_turrets:counter_1"
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:counter_1"
+    }
   },
   "result": {
     "id": "silence_turrets:counter_2"

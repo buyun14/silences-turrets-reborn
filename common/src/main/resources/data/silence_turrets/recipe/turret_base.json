@@ -6,9 +6,15 @@
     "SSS"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone",
-    "S": "minecraft:smooth_stone"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone"
+    }
   },
   "result": {
     "id": "silence_turrets:turret_base"

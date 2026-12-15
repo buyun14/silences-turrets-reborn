@@ -1,10 +1,18 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    "minecraft:bowl",
-    "minecraft:nether_wart",
-    "minecraft:nether_wart",
-    "minecraft:magma_cream"
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "minecraft:nether_wart"
+    },
+    {
+      "item": "minecraft:nether_wart"
+    },
+    {
+      "item": "minecraft:magma_cream"
+    }
   ],
   "result": {
     "id": "silence_turrets:nether_wart_sauce",

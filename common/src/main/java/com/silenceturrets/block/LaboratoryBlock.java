@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,7 +24,7 @@ public class LaboratoryBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         ItemStack offhand = player.getOffhandItem();
         if (ModContent.IRON_ARMOR_1 != null && stack.is(ModContent.IRON_ARMOR_1.get())) {
@@ -42,17 +42,17 @@ public class LaboratoryBlock extends Block {
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    private InteractionResult craftArmor(Level level, Player player, ItemStack main, ItemStack offhand, int offCost, ItemStack result) {
+    private ItemInteractionResult craftArmor(Level level, Player player, ItemStack main, ItemStack offhand, int offCost, ItemStack result) {
         if (level instanceof ServerLevel serverLevel) {
             if (!player.getAbilities().instabuild) {
                 main.shrink(1);
                 offhand.shrink(offCost);
             }
             if (!player.getInventory().add(result)) {
-                player.spawnAtLocation(serverLevel, result);
+                player.spawnAtLocation(result);
             }
-            player.sendOverlayMessage(Component.literal("Synthesized: ").append(result.getHoverName()));
+            player.displayClientMessage(Component.literal("Synthesized: ").append(result.getHoverName()), true);
         }
-        return InteractionResult.SUCCESS;
+        return ItemInteractionResult.SUCCESS;
     }
 }

@@ -4,14 +4,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.api.TurretFaction;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Data-driven definition for any turret tier/type (friendly, hostile modified, or training dummy).
  * Supports flat-JSON Codec serialization for datapack overrides in data/<ns>/turret_definitions/*.json.
  */
 public record TurretDefinition(
-        Identifier id,
+        ResourceLocation id,
         TurretFaction faction,
         int tier,
         double baseHealth,
@@ -21,9 +21,9 @@ public record TurretDefinition(
         int baseCooldownTicks,
         double baseRange,
         float projectileSpeed,
-        Identifier attackBehaviorId,
-        Identifier modelId,
-        Identifier textureId,
+        ResourceLocation attackBehaviorId,
+        ResourceLocation modelId,
+        ResourceLocation textureId,
         double healTransferBase,
         double healTransferMultiplier,
         boolean supportPylon,
@@ -31,7 +31,7 @@ public record TurretDefinition(
         boolean trainingDummy
 ) {
     public TurretDefinition(
-            Identifier id,
+            ResourceLocation id,
             TurretFaction faction,
             int tier,
             double baseHealth,
@@ -41,9 +41,9 @@ public record TurretDefinition(
             int baseCooldownTicks,
             double baseRange,
             float projectileSpeed,
-            Identifier attackBehaviorId,
-            Identifier modelId,
-            Identifier textureId,
+            ResourceLocation attackBehaviorId,
+            ResourceLocation modelId,
+            ResourceLocation textureId,
             double healTransferBase,
             double healTransferMultiplier,
             boolean supportPylon
@@ -55,7 +55,7 @@ public record TurretDefinition(
     }
 
     private record CoreFields(
-            Identifier id,
+            ResourceLocation id,
             TurretFaction faction,
             int tier,
             double baseHealth,
@@ -67,7 +67,7 @@ public record TurretDefinition(
             float projectileSpeed
     ) {
         static final MapCodec<CoreFields> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Identifier.CODEC.fieldOf("id").forGetter(CoreFields::id),
+                ResourceLocation.CODEC.fieldOf("id").forGetter(CoreFields::id),
                 TurretFaction.CODEC.fieldOf("faction").forGetter(CoreFields::faction),
                 Codec.INT.optionalFieldOf("tier", 1).forGetter(CoreFields::tier),
                 Codec.DOUBLE.fieldOf("base_health").forGetter(CoreFields::baseHealth),
@@ -81,9 +81,9 @@ public record TurretDefinition(
     }
 
     private record ExtraFields(
-            Identifier attackBehaviorId,
-            Identifier modelId,
-            Identifier textureId,
+            ResourceLocation attackBehaviorId,
+            ResourceLocation modelId,
+            ResourceLocation textureId,
             double healTransferBase,
             double healTransferMultiplier,
             boolean supportPylon,
@@ -91,9 +91,9 @@ public record TurretDefinition(
             boolean trainingDummy
     ) {
         static final MapCodec<ExtraFields> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                Identifier.CODEC.fieldOf("attack_behavior").forGetter(ExtraFields::attackBehaviorId),
-                Identifier.CODEC.fieldOf("model").forGetter(ExtraFields::modelId),
-                Identifier.CODEC.fieldOf("texture").forGetter(ExtraFields::textureId),
+                ResourceLocation.CODEC.fieldOf("attack_behavior").forGetter(ExtraFields::attackBehaviorId),
+                ResourceLocation.CODEC.fieldOf("model").forGetter(ExtraFields::modelId),
+                ResourceLocation.CODEC.fieldOf("texture").forGetter(ExtraFields::textureId),
                 Codec.DOUBLE.optionalFieldOf("heal_transfer_base", 0.0).forGetter(ExtraFields::healTransferBase),
                 Codec.DOUBLE.optionalFieldOf("heal_transfer_multiplier", 1.0).forGetter(ExtraFields::healTransferMultiplier),
                 Codec.BOOL.optionalFieldOf("support_pylon", false).forGetter(ExtraFields::supportPylon),

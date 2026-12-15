@@ -6,11 +6,21 @@
     "DDD"
   ],
   "key": {
-    "N": "minecraft:netherite_ingot",
-    "S": "minecraft:nether_star",
-    "D": "minecraft:diamond_block",
-    "C": "silence_turrets:driving_core_4",
-    "T": "silence_turrets:plasma_rail_turret_placer"
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_4"
+    },
+    "T": {
+      "item": "silence_turrets:plasma_rail_turret_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:plasma_rail_turret_2_placer"

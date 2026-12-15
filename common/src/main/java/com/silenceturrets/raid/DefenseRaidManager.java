@@ -15,11 +15,13 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -28,7 +30,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +44,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,10 +64,9 @@ public final class DefenseRaidManager extends SavedData {
             Codec.INT.optionalFieldOf("wave_elapsed_ticks", 0).forGetter(d -> d.waveElapsedTicks)
     ).apply(instance, DefenseRaidManager::new));
 
-    public static final SavedDataType<DefenseRaidManager> TYPE = new SavedDataType<>(
-            SilenceTurrets.id("defense_raid"),
+    public static final SavedData.Factory<DefenseRaidManager> FACTORY = new SavedData.Factory<>(
             DefenseRaidManager::new,
-            CODEC,
+            DefenseRaidManager::load,
             null
     );
 
@@ -99,8 +99,32 @@ public final class DefenseRaidManager extends SavedData {
         this.waveElapsedTicks = Math.max(0, waveElapsedTicks);
     }
 
+    public static DefenseRaidManager load(CompoundTag tag, HolderLookup.Provider registries) {
+        return new DefenseRaidManager(
+                tag.getBoolean("active"),
+                BlockPos.of(tag.getLong("beacon_pos")),
+                tag.getInt("tier"),
+                tag.getInt("current_wave"),
+                tag.getInt("total_waves"),
+                tag.getInt("cooldown_ticks"),
+                tag.getInt("wave_elapsed_ticks")
+        );
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putBoolean("active", this.active);
+        tag.putLong("beacon_pos", this.beaconPos.asLong());
+        tag.putInt("tier", this.tier);
+        tag.putInt("current_wave", this.currentWave);
+        tag.putInt("total_waves", this.totalWaves);
+        tag.putInt("cooldown_ticks", this.cooldownTicks);
+        tag.putInt("wave_elapsed_ticks", this.waveElapsedTicks);
+        return tag;
+    }
+
     public static DefenseRaidManager get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TYPE);
+        return level.getDataStorage().computeIfAbsent(FACTORY, "silence_turrets_defense_raid");
     }
 
     public boolean isActive() {
@@ -368,7 +392,7 @@ public final class DefenseRaidManager extends SavedData {
                     String typeId = (i % 3 == 0) ? "pillager" : (i % 3 == 1 ? "cave_spider" : "zombie");
                     Mob mob = spawnRaidMob(level, typeId, pickSafeRingPos(level, 16.0, 22.0), hpMult, false);
                     if (mob != null) {
-                        mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 1200, 0));
+                        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 0));
                     }
                 }
             }
@@ -421,8 +445,8 @@ public final class DefenseRaidManager extends SavedData {
                     boss.setCustomNameVisible(true);
                     boss.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
                     boss.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
-                    boss.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 2400, Math.min(2, tier - 1)));
-                    boss.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 2400, 0));
+                    boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 2400, Math.min(2, tier - 1)));
+                    boss.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2400, 0));
                 }
                 for (int i = 0; i < Math.max(4, baseCount / 2); i++) {
                     String guardId = (i % 2 == 0) ? "pillager" : "blaze";
@@ -437,11 +461,11 @@ public final class DefenseRaidManager extends SavedData {
 
     @Nullable
     private Mob spawnRaidMob(ServerLevel level, String vanillaEntityPath, Vec3 pos, double hpMult, boolean armored) {
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(vanillaEntityPath));
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace(vanillaEntityPath));
         if (type == null) {
             return null;
         }
-        Entity created = type.create(level, EntitySpawnReason.EVENT);
+        Entity created = type.create(level);
         if (!(created instanceof Mob mob)) {
             return null;
         }
@@ -496,7 +520,6 @@ public final class DefenseRaidManager extends SavedData {
     private void ensureBossBar() {
         if (bossBar == null) {
             bossBar = new ServerBossEvent(
-                    UUID.randomUUID(),
                     Component.translatable("bossbar.silence_turrets.raid_title", tier, Math.max(1, currentWave), totalWaves, aliveMobs.size()),
                     BossEvent.BossBarColor.RED,
                     BossEvent.BossBarOverlay.NOTCHED_10

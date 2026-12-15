@@ -1,13 +1,12 @@
 package com.silenceturrets.item;
 
-import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -19,10 +18,9 @@ public class DefenseRaidBeaconBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
-        tooltip.accept(Component.translatable("tooltip.silence_turrets.raid_beacon.1").withStyle(ChatFormatting.GOLD));
-        tooltip.accept(Component.translatable("tooltip.silence_turrets.raid_beacon.2").withStyle(ChatFormatting.AQUA));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(Component.translatable("tooltip.silence_turrets.raid_beacon.1").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.silence_turrets.raid_beacon.2").withStyle(ChatFormatting.AQUA));
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +45,7 @@ public class CoreUpgradeTableBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         for (UpgradeRule rule : rules()) {
             if (rule.input() != null && stack.is(rule.input().get())) {
@@ -52,12 +53,12 @@ public class CoreUpgradeTableBlock extends Block {
                     TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
                     if (!player.getAbilities().instabuild) {
                         if (countItem(player, rule.material()) < rule.materialCount()) {
-                            player.sendOverlayMessage(Component.translatable("message.silence_turrets.core_upgrade_need_materials", rule.materialCount()));
-                            return InteractionResult.FAIL;
+                            player.displayClientMessage(Component.translatable("message.silence_turrets.core_upgrade_need_materials", rule.materialCount()), true);
+                            return ItemInteractionResult.FAIL;
                         }
                         if (tech.killCount() < rule.killsRequired()) {
-                            player.sendOverlayMessage(Component.literal("Requires " + rule.killsRequired() + " turret kills (current: " + tech.killCount() + ")"));
-                            return InteractionResult.FAIL;
+                            player.displayClientMessage(Component.literal("Requires " + rule.killsRequired() + " turret kills (current: " + tech.killCount() + ")"), true);
+                            return ItemInteractionResult.FAIL;
                         }
                         consumeItem(player, rule.material(), rule.materialCount());
                         tech.consumeKills(rule.killsRequired());
@@ -65,11 +66,11 @@ public class CoreUpgradeTableBlock extends Block {
                     }
                     ItemStack upgraded = new ItemStack(rule.output().get());
                     if (!player.getInventory().add(upgraded)) {
-                        player.spawnAtLocation(serverLevel, upgraded);
+                        player.spawnAtLocation(upgraded);
                     }
-                    player.sendOverlayMessage(Component.translatable("message.silence_turrets.core_upgraded", upgraded.getHoverName()));
+                    player.displayClientMessage(Component.translatable("message.silence_turrets.core_upgraded", upgraded.getHoverName()), true);
                 }
-                return InteractionResult.SUCCESS;
+                return ItemInteractionResult.SUCCESS;
             }
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);

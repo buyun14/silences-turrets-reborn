@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ProjectileStyle;
@@ -188,11 +190,14 @@ public class TurretSubmarineEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         if (source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL) || source.is(DamageTypes.IN_WALL)) {
             return false;
         }
-        return super.hurtServer(level, source, amount);
+        return super.hurt(source, amount);
     }
 
     @Override
@@ -205,7 +210,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
         }
         if (!this.level().isClientSide() && canAddPassenger(player)) {
             player.startRiding(this);
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.submarine_boarded"));
+            player.displayClientMessage(Component.translatable("message.silence_turrets.submarine_boarded"), true);
         }
         return InteractionResult.SUCCESS;
     }
@@ -221,7 +226,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
                     placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
                 }
             }
-            this.spawnAtLocation(level, placer, 0.5F);
+            this.spawnAtLocation(placer);
         }
         this.discard();
     }

@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * and faithful faction mechanics while keeping server overhead minimal.
  */
 public final class TurretAttackBehaviors {
-    private static final Map<Identifier, TurretAttackBehavior> BEHAVIORS = new HashMap<>();
+    private static final Map<ResourceLocation, TurretAttackBehavior> BEHAVIORS = new HashMap<>();
 
     static {
         register(TurretDefinitions.BEHAVIOR_BALLISTIC, TurretAttackBehaviors::ballisticAttack);
@@ -87,11 +87,11 @@ public final class TurretAttackBehaviors {
     private TurretAttackBehaviors() {
     }
 
-    public static void register(Identifier id, TurretAttackBehavior behavior) {
+    public static void register(ResourceLocation id, TurretAttackBehavior behavior) {
         BEHAVIORS.put(id, behavior);
     }
 
-    public static TurretAttackBehavior get(Identifier id) {
+    public static TurretAttackBehavior get(ResourceLocation id) {
         return BEHAVIORS.getOrDefault(id, TurretAttackBehaviors::ballisticAttack);
     }
 
@@ -1048,13 +1048,13 @@ public final class TurretAttackBehaviors {
             double meleeDmg = Math.max(stats.maxDamage(), stats.damage());
             turret.heal((float) (5.0 + stats.lifesteal()));
             turret.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, false));
-            meleeTarget.setInvulnerableTime(0);
-            if (meleeTarget.hurtServer(level, level.damageSources().mobAttack(turret), (float) meleeDmg)) {
+            meleeTarget.invulnerableTime = 0;
+            if (meleeTarget.hurt(level.damageSources().mobAttack(turret), (float) meleeDmg)) {
                 Vec3 push = meleeTarget.position().subtract(turret.position()).multiply(1.0, 0.0, 1.0);
                 if (push.lengthSqr() > 1.0E-4) {
                     push = push.normalize();
                     meleeTarget.push(push.x * 0.55, 0.2, push.z * 0.55);
-                    meleeTarget.needsSync = true;
+                    meleeTarget.hurtMarked = true;
                 }
                 level.sendParticles(ParticleTypes.CRIMSON_SPORE, meleeTarget.getX(), meleeTarget.getY() + 0.8,
                         meleeTarget.getZ(), 15, 0.35, 0.35, 0.35, 0.06);
@@ -1065,7 +1065,7 @@ public final class TurretAttackBehaviors {
                     turret.onTurretKill(level, meleeTarget);
                 }
             }
-            meleeTarget.setInvulnerableTime(0);
+            meleeTarget.invulnerableTime = 0;
             playTurretSound(level, turret.blockPosition(), SoundEvents.RAVAGER_ATTACK, 0.85F, 1.05F);
             return true;
         }
@@ -1170,8 +1170,8 @@ public final class TurretAttackBehaviors {
                 double dist = from.distanceTo(entity.getBoundingBox().getCenter());
                 double falloff = Math.max(0.6, 1.0 - 0.15 * Math.floor(dist / 10.0));
                 float dmg = (float) (stats.damage() * falloff);
-                entity.setInvulnerableTime(0);
-                if (entity.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+                entity.invulnerableTime = 0;
+                if (entity.hurt(level.damageSources().lightningBolt(), dmg)) {
                     int paraTicks = (int) Math.round((dmg * 2.5 - entity.getMaxHealth() / 8.0) * (1.0 + stats.paralysisBonus()));
                     if (paraTicks > 0 && ModContent.PARALYSIS != null) {
                         entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
@@ -1182,7 +1182,7 @@ public final class TurretAttackBehaviors {
                     if (kb.lengthSqr() > 1.0E-4) {
                         kb = kb.normalize();
                         entity.push(kb.x * (0.75 + stats.knockback() * 0.25), 0.22, kb.z * (0.75 + stats.knockback() * 0.25));
-                        entity.needsSync = true;
+                        entity.hurtMarked = true;
                     }
                     level.sendParticles(ParticleTypes.SONIC_BOOM, entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
                     turret.notifyTargetHit(level, entity, dmg);
@@ -1192,7 +1192,7 @@ public final class TurretAttackBehaviors {
                     }
                     hits++;
                 }
-                entity.setInvulnerableTime(0);
+                entity.invulnerableTime = 0;
             }
         }
 
@@ -1237,7 +1237,7 @@ public final class TurretAttackBehaviors {
                 ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 60, 0, true, false));
             }
             if (stats.knockback() > 0 && def.tier() >= 2) {
-                ally.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, true, false));
+                ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 0, true, false));
             }
             float missing = ally.getMaxHealth() - ally.getHealth();
             if (missing > 0.25F && healBudget > 0.0) {
@@ -1281,7 +1281,7 @@ public final class TurretAttackBehaviors {
             for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, area)) {
                 if (mob instanceof Enemy && !(mob instanceof BaseTurretEntity) && mob.isAlive()) {
                     if (stats.dryIceLevel() > 0) {
-                        mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel())));
+                        mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, stats.dryIceLevel())));
                     }
                     if (stats.frailtyPercent() > 0 && ModContent.FRAILTY != null) {
                         mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, stats.frailtyPercent() - 1));
@@ -1289,8 +1289,8 @@ public final class TurretAttackBehaviors {
                     if (!drainedOne && def.tier() >= 3 && stats.lifesteal() > 0.0) {
                         drainedOne = true;
                         float drainDmg = (float) (2.4 * techMult);
-                        mob.setInvulnerableTime(0);
-                        if (mob.hurtServer(level, level.damageSources().magic(), drainDmg)) {
+                        mob.invulnerableTime = 0;
+                        if (mob.hurt(level.damageSources().magic(), drainDmg)) {
                             turret.heal(drainDmg);
                             spawnBeamParticles(level, mob.getBoundingBox().getCenter(), pylonCore, ParticleTypes.CRIMSON_SPORE, 8);
                             if (!mob.isAlive()) {
@@ -1569,13 +1569,13 @@ public final class TurretAttackBehaviors {
             if (dot < 0.62) continue; // ~52° half-cone
             TempZeroGravity.apply(level, mob, 10);
             mob.push(fwd.x * pushStrength, Math.max(0.32, fwd.y * 0.5 + 0.28), fwd.z * pushStrength);
-            mob.needsSync = true;
+            mob.hurtMarked = true;
             if (stats.damage() > 0.0) {
-                mob.setInvulnerableTime(0);
-                mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage());
+                mob.invulnerableTime = 0;
+                mob.hurt(level.damageSources().magic(), (float) stats.damage());
             }
             if (stats.dryIceLevel() > 0) {
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel() - 1)));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, stats.dryIceLevel() - 1)));
             }
         }
         // Render expanding 3D gust wave rings along cone!
@@ -1667,8 +1667,8 @@ public final class TurretAttackBehaviors {
         }
         for (LivingEntity mob : victims) {
             float dmg = (float) (stats.damage() + mob.getArmorValue() * 0.65);
-            mob.setInvulnerableTime(0);
-            if (mob.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+            mob.invulnerableTime = 0;
+            if (mob.hurt(level.damageSources().lightningBolt(), dmg)) {
                 if (ModContent.FRAILTY != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 160, 3)); // +40% vuln!
                 }
@@ -1677,7 +1677,7 @@ public final class TurretAttackBehaviors {
                 if (pull.lengthSqr() > 1.0E-4) {
                     pull = pull.normalize().scale(0.32);
                     mob.push(pull.x, 0.12, pull.z);
-                    mob.needsSync = true;
+                    mob.hurtMarked = true;
                 }
                 ElementalReactionHandler.tryReact(level, turret, mob, dmg, ElementalReactionHandler.Element.ELECTRIC);
                 spawnBeamParticles(level, origin, mob.getBoundingBox().getCenter(), ParticleTypes.ELECTRIC_SPARK, 6);
@@ -1686,7 +1686,7 @@ public final class TurretAttackBehaviors {
                 }
             }
             if (mob.isAlive()) {
-                mob.setInvulnerableTime(0);
+                mob.invulnerableTime = 0;
             }
         }
         playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_DEACTIVATE, 0.65F, 1.65F);

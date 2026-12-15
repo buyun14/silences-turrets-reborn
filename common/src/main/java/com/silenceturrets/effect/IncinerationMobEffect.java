@@ -23,15 +23,18 @@ public class IncinerationMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return true;
+        }
         if (!entity.isOnFire()) {
             return false; // Automatically remove effect when fire is extinguished
         }
         double techMult = TurretTechSavedData.get(level).damageMultiplier() * TurretConfig.globalDamageMultiplier();
         float dmg = (float) (((amplifier + 1) / 4.0) * techMult);
-        entity.setInvulnerableTime(0);
-        entity.hurtServer(level, level.damageSources().onFire(), Math.max(0.5F, dmg));
-        entity.setInvulnerableTime(0);
+        entity.invulnerableTime = 0;
+        entity.hurt(level.damageSources().onFire(), Math.max(0.5F, dmg));
+        entity.invulnerableTime = 0;
         level.sendParticles(ParticleTypes.FLAME, entity.getX(), entity.getY() + 0.7, entity.getZ(), 3, 0.2, 0.3, 0.2, 0.02);
         return true;
     }

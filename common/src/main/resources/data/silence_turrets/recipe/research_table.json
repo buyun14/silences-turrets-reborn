@@ -6,11 +6,21 @@
     "SSS"
   ],
   "key": {
-    "P": "minecraft:paper",
-    "B": "minecraft:book",
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:cartography_table",
-    "S": "minecraft:smooth_stone"
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "B": {
+      "item": "minecraft:book"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:cartography_table"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone"
+    }
   },
   "result": {
     "id": "silence_turrets:research_table"

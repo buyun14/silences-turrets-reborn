@@ -6,10 +6,18 @@
     " P "
   ],
   "key": {
-    "F": "minecraft:firework_rocket",
-    "D": "minecraft:diamond",
-    "L": "silence_turrets:large_fireworks_1",
-    "P": "silence_turrets:precision_components_2"
+    "F": {
+      "item": "minecraft:firework_rocket"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "L": {
+      "item": "silence_turrets:large_fireworks_1"
+    },
+    "P": {
+      "item": "silence_turrets:precision_components_2"
+    }
   },
   "result": {
     "id": "silence_turrets:large_fireworks_2"

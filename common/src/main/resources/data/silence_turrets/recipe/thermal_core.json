@@ -6,10 +6,18 @@
     "BDB"
   ],
   "key": {
-    "B": "minecraft:blaze_rod",
-    "M": "minecraft:magma_cream",
-    "C": "silence_turrets:nether_core_1",
-    "D": "minecraft:copper_block"
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "M": {
+      "item": "minecraft:magma_cream"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_1"
+    },
+    "D": {
+      "item": "minecraft:copper_block"
+    }
   },
   "result": {
     "id": "silence_turrets:thermal_core"

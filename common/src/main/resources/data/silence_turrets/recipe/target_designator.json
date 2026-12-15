@@ -6,10 +6,18 @@
     "G  "
   ],
   "key": {
-    "E": "minecraft:ender_eye",
-    "R": "minecraft:redstone_block",
-    "I": "minecraft:iron_ingot",
-    "G": "minecraft:gold_ingot"
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:target_designator"

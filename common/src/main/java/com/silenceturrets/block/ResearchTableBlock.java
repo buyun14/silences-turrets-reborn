@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,7 +28,7 @@ public class ResearchTableBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         // Salvage any chip into Precision Components (Small)
         if (stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP
@@ -36,10 +36,10 @@ public class ResearchTableBlock extends Block {
             if (level instanceof ServerLevel serverLevel) {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 ItemStack out = new ItemStack(ModContent.PRECISION_COMPONENTS_1.get());
-                if (!player.getInventory().add(out)) player.spawnAtLocation(serverLevel, out);
-                player.sendOverlayMessage(Component.literal("Salvaged: ").append(out.getHoverName()));
+                if (!player.getInventory().add(out)) player.spawnAtLocation(out);
+                player.displayClientMessage(Component.literal("Salvaged: ").append(out.getHoverName()), true);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
 
         // Research Tech Shards using materials + 8 turret kills
@@ -65,20 +65,20 @@ public class ResearchTableBlock extends Block {
                 TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
                 if (!player.getAbilities().instabuild) {
                     if (stack.getCount() < matCost) {
-                        player.sendOverlayMessage(Component.literal("Need " + matCost + "x material to research!"));
-                        return InteractionResult.FAIL;
+                        player.displayClientMessage(Component.literal("Need " + matCost + "x material to research!"), true);
+                        return ItemInteractionResult.FAIL;
                     }
                     if (!tech.consumeKills(killCost)) {
-                        player.sendOverlayMessage(Component.literal("Need " + killCost + " turret kills (current: " + tech.killCount() + ")"));
-                        return InteractionResult.FAIL;
+                        player.displayClientMessage(Component.literal("Need " + killCost + " turret kills (current: " + tech.killCount() + ")"), true);
+                        return ItemInteractionResult.FAIL;
                     }
                     stack.shrink(matCost);
                 }
                 ItemStack out = new ItemStack(shard, 4);
-                if (!player.getInventory().add(out)) player.spawnAtLocation(serverLevel, out);
-                player.sendOverlayMessage(Component.literal("Researched 4x ").append(out.getHoverName()));
+                if (!player.getInventory().add(out)) player.spawnAtLocation(out);
+                player.displayClientMessage(Component.literal("Researched 4x ").append(out.getHoverName()), true);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hit);

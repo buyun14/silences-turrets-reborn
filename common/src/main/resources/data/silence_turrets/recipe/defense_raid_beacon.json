@@ -6,11 +6,21 @@
     "OOO"
   ],
   "key": {
-    "G": "minecraft:gold_block",
-    "D": "minecraft:diamond",
-    "R": "minecraft:redstone_block",
-    "C": "silence_turrets:driving_core_2",
-    "O": "minecraft:obsidian"
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
   },
   "result": {
     "id": "silence_turrets:defense_raid_beacon"

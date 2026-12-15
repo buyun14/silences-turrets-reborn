@@ -11,7 +11,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -88,7 +88,7 @@ public final class TurretCommands {
                         .then(Commands.argument("id", StringArgumentType.string())
                                 .executes(ctx -> {
                                     String raw = StringArgumentType.getString(ctx, "id");
-                                    Identifier id = raw.contains(":") ? Identifier.tryParse(raw) : SilenceTurrets.id(raw);
+                                    ResourceLocation id = raw.contains(":") ? ResourceLocation.tryParse(raw) : SilenceTurrets.id(raw);
                                     if (id == null || !TurretDefinitions.contains(id)) {
                                         ctx.getSource().sendFailure(Component.literal("Unknown turret definition: " + raw));
                                         return 0;

@@ -4,8 +4,8 @@ import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.List;
 import java.util.UUID;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
@@ -33,6 +33,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public class TurretBaseBlock extends BaseEntityBlock {
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 4.0, 15.0);
+
+    public static final MapCodec<TurretBaseBlock> CODEC = simpleCodec(TurretBaseBlock::new);
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
 
     public TurretBaseBlock(Properties properties) {
         super(properties);
@@ -65,7 +72,7 @@ public class TurretBaseBlock extends BaseEntityBlock {
                     && turret.getHealth() > 2.0F) {
                 // Authentic Candy Turret easter egg (CandydzYouJianProcedure): spend 1 HP to harvest a sweet snack!
                 turret.setHealth(turret.getHealth() - 1.0F);
-                turret.spawnAtLocation(serverLevel, new ItemStack(Items.COOKIE), 0.6F);
+                turret.spawnAtLocation(new ItemStack(Items.COOKIE));
                 serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
                         5, 0.25, 0.25, 0.25, 0.04);
                 return InteractionResult.SUCCESS;
@@ -80,7 +87,7 @@ public class TurretBaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         if (level instanceof ServerLevel serverLevel && serverLevel.getBlockEntity(pos) instanceof TurretBaseBlockEntity baseBe) {
             UUID boundUuid = baseBe.getMountedTurretUuid();
             if (boundUuid != null && serverLevel.getEntity(boundUuid) instanceof BaseTurretEntity turret && turret.isAlive()) {
@@ -99,9 +106,11 @@ public class TurretBaseBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        disassembleMountedTurret(level, pos);
-        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            disassembleMountedTurret(serverLevel, pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     private void disassembleMountedTurret(ServerLevel serverLevel, BlockPos pos) {

@@ -69,7 +69,10 @@ public class StickyBombMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return true;
+        }
         BombPool pool = BOMB_POOLS.remove(entity.getUUID());
         double nian = pool != null ? pool.fixedPool : (2.4 * (amplifier + 1));
         double nian2 = pool != null ? pool.pctPool : (0.008 * (amplifier + 1));
@@ -80,9 +83,9 @@ public class StickyBombMobEffect extends MobEffect {
 
         // Primary direct blast: 0.7 * nian + nian2 * currentHP
         float primaryDmg = (float) (0.7 * nian + nian2 * entity.getHealth());
-        entity.setInvulnerableTime(0);
-        entity.hurtServer(level, level.damageSources().explosion(shooter, shooter), primaryDmg);
-        entity.setInvulnerableTime(0);
+        entity.invulnerableTime = 0;
+        entity.hurt(level.damageSources().explosion(shooter, shooter), primaryDmg);
+        entity.invulnerableTime = 0;
         if (shooter != null) {
             shooter.notifyTargetHit(level, entity, primaryDmg);
             if (!entity.isAlive()) {
@@ -99,9 +102,9 @@ public class StickyBombMobEffect extends MobEffect {
             if (nearby instanceof BaseTurretEntity t && !t.getDefinition().hostile() && !t.getDefinition().trainingDummy()) {
                 continue;
             }
-            nearby.setInvulnerableTime(0);
-            nearby.hurtServer(level, level.damageSources().explosion(shooter, shooter), splashDmg);
-            nearby.setInvulnerableTime(0);
+            nearby.invulnerableTime = 0;
+            nearby.hurt(level.damageSources().explosion(shooter, shooter), splashDmg);
+            nearby.invulnerableTime = 0;
             if (shooter != null) {
                 shooter.notifyTargetHit(level, nearby, splashDmg);
                 if (!nearby.isAlive()) {
@@ -120,7 +123,10 @@ public class StickyBombMobEffect extends MobEffect {
     }
 
     @Override
-    public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+    public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
         BOMB_POOLS.remove(entity.getUUID());
     }
 }

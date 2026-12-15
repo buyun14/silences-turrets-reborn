@@ -6,10 +6,18 @@
     " B "
   ],
   "key": {
-    "B": "minecraft:blue_ice",
-    "D": "minecraft:diamond",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:ice_cannon_level2_placer"
+    "B": {
+      "item": "minecraft:blue_ice"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:ice_cannon_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:ice_cannon_level3_placer"

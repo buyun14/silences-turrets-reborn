@@ -6,10 +6,18 @@
     "GGG"
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "G": "minecraft:gold_block",
-    "C": "silence_turrets:nether_core_3",
-    "T": "silence_turrets:cannon_level2_placer"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:amethyst_cannon_placer"

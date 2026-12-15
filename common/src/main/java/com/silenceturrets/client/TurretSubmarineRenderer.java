@@ -1,42 +1,52 @@
 package com.silenceturrets.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Renders the rideable underwater defensive submarine using the authentic ported ModelQTt (128x128).
  */
-public class TurretSubmarineRenderer extends MobRenderer<TurretSubmarineEntity, TurretRenderState, DynamicTurretModel> {
-    private static final Identifier SUBMARINE_TEXTURE = SilenceTurrets.id("textures/entity/turret/submarine.png");
-    private static final Identifier SUBMARINE_MODEL_ID = SilenceTurrets.id("submarine");
+public class TurretSubmarineRenderer extends MobRenderer<TurretSubmarineEntity, TurretSubmarineRenderer.SubmarineModel> {
+    private static final ResourceLocation SUBMARINE_TEXTURE = SilenceTurrets.id("textures/entity/turret/submarine.png");
+    private static final ResourceLocation SUBMARINE_MODEL_ID = SilenceTurrets.id("submarine");
 
     public TurretSubmarineRenderer(EntityRendererProvider.Context context) {
         super(context, bakeModel(context), 0.7F);
     }
 
-    private static DynamicTurretModel bakeModel(EntityRendererProvider.Context context) {
+    private static SubmarineModel bakeModel(EntityRendererProvider.Context context) {
         PortedTurretModels.ModelEntry entry = PortedTurretModels.getOrDefault(SUBMARINE_MODEL_ID);
-        return new DynamicTurretModel(context.bakeLayer(entry.layer()), entry.yawParts(), entry.pitchParts());
+        return new SubmarineModel(context.bakeLayer(entry.layer()));
     }
 
     @Override
-    public TurretRenderState createRenderState() {
-        return new TurretRenderState();
-    }
-
-    @Override
-    public void extractRenderState(TurretSubmarineEntity entity, TurretRenderState state, float partialTick) {
-        super.extractRenderState(entity, state, partialTick);
-        state.texture = SUBMARINE_TEXTURE;
-        state.modelId = SUBMARINE_MODEL_ID;
-    }
-
-    @Override
-    public Identifier getTextureLocation(TurretRenderState state) {
+    public ResourceLocation getTextureLocation(TurretSubmarineEntity entity) {
         return SUBMARINE_TEXTURE;
+    }
+
+    public static final class SubmarineModel extends EntityModel<TurretSubmarineEntity> {
+        private final ModelPart root;
+
+        public SubmarineModel(ModelPart root) {
+            this.root = root;
+        }
+
+        @Override
+        public void setupAnim(TurretSubmarineEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+            // Static hull: no animation parts.
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, color);
+        }
     }
 }

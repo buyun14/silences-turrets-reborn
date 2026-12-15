@@ -1,26 +1,25 @@
 package com.silenceturrets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.turret.entity.RollingLogEntity;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Renders Clash Royale's iconic spinning spiked 3D Rolling Timber Log!
  */
-public class RollingLogRenderer extends EntityRenderer<RollingLogEntity, RollingLogRenderer.LogRenderState> {
-    private static final Identifier TEXTURE = SilenceTurrets.id("textures/entity/turret/rolling_log.png");
+public class RollingLogRenderer extends EntityRenderer<RollingLogEntity> {
+    private static final ResourceLocation TEXTURE = SilenceTurrets.id("textures/entity/turret/rolling_log.png");
     private final LogModel model;
 
     public RollingLogRenderer(EntityRendererProvider.Context context) {
@@ -29,45 +28,39 @@ public class RollingLogRenderer extends EntityRenderer<RollingLogEntity, Rolling
     }
 
     @Override
-    public LogRenderState createRenderState() {
-        return new LogRenderState();
+    public ResourceLocation getTextureLocation(RollingLogEntity entity) {
+        return TEXTURE;
     }
 
     @Override
-    public void extractRenderState(RollingLogEntity entity, LogRenderState state, float partialTick) {
-        super.extractRenderState(entity, state, partialTick);
-        state.travelYaw = entity.getTravelYaw();
-        state.rollDegrees = (entity.tickCount + partialTick) * 26.0F;
-    }
-
-    @Override
-    public void submit(LogRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+    public void render(RollingLogEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.0F, 0.42F, 0.0F);
-        poseStack.rotateDegrees(Axis.YP, state.travelYaw);
-        poseStack.rotateDegrees(Axis.XP, state.rollDegrees);
+        poseStack.mulPose(Axis.YP.rotationDegrees(entity.getTravelYaw()));
+        poseStack.mulPose(Axis.XP.rotationDegrees((entity.tickCount + partialTick) * 26.0F));
         poseStack.scale(-1.0F, -1.0F, 1.0F);
-        collector.submitModel(
-                model,
-                state,
+        model.renderToBuffer(
                 poseStack,
-                RenderTypes.entityCutout(TEXTURE),
-                state.lightCoords,
+                buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity))),
+                packedLight,
                 OverlayTexture.NO_OVERLAY,
-                state.outlineColor
+                -1
         );
         poseStack.popPose();
-        super.submit(state, poseStack, collector, camera);
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
-    public static final class LogRenderState extends EntityRenderState {
-        public float travelYaw = 0.0F;
-        public float rollDegrees = 0.0F;
-    }
+    private static final class LogModel extends Model {
+        private final ModelPart root;
 
-    private static final class LogModel extends Model<LogRenderState> {
         LogModel(ModelPart root) {
-            super(root, RenderTypes::entityCutout);
+            super(RenderType::entityCutoutNoCull);
+            this.root = root;
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, color);
         }
     }
 }

@@ -3,7 +3,7 @@ package com.silenceturrets.turret.combat;
 import com.silenceturrets.SilenceTurrets;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,8 +50,8 @@ public enum ProjectileStyle {
     private static final ProjectileStyle[] BY_ID = values();
 
     private final int id;
-    private final Identifier modelId;
-    private final Identifier textureId;
+    private final ResourceLocation modelId;
+    private final ResourceLocation textureId;
     private final float scale;
     private final float spinDegreesPerTick;
     private final int trailIntervalTicks;
@@ -77,11 +77,11 @@ public enum ProjectileStyle {
         return id;
     }
 
-    public Identifier modelId() {
+    public ResourceLocation modelId() {
         return modelId;
     }
 
-    public Identifier textureId() {
+    public ResourceLocation textureId() {
         return textureId;
     }
 

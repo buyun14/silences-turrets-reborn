@@ -6,11 +6,21 @@
     "ODO"
   ],
   "key": {
-    "O": "minecraft:crying_obsidian",
-    "E": "minecraft:ender_eye",
-    "D": "minecraft:diamond_block",
-    "C": "silence_turrets:driving_core_4",
-    "T": "silence_turrets:ball_lightning_generator_placer"
+    "O": {
+      "item": "minecraft:crying_obsidian"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_4"
+    },
+    "T": {
+      "item": "silence_turrets:ball_lightning_generator_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:black_hole_generator_placer"

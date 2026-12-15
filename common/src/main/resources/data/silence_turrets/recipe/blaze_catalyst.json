@@ -6,10 +6,18 @@
     "OOO"
   ],
   "key": {
-    "B": "minecraft:blaze_powder",
-    "R": "minecraft:blaze_rod",
-    "L": "minecraft:oak_log",
-    "O": "minecraft:blackstone"
+    "B": {
+      "item": "minecraft:blaze_powder"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    },
+    "L": {
+      "item": "minecraft:oak_log"
+    },
+    "O": {
+      "item": "minecraft:blackstone"
+    }
   },
   "result": {
     "id": "silence_turrets:blaze_catalyst",

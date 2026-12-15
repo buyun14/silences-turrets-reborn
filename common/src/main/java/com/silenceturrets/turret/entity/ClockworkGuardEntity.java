@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import java.util.List;
@@ -21,8 +23,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -138,10 +138,10 @@ public class ClockworkGuardEntity extends PathfinderMob {
                 this.getNavigation().stop();
                 if (attackCooldown <= 0) {
                     attackCooldown = 18;
-                    nearest.setInvulnerableTime(0);
-                    boolean hit = nearest.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), slashDamage);
+                    nearest.invulnerableTime = 0;
+                    boolean hit = nearest.hurt(serverLevel.damageSources().mobAttack(this), slashDamage);
                     if (nearest.isAlive()) {
-                        nearest.setInvulnerableTime(0);
+                        nearest.invulnerableTime = 0;
                     }
                     if (hit) {
                         if (lifesteal > 0.0 && this.getHealth() < this.getMaxHealth()) {
@@ -173,7 +173,10 @@ public class ClockworkGuardEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         Entity attacker = source.getEntity();
         if (attacker instanceof Player || attacker instanceof BaseTurretEntity || attacker instanceof ClockworkGuardEntity) {
             return false;
@@ -182,7 +185,7 @@ public class ClockworkGuardEntity extends PathfinderMob {
             return false;
         }
         float mitigated = (float) (amount * (1.0 - armorProt));
-        return super.hurtServer(level, source, mitigated);
+        return super.hurt(source, mitigated);
     }
 
     @Override
@@ -191,29 +194,29 @@ public class ClockworkGuardEntity extends PathfinderMob {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         if (ownerTurretUuid != null) {
-            output.putString("OwnerTurret", ownerTurretUuid.toString());
+            tag.putString("OwnerTurret", ownerTurretUuid.toString());
         }
         if (rallyPos != null) {
-            output.putLong("RallyPos", rallyPos.asLong());
+            tag.putLong("RallyPos", rallyPos.asLong());
         }
-        output.putFloat("SlashDamage", slashDamage);
+        tag.putFloat("SlashDamage", slashDamage);
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        String raw = input.getStringOr("OwnerTurret", "");
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        String raw = tag.contains("OwnerTurret") ? tag.getString("OwnerTurret") : "";
         if (!raw.isEmpty()) {
             try {
                 ownerTurretUuid = UUID.fromString(raw);
             } catch (IllegalArgumentException ignored) {
             }
         }
-        long rp = input.getLongOr("RallyPos", Long.MIN_VALUE);
+        long rp = tag.contains("RallyPos") ? tag.getLong("RallyPos") : Long.MIN_VALUE;
         rallyPos = rp != Long.MIN_VALUE ? BlockPos.of(rp) : null;
-        slashDamage = input.getFloatOr("SlashDamage", 5.5F);
+        slashDamage = tag.contains("SlashDamage") ? tag.getFloat("SlashDamage") : 5.5F;
     }
 }

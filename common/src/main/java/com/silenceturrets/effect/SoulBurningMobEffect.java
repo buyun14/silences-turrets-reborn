@@ -37,17 +37,23 @@ public class SoulBurningMobEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return true;
+        }
         float dmg = Math.max(0.25F, (amplifier + 1) / 8.0F);
-        entity.setInvulnerableTime(0);
-        entity.hurtServer(level, level.damageSources().wither(), dmg);
-        entity.setInvulnerableTime(0);
+        entity.invulnerableTime = 0;
+        entity.hurt(level.damageSources().wither(), dmg);
+        entity.invulnerableTime = 0;
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, entity.getX(), entity.getY() + 0.8, entity.getZ(), 2, 0.2, 0.4, 0.2, 0.02);
         return true;
     }
 
     @Override
-    public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+    public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
         boolean swarmSplit = SWARM_MARKED.remove(entity.getUUID());
         if (reason == Entity.RemovalReason.KILLED) {
             HijackedSoulEntity.spawnFromVictim(level, entity, swarmSplit);

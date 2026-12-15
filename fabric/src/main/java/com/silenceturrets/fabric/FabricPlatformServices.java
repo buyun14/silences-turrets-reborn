@@ -5,8 +5,8 @@ import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -40,7 +40,7 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public void openTurretMenu(ServerPlayer player, BaseTurretEntity turret) {
-        player.openMenu(new ExtendedMenuProvider<Integer>() {
+        player.openMenu(new ExtendedScreenHandlerFactory<Integer>() {
             @Override
             public Integer getScreenOpeningData(ServerPlayer sp) {
                 return turret.getId();
@@ -80,7 +80,7 @@ public final class FabricPlatformServices implements PlatformServices {
 
     @Override
     public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
-        return new ExtendedMenuType<>((syncId, inv, data) -> {
+        return new ExtendedScreenHandlerType<>((syncId, inv, data) -> {
             RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(
                     io.netty.buffer.Unpooled.buffer(), inv.player.registryAccess());
             buf.writeVarInt(data);

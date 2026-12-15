@@ -6,7 +6,9 @@
     "CCC"
   ],
   "key": {
-    "C": "minecraft:copper_ingot"
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:bronze_armor_1"

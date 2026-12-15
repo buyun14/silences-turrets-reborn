@@ -6,11 +6,21 @@
     "OOO"
   ],
   "key": {
-    "B": "minecraft:blaze_rod",
-    "G": "minecraft:gold_ingot",
-    "N": "minecraft:nether_bricks",
-    "C": "silence_turrets:nether_core_1",
-    "O": "minecraft:blackstone"
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "N": {
+      "item": "minecraft:nether_bricks"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_1"
+    },
+    "O": {
+      "item": "minecraft:blackstone"
+    }
   },
   "result": {
     "id": "silence_turrets:hellraiser_level1_placer"

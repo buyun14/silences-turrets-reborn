@@ -6,10 +6,18 @@
     " I "
   ],
   "key": {
-    "P": "minecraft:packed_ice",
-    "I": "minecraft:iron_ingot",
-    "C": "silence_turrets:driving_core_1",
-    "T": "silence_turrets:cannon_level1_placer"
+    "P": {
+      "item": "minecraft:packed_ice"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_1"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:ice_cannon_level1_placer"

@@ -6,10 +6,18 @@
     "DDD"
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "I": "minecraft:packed_ice",
-    "B": "minecraft:blue_ice",
-    "D": "minecraft:deepslate_bricks"
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "B": {
+      "item": "minecraft:blue_ice"
+    },
+    "D": {
+      "item": "minecraft:deepslate_bricks"
+    }
   },
   "result": {
     "id": "silence_turrets:frost_catalyst",

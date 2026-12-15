@@ -6,10 +6,18 @@
     "CCC"
   ],
   "key": {
-    "I": "minecraft:iron_block",
-    "X": "minecraft:crossbow",
-    "T": "silence_turrets:crossbow_turret_level3_placer",
-    "C": "silence_turrets:driving_core_3"
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "X": {
+      "item": "minecraft:crossbow"
+    },
+    "T": {
+      "item": "silence_turrets:crossbow_turret_level3_placer"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    }
   },
   "result": {
     "id": "silence_turrets:heavy_crossbow_turret_placer"

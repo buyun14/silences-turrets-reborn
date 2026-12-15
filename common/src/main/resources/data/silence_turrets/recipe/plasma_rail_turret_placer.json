@@ -6,10 +6,18 @@
     "DDD"
   ],
   "key": {
-    "E": "minecraft:end_rod",
-    "D": "minecraft:diamond_block",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:plasma_turret_placer"
+    "E": {
+      "item": "minecraft:end_rod"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:plasma_turret_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:plasma_rail_turret_placer"

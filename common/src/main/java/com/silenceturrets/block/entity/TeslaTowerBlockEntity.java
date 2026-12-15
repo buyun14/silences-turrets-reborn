@@ -69,9 +69,9 @@ public class TeslaTowerBlockEntity extends BlockEntity {
             if (ModContent.PARALYSIS != null) {
                 target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paralysisTicks, 0));
             }
-            target.setInvulnerableTime(0);
-            target.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), damage);
-            target.setInvulnerableTime(0);
+            target.invulnerableTime = 0;
+            target.hurt(serverLevel.damageSources().lightningBolt(), damage);
+            target.invulnerableTime = 0;
 
             Vec3 targetCenter = target.getBoundingBox().getCenter();
             for (int step = 1; step <= 6; step++) {

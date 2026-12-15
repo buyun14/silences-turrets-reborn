@@ -6,11 +6,21 @@
     "OOO"
   ],
   "key": {
-    "G": "minecraft:gold_block",
-    "N": "minecraft:nether_star",
-    "E": "minecraft:firework_rocket",
-    "C": "silence_turrets:driving_core_4",
-    "O": "minecraft:obsidian"
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "E": {
+      "item": "minecraft:firework_rocket"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_4"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
   },
   "result": {
     "id": "silence_turrets:eagle_artillery_placer"

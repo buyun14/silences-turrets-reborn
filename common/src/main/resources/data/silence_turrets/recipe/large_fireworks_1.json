@@ -6,9 +6,15 @@
     " P "
   ],
   "key": {
-    "F": "minecraft:firework_rocket",
-    "G": "minecraft:gunpowder",
-    "P": "silence_turrets:precision_components_1"
+    "F": {
+      "item": "minecraft:firework_rocket"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "P": {
+      "item": "silence_turrets:precision_components_1"
+    }
   },
   "result": {
     "id": "silence_turrets:large_fireworks_1"

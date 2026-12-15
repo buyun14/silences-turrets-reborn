@@ -6,10 +6,18 @@
     "GGG"
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "G": "minecraft:gold_block",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:healing_pylon_level2_placer"
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:healing_pylon_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:healing_pylon_level3_placer"

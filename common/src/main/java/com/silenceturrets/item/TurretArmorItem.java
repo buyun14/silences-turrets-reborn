@@ -2,13 +2,13 @@ package com.silenceturrets.item;
 
 import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.TurretStatsBuilder;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * Turret armor equipped in Slot 2. Replaces MCreator's Protection-enchanted helmet workaround.
@@ -43,14 +43,13 @@ public class TurretArmorItem extends Item implements ITurretArmor {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
         TurretStatsBuilder probe = new TurretStatsBuilder();
         applyModifiers(stack, probe);
-        tooltip.accept(Component.translatable("tooltip.silence_turrets.slot.armor").withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.translatable("tooltip.silence_turrets.slot.armor").withStyle(ChatFormatting.YELLOW));
         for (String line : TurretModuleItem.describeModifiers(probe)) {
-            tooltip.accept(Component.literal(line).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
         }
     }
 }

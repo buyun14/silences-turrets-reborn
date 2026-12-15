@@ -6,10 +6,18 @@
     " I "
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "I": "minecraft:iron_block",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:cannon_level2_placer"
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:cannon_level3_placer"

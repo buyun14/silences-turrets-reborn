@@ -28,7 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -98,7 +98,7 @@ public final class ModContent {
     public static Holder<MobEffect> PARASITISM;
 
     // Turret Placers (mapped by TurretDefinition ID)
-    public static final Map<Identifier, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();
+    public static final Map<ResourceLocation, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();
 
     // All 11 Cores
     public static Supplier<Item> DRIVING_CORE_1;

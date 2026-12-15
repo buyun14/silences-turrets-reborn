@@ -6,7 +6,9 @@
     "III"
   ],
   "key": {
-    "I": "minecraft:iron_ingot"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:iron_armor_1"

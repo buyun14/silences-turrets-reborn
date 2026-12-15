@@ -22,7 +22,10 @@ public class PlagueMobEffect extends MobEffect {
     }
 
     @Override
-    public void onMobRemoved(ServerLevel level, LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+    public void onMobRemoved(LivingEntity entity, int amplifier, Entity.RemovalReason reason) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return;
+        }
         if (reason == Entity.RemovalReason.KILLED) {
             float burstDmg = Math.clamp(entity.getMaxHealth() * (0.20F + amplifier * 0.08F), 3.0F, 22.0F);
             int inheritedAcid = 4;
@@ -36,9 +39,9 @@ public class PlagueMobEffect extends MobEffect {
             for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(5.0))) {
                 if (nearby != entity && nearby.isAlive() && nearby instanceof Enemy
                         && !(nearby instanceof BaseTurretEntity) && !(nearby instanceof Player)) {
-                    nearby.setInvulnerableTime(0);
-                    nearby.hurtServer(level, level.damageSources().magic(), burstDmg);
-                    nearby.setInvulnerableTime(0);
+                    nearby.invulnerableTime = 0;
+                    nearby.hurt(level.damageSources().magic(), burstDmg);
+                    nearby.invulnerableTime = 0;
                     if (ModContent.PLAGUE != null) {
                         nearby.addEffect(new MobEffectInstance(ModContent.PLAGUE, 160, amplifier));
                     }

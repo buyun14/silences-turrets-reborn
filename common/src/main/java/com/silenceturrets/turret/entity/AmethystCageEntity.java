@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
 import java.util.UUID;
@@ -24,8 +26,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -114,7 +114,7 @@ public class AmethystCageEntity extends Mob {
 
         if (target != null) {
             target.setDeltaMovement(0.0, -0.3, 0.0);
-            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, hostile ? 1 : 5));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, hostile ? 1 : 5));
         }
         if (!TurretConfig.muteTurretSounds()) {
             level.playSound(null, cage.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 1.2F, 0.85F);
@@ -232,8 +232,8 @@ public class AmethystCageEntity extends Mob {
         }
 
         // Periodic i-frame-bypassing siphon damage + 50% heal back to owner turret
-        trapped.setInvulnerableTime(0);
-        boolean hurt = trapped.hurtServer(level, level.damageSources().magic(), tickDamage);
+        trapped.invulnerableTime = 0;
+        boolean hurt = trapped.hurt(level.damageSources().magic(), tickDamage);
         if (hurt && owner != null && owner.isAlive()) {
             float heal = (float) (tickDamage * 0.5 + lifestealBonus * 0.5);
             owner.heal(heal);
@@ -253,16 +253,16 @@ public class AmethystCageEntity extends Mob {
         if (ModContent.PARASITISM != null) {
             trapped.addEffect(new MobEffectInstance(ModContent.PARASITISM, PULSE_INTERVAL_TICKS + 4, 0, false, false));
         }
-        trapped.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, PULSE_INTERVAL_TICKS + 4, 1, false, true));
+        trapped.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, PULSE_INTERVAL_TICKS + 4, 1, false, true));
 
         if (owner != null && owner.isAlive()) {
-            owner.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, PULSE_INTERVAL_TICKS + 4, 1, false, false));
+            owner.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, PULSE_INTERVAL_TICKS + 4, 1, false, false));
         }
 
         // Every 2nd pulse (22 ticks): siphon HP from trapped player/turret to hostile cannon
         if (pulsesDone % 2 == 0) {
-            trapped.setInvulnerableTime(0);
-            boolean hurt = trapped.hurtServer(level, level.damageSources().magic(), tickDamage);
+            trapped.invulnerableTime = 0;
+            boolean hurt = trapped.hurt(level.damageSources().magic(), tickDamage);
             if (hurt && owner != null && owner.isAlive()) {
                 owner.heal(tickDamage);
             }
@@ -278,8 +278,8 @@ public class AmethystCageEntity extends Mob {
             BaseTurretEntity owner = resolveOwner(level);
             if (trapped != null && trapped.isAlive()) {
                 float burstDmg = tickDamage * 4.0F;
-                trapped.setInvulnerableTime(0);
-                boolean hit = trapped.hurtServer(level, level.damageSources().magic(), burstDmg);
+                trapped.invulnerableTime = 0;
+                boolean hit = trapped.hurt(level.damageSources().magic(), burstDmg);
                 if (hit && owner != null && owner.isAlive()) {
                     owner.heal((float) (burstDmg * 0.5 + lifestealBonus));
                     owner.notifyTargetHit(level, trapped, burstDmg);
@@ -305,7 +305,10 @@ public class AmethystCageEntity extends Mob {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CACTUS)
                 || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.IN_FIRE)
@@ -318,7 +321,7 @@ public class AmethystCageEntity extends Mob {
             return false;
         }
 
-        boolean damaged = super.hurtServer(level, source, amount);
+        boolean damaged = super.hurt(source, amount);
         if (damaged) {
             this.shakeTicks = 12;
             this.entityData.set(DATA_SHAKING, true);
@@ -349,7 +352,7 @@ public class AmethystCageEntity extends Mob {
         if (doPolymorph) {
             trapped.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
             trapped.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 3));
-            trapped.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 2));
+            trapped.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
             if (ModContent.FRAILTY != null) {
                 trapped.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, 2));
             }
@@ -377,7 +380,7 @@ public class AmethystCageEntity extends Mob {
             double ny = Math.abs(surfaceY - trapped.getY()) <= 5.0 ? surfaceY : trapped.getY();
             level.sendParticles(ParticleTypes.PORTAL, trapped.getX(), trapped.getY() + 0.9, trapped.getZ(), 20, 0.4, 0.6, 0.4, 0.15);
             trapped.teleportTo(nx, ny, nz);
-            trapped.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
+            trapped.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
             level.sendParticles(ParticleTypes.PORTAL, nx, ny + 0.9, nz, 20, 0.4, 0.6, 0.4, 0.15);
             if (!TurretConfig.muteTurretSounds()) {
                 level.playSound(null, trapped.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 1.0F, 1.15F);
@@ -429,30 +432,30 @@ public class AmethystCageEntity extends Mob {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        output.putBoolean("Hostile", isHostileCage());
-        output.putFloat("TickDamage", tickDamage);
-        output.putDouble("LifestealBonus", lifestealBonus);
-        output.putInt("PulsesDone", pulsesDone);
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Hostile", isHostileCage());
+        tag.putFloat("TickDamage", tickDamage);
+        tag.putDouble("LifestealBonus", lifestealBonus);
+        tag.putInt("PulsesDone", pulsesDone);
         if (trappedUuid != null) {
-            output.putString("TrappedUuid", trappedUuid.toString());
+            tag.putString("TrappedUuid", trappedUuid.toString());
         }
         if (ownerTurretUuid != null) {
-            output.putString("OwnerTurretUuid", ownerTurretUuid.toString());
+            tag.putString("OwnerTurretUuid", ownerTurretUuid.toString());
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        this.entityData.set(DATA_HOSTILE, input.getBooleanOr("Hostile", false));
-        this.tickDamage = input.getFloatOr("TickDamage", 2.0F);
-        this.lifestealBonus = input.getDoubleOr("LifestealBonus", 0.0);
-        this.pulsesDone = input.getIntOr("PulsesDone", 0);
-        String tRaw = input.getStringOr("TrappedUuid", "");
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.entityData.set(DATA_HOSTILE, tag.contains("Hostile") ? tag.getBoolean("Hostile") : false);
+        this.tickDamage = tag.contains("TickDamage") ? tag.getFloat("TickDamage") : 2.0F;
+        this.lifestealBonus = tag.contains("LifestealBonus") ? tag.getDouble("LifestealBonus") : 0.0;
+        this.pulsesDone = tag.contains("PulsesDone") ? tag.getInt("PulsesDone") : 0;
+        String tRaw = tag.contains("TrappedUuid") ? tag.getString("TrappedUuid") : "";
         this.trappedUuid = !tRaw.isEmpty() ? parseUuid(tRaw) : null;
-        String oRaw = input.getStringOr("OwnerTurretUuid", "");
+        String oRaw = tag.contains("OwnerTurretUuid") ? tag.getString("OwnerTurretUuid") : "";
         this.ownerTurretUuid = !oRaw.isEmpty() ? parseUuid(oRaw) : null;
     }
 

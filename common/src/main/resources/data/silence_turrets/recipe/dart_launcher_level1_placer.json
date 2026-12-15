@@ -6,10 +6,18 @@
     "SSS"
   ],
   "key": {
-    "A": "minecraft:arrow",
-    "I": "minecraft:iron_ingot",
-    "C": "silence_turrets:driving_core_1",
-    "S": "minecraft:cobblestone"
+    "A": {
+      "item": "minecraft:arrow"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_1"
+    },
+    "S": {
+      "item": "minecraft:cobblestone"
+    }
   },
   "result": {
     "id": "silence_turrets:dart_launcher_level1_placer"

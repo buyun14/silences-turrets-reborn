@@ -6,10 +6,18 @@
     "BBB"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "C": "silence_turrets:driving_core_1",
-    "D": "minecraft:dispenser",
-    "B": "minecraft:stone_bricks"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_1"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "B": {
+      "item": "minecraft:stone_bricks"
+    }
   },
   "result": {
     "id": "silence_turrets:cannon_level1_placer"

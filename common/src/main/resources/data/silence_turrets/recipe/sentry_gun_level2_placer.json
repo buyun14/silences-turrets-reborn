@@ -6,11 +6,21 @@
     "IRI"
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "R": "minecraft:redstone_block",
-    "I": "minecraft:iron_block",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:sentry_gun_level1_placer"
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:sentry_gun_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:sentry_gun_level2_placer"

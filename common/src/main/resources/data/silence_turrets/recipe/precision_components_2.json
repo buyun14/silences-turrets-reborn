@@ -5,7 +5,9 @@
     "PP"
   ],
   "key": {
-    "P": "silence_turrets:precision_components_1"
+    "P": {
+      "item": "silence_turrets:precision_components_1"
+    }
   },
   "result": {
     "id": "silence_turrets:precision_components_2"

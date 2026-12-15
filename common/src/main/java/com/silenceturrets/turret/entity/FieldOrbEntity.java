@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.TempZeroGravity;
@@ -19,8 +21,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -170,10 +170,10 @@ public class FieldOrbEntity extends Entity {
             TempZeroGravity.apply(level, target, 6);
             Vec3 pull = this.position().subtract(target.position().add(0.0, 0.85, 0.0)).scale(0.30);
             target.setDeltaMovement(pull);
-            target.needsSync = true;
+            target.hurtMarked = true;
             if (dealDamage) {
-                target.setInvulnerableTime(0);
-                if (target.hurtServer(level, level.damageSources().magic(), pulseDamage)) {
+                target.invulnerableTime = 0;
+                if (target.hurt(level.damageSources().magic(), pulseDamage)) {
                     ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.VOID);
                     if (shooter != null) {
                         if (target instanceof Mob mob) {
@@ -185,7 +185,7 @@ public class FieldOrbEntity extends Entity {
                         }
                     }
                 }
-                target.setInvulnerableTime(0);
+                target.invulnerableTime = 0;
             }
         }
         this.lastPulledCount = count;
@@ -198,8 +198,8 @@ public class FieldOrbEntity extends Entity {
             if (!isHostileTarget(target)) {
                 continue;
             }
-            target.setInvulnerableTime(0);
-            if (target.hurtServer(level, level.damageSources().lightningBolt(), pulseDamage)) {
+            target.invulnerableTime = 0;
+            if (target.hurt(level.damageSources().lightningBolt(), pulseDamage)) {
                 ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.ELECTRIC);
                 int paraTicks = (int) Math.round((pulseDamage * 2.4 - target.getMaxHealth() / 20.0) * (1.0 + paralysisBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
@@ -222,7 +222,7 @@ public class FieldOrbEntity extends Entity {
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.06, 0.06, 0.06, 0.01);
                 }
             }
-            target.setInvulnerableTime(0);
+            target.invulnerableTime = 0;
         }
     }
 
@@ -246,23 +246,26 @@ public class FieldOrbEntity extends Entity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        setKind(input.getIntOr("OrbKind", KIND_BLACK_HOLE));
-        this.pulseDamage = input.getFloatOr("PulseDamage", 3.0F);
-        this.pullRadius = input.getDoubleOr("PullRadius", 3.0);
-        this.maxLifetimeTicks = input.getIntOr("MaxLife", 148);
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        setKind(tag.contains("OrbKind") ? tag.getInt("OrbKind") : KIND_BLACK_HOLE);
+        this.pulseDamage = tag.contains("PulseDamage") ? tag.getFloat("PulseDamage") : 3.0F;
+        this.pullRadius = tag.contains("PullRadius") ? tag.getDouble("PullRadius") : 3.0;
+        this.maxLifetimeTicks = tag.contains("MaxLife") ? tag.getInt("MaxLife") : 148;
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        output.putInt("OrbKind", getKind());
-        output.putFloat("PulseDamage", pulseDamage);
-        output.putDouble("PullRadius", pullRadius);
-        output.putInt("MaxLife", maxLifetimeTicks);
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putInt("OrbKind", getKind());
+        tag.putFloat("PulseDamage", pulseDamage);
+        tag.putDouble("PullRadius", pullRadius);
+        tag.putInt("MaxLife", maxLifetimeTicks);
     }
 }

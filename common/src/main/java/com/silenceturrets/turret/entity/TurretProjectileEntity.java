@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
@@ -28,7 +30,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -529,7 +531,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 double horiz = Math.sqrt(vx * vx + vz * vz);
                 this.setYRot((float) (Mth.atan2(vx, vz) * (180.0 / Math.PI)));
                 this.setXRot((float) (Mth.atan2(vy, horiz) * (180.0 / Math.PI)));
-                this.needsSync = true;
+                this.hurtMarked = true;
 
                 if (eagleArcTick >= totalTicks) {
                     detonateEagleOrbital(serverLevel, eagleOrbitalTarget);
@@ -659,7 +661,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         double horiz = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
         this.setYRot((float) (Mth.atan2(vel.x, vel.z) * (180.0 / Math.PI)));
         this.setXRot((float) (Mth.atan2(vel.y, horiz) * (180.0 / Math.PI)));
-        this.needsSync = true;
+        this.hurtMarked = true;
         this.homingUpdatesDone++;
     }
 
@@ -741,7 +743,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 // Shield counterplay: crystal forms empty at the block impact point instead of trapping player!
                 AmethystCageEntity.spawnCage(serverLevel, ownerTurret, null, result.getLocation(), true, amethystCageDamage, 0.0);
             } else {
-                living.hurtServer(serverLevel, serverLevel.damageSources().magic(), 1.0F);
+                living.hurt(serverLevel.damageSources().magic(), 1.0F);
                 AmethystCageEntity.spawnCage(serverLevel, ownerTurret, living, living.position(), hostileCage, amethystCageDamage, lifesteal, arcanePrism);
             }
             spawnImpactBurst(serverLevel, living.getX(), living.getY() + living.getBbHeight() * 0.5, living.getZ());
@@ -754,7 +756,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 hoverSawActive = true;
                 hoverSawTickCounter = 10; // Trigger first slice immediately
                 this.setDeltaMovement(Vec3.ZERO);
-                this.needsSync = true;
+                this.hurtMarked = true;
             }
             return;
         }
@@ -794,11 +796,11 @@ public class TurretProjectileEntity extends AbstractArrow {
                 detonateThermalSteam(serverLevel, result.getLocation());
             } else if (iceFrostTier == 1) {
                 if (bypassInvulnerableFrames) {
-                    living.setInvulnerableTime(0);
+                    living.invulnerableTime = 0;
                 }
-                boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
+                boolean damaged = living.hurt(buildDamageSource(serverLevel, owner), turretDamage);
                 if (bypassInvulnerableFrames && living.isAlive()) {
-                    living.setInvulnerableTime(0);
+                    living.invulnerableTime = 0;
                 }
                 if (damaged) {
                     applyOnHitEffects(serverLevel, living, owner);
@@ -833,9 +835,9 @@ public class TurretProjectileEntity extends AbstractArrow {
                 if (cur != null) existingHatred = cur.getAmplifier();
             }
             float ramped = (float) Math.min(hellraiserMaxDamage, turretDamage + (existingHatred / 2.0));
-            living.setInvulnerableTime(0);
-            boolean damaged = living.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), ramped);
-            living.setInvulnerableTime(0);
+            living.invulnerableTime = 0;
+            boolean damaged = living.hurt(serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), ramped);
+            living.invulnerableTime = 0;
             if (damaged) {
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
                 if (ModContent.HATRED != null) {
@@ -880,12 +882,12 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (scattershotConeCount > 0) {
-            living.setInvulnerableTime(0);
-            if (living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage)) {
+            living.invulnerableTime = 0;
+            if (living.hurt(buildDamageSource(serverLevel, owner), turretDamage)) {
                 applyOnHitEffects(serverLevel, living, owner);
             }
             if (living.isAlive()) {
-                living.setInvulnerableTime(0);
+                living.invulnerableTime = 0;
             }
             detonateScattershotCone(serverLevel, result.getLocation(), this.getDeltaMovement(), living);
             this.discard();
@@ -894,12 +896,12 @@ public class TurretProjectileEntity extends AbstractArrow {
 
         if (ricochetBouncesLeft > 0) {
             ricochetHitIds.add(living.getId());
-            living.setInvulnerableTime(0);
-            if (living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage)) {
+            living.invulnerableTime = 0;
+            if (living.hurt(buildDamageSource(serverLevel, owner), turretDamage)) {
                 applyOnHitEffects(serverLevel, living, owner);
             }
             if (living.isAlive()) {
-                living.setInvulnerableTime(0);
+                living.invulnerableTime = 0;
             }
             if (tryRicochetToNext(serverLevel, living)) {
                 return;
@@ -918,11 +920,11 @@ public class TurretProjectileEntity extends AbstractArrow {
             double flightMult = Math.min(4.0, 0.5 * Math.pow(1.4 + 0.08 * this.tickCount, 2.0));
             float scaledDmg = (float) (turretDamage * flightMult);
             if (bypassInvulnerableFrames) {
-                living.setInvulnerableTime(0);
+                living.invulnerableTime = 0;
             }
-            boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), scaledDmg);
+            boolean damaged = living.hurt(buildDamageSource(serverLevel, owner), scaledDmg);
             if (bypassInvulnerableFrames && living.isAlive()) {
-                living.setInvulnerableTime(0);
+                living.invulnerableTime = 0;
             }
             if (damaged) {
                 if (!(living instanceof Player)) {
@@ -932,7 +934,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     double kbScale = 1.0 + turretKnockback * 0.5;
                     double mult = hpScale * kbScale;
                     living.setDeltaMovement(vel.x * mult, Math.max(0.18, vel.y * mult + 0.12), vel.z * mult);
-                    living.needsSync = true;
+                    living.hurtMarked = true;
                 }
                 // Apply secondary chip effects (fire/dryIce/frailty/lifesteal) without double-pushing
                 int savedKb = this.turretKnockback;
@@ -960,11 +962,11 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (bypassInvulnerableFrames) {
-            living.setInvulnerableTime(0);
+            living.invulnerableTime = 0;
         }
-        boolean damaged = living.hurtServer(serverLevel, buildDamageSource(serverLevel, owner), turretDamage);
+        boolean damaged = living.hurt(buildDamageSource(serverLevel, owner), turretDamage);
         if (bypassInvulnerableFrames && living.isAlive()) {
-            living.setInvulnerableTime(0);
+            living.invulnerableTime = 0;
         }
 
         if (damaged) {
@@ -998,7 +1000,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 hoverSawActive = true;
                 hoverSawTickCounter = 10;
                 this.setDeltaMovement(Vec3.ZERO);
-                this.needsSync = true;
+                this.hurtMarked = true;
             }
             return;
         }
@@ -1017,13 +1019,13 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
             DamageSource src = hoverSawMode == 2
                     ? serverLevel.damageSources().lightningBolt()
                     : serverLevel.damageSources().generic();
-            if (mob.hurtServer(serverLevel, src, turretDamage)) {
+            if (mob.hurt(src, turretDamage)) {
                 if (hoverSawMode == 1) {
-                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 24, 1));
+                    mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 24, 1));
                 } else {
                     int paraTicks = (int) Math.max(0.0, 7.0 - mob.getMaxHealth() / 20.0);
                     if (paraTicks > 0 && ModContent.PARALYSIS != null) {
@@ -1032,7 +1034,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20, 0));
                 }
                 if (dryIceLevel > 0) {
-                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, dryIceLevel - 1)));
+                    mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, dryIceLevel - 1)));
                 }
                 if (fireSeconds > 0) {
                     mob.igniteForSeconds(fireSeconds);
@@ -1050,7 +1052,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
         }
 
         ParticleOptions slash = hoverSawMode == 2 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SWEEP_ATTACK;
@@ -1064,8 +1066,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 AABB blast = this.getBoundingBox().inflate(2.5);
                 for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
                     if (mob.isAlive() && canDamageTarget(mob)) {
-                        mob.setInvulnerableTime(0);
-                        mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), finishDmg);
+                        mob.invulnerableTime = 0;
+                        mob.hurt(serverLevel.damageSources().explosion(this, owner != null ? owner : this), finishDmg);
                     }
                 }
                 if (!TurretConfig.muteTurretSounds()) {
@@ -1084,8 +1086,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 continue;
             }
             boolean isDirect = (mob == directTarget);
-            mob.setInvulnerableTime(0);
-            if (mob.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), turretDamage)) {
+            mob.invulnerableTime = 0;
+            if (mob.hurt(serverLevel.damageSources().lightningBolt(), turretDamage)) {
                 double paraBase = turretDamage * (isDirect ? 2.7 : 2.0) - mob.getMaxHealth() / 6.0;
                 int paraTicks = (int) Math.round(paraBase * (1.0 + electricParaBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
@@ -1106,7 +1108,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
         }
         if (lightningChainCount > 0 && directTarget != null) {
             triggerLightningChain(serverLevel, directTarget, owner, lightningChainCount, turretDamage * 0.5F, electricParaBonus);
@@ -1131,8 +1133,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 .limit(maxChains)
                 .toList();
         for (LivingEntity next : nearby) {
-            next.setInvulnerableTime(0);
-            if (next.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), chainDmg)) {
+            next.invulnerableTime = 0;
+            if (next.hurt(serverLevel.damageSources().lightningBolt(), chainDmg)) {
                 int paraTicks = (int) Math.round((chainDmg * 2.5 - next.getMaxHealth() / 15.0) * (1.0 + paraBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {
                     next.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
@@ -1145,7 +1147,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            next.setInvulnerableTime(0);
+            next.invulnerableTime = 0;
             Vec3 to = next.getBoundingBox().getCenter();
             for (int step = 1; step <= 5; step++) {
                 Vec3 pt = from.lerp(to, step / 5.0);
@@ -1159,11 +1161,11 @@ public class TurretProjectileEntity extends AbstractArrow {
         if (directTarget != null && turretDamage > 0.0F) {
             boolean blocked = sentryHostileShieldBlock && directTarget.isBlocking();
             if (!blocked) {
-                directTarget.setInvulnerableTime(0);
-                if (directTarget.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage)) {
+                directTarget.invulnerableTime = 0;
+                if (directTarget.hurt(serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage)) {
                     applyOnHitEffects(serverLevel, directTarget, owner);
                 }
-                directTarget.setInvulnerableTime(0);
+                directTarget.invulnerableTime = 0;
             }
         }
         if (!TurretConfig.muteTurretSounds()) {
@@ -1179,8 +1181,8 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (sentryHostileShieldBlock && mob.isBlocking()) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            if (mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), sentryBlastDamage)) {
+            mob.invulnerableTime = 0;
+            if (mob.hurt(serverLevel.damageSources().explosion(this, owner != null ? owner : this), sentryBlastDamage)) {
                 if (owner instanceof BaseTurretEntity turret) {
                     turret.notifyTargetHit(serverLevel, mob, sentryBlastDamage);
                     if (!mob.isAlive()) {
@@ -1188,7 +1190,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
         }
     }
 
@@ -1208,8 +1210,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 continue;
             }
             // Bypass 10-tick damage invulnerability so multi-rocket firework salvos deal full damage
-            mob.setInvulnerableTime(0);
-            boolean hit = mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), turretDamage);
+            mob.invulnerableTime = 0;
+            boolean hit = mob.hurt(serverLevel.damageSources().explosion(this, owner != null ? owner : this), turretDamage);
             if (!hit) {
                 continue;
             }
@@ -1224,7 +1226,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 if (ModContent.HYPOTHERMIA != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(2, dryIceLevel - 1)));
                 }
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, Math.min(3, dryIceLevel - 1)));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, Math.min(3, dryIceLevel - 1)));
                 mob.extinguishFire();
             } else if (fireSeconds > 0) {
                 mob.igniteForSeconds(fireSeconds);
@@ -1268,8 +1270,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                         if (ModContent.INCINERATION != null) {
                             victim.addEffect(new MobEffectInstance(ModContent.INCINERATION, 80, 0));
                         }
-                        victim.setInvulnerableTime(0);
-                        if (victim.hurtServer(serverLevel, serverLevel.damageSources().onFire(), napalmTickDmg)) {
+                        victim.invulnerableTime = 0;
+                        if (victim.hurt(serverLevel.damageSources().onFire(), napalmTickDmg)) {
                             ElementalReactionHandler.tryReact(serverLevel, turret, victim, napalmTickDmg, ElementalReactionHandler.Element.FIRE);
                             turret.notifyTargetHit(serverLevel, victim, napalmTickDmg);
                             if (!victim.isAlive()) {
@@ -1297,7 +1299,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             living.igniteForSeconds(fireSeconds);
         }
         if (dryIceLevel > 0) {
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, dryIceLevel - 1)));
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, Math.min(3, dryIceLevel - 1)));
         }
         if (hypothermiaLevel > 0 && ModContent.HYPOTHERMIA != null) {
             living.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, hypothermiaLevel - 1));
@@ -1310,7 +1312,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             double ramp = (!acidRequiresExistingForRamp || hasExisting) ? acidRampAdd : 0.0;
             com.silenceturrets.effect.AcidEtchingMobEffect.applyAcid(living, acidDurationTicks, acidStacks, ramp, acidCapBonus);
             if (acidSlowAmp >= 0) {
-                living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, acidDurationTicks, acidSlowAmp));
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, acidDurationTicks, acidSlowAmp));
             }
             if (acidWeakAmp >= 0) {
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, acidDurationTicks, acidWeakAmp));
@@ -1343,7 +1345,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 com.silenceturrets.effect.SoulBurningMobEffect.markSwarmSoul(living);
             }
             if (soulSlowAmp >= 0) {
-                living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, soulSlowAmp));
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, soulSlowAmp));
             }
         }
         // Phase 3 Arcane Prism universal synergy: 12% mini spatial recall warp on non-Amethyst turrets!
@@ -1380,7 +1382,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             AABB area = living.getBoundingBox().inflate(2.8);
             for (LivingEntity nearby : serverLevel.getEntitiesOfClass(LivingEntity.class, area)) {
                 if (nearby != living && canDamageTarget(nearby)) {
-                    nearby.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner), splashDmg);
+                    nearby.hurt(serverLevel.damageSources().explosion(this, owner), splashDmg);
                     if (!nearby.isAlive() && owner instanceof BaseTurretEntity turret) {
                         turret.onTurretKill(serverLevel, nearby);
                     }
@@ -1395,8 +1397,8 @@ public class TurretProjectileEntity extends AbstractArrow {
             float flameSplash = turretDamage * 0.30F;
             for (LivingEntity nearby : serverLevel.getEntitiesOfClass(LivingEntity.class, living.getBoundingBox().inflate(1.6))) {
                 if (nearby != living && nearby.isAlive() && canDamageTarget(nearby)) {
-                    nearby.setInvulnerableTime(0);
-                    nearby.hurtServer(serverLevel, serverLevel.damageSources().onFire(), flameSplash);
+                    nearby.invulnerableTime = 0;
+                    nearby.hurt(serverLevel.damageSources().onFire(), flameSplash);
                     nearby.igniteForSeconds(3);
                     if (!nearby.isAlive() && owner instanceof BaseTurretEntity turret) {
                         turret.onTurretKill(serverLevel, nearby);
@@ -1411,7 +1413,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
         if (alchemyConcoction && ModContent.STICKY_BOMB != null) {
             BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 0));
+            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 0));
             if (ModContent.FRAILTY != null) {
                 living.addEffect(new MobEffectInstance(ModContent.FRAILTY, 120, 2));
             }
@@ -1463,9 +1465,9 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            boolean hit = mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), steamDmg);
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
+            boolean hit = mob.hurt(serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), steamDmg);
+            mob.invulnerableTime = 0;
             if (hit) {
                 mob.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 70, 0));
                 if (ModContent.FRAILTY != null) {
@@ -1494,13 +1496,13 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            mob.hurtServer(serverLevel, serverLevel.damageSources().freeze(), splashDmg);
-            mob.setInvulnerableTime(0);
-            if (mob.hasEffect(MobEffects.SLOWNESS)) {
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
+            mob.invulnerableTime = 0;
+            mob.hurt(serverLevel.damageSources().freeze(), splashDmg);
+            mob.invulnerableTime = 0;
+            if (mob.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
             } else {
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 0));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
             }
             if (dryIceLevel > 0 && ModContent.HYPOTHERMIA != null) {
                 mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 200, Math.min(3, dryIceLevel - 1)));
@@ -1535,8 +1537,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 if (!mob.isAlive() || !canDamageTarget(mob)) {
                     continue;
                 }
-                mob.setInvulnerableTime(0);
-                mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
+                mob.invulnerableTime = 0;
+                mob.hurt(serverLevel.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
             }
             if (!TurretConfig.muteTurretSounds()) {
                 serverLevel.explode(this, impactPos.x, impactPos.y, impactPos.z, 0.0F, false, Level.ExplosionInteraction.NONE);
@@ -1557,7 +1559,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             coreIds.add(mob.getId());
             int coreSlowAmp = Math.min(4, 1 + (int) Math.ceil(dryIceLevel / 2.0));
-            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, coreSlowAmp));
+            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, coreSlowAmp));
             if (frailtyPercent > 0 && ModContent.FRAILTY != null) {
                 mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 100, frailtyPercent - 1));
             }
@@ -1570,7 +1572,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     dir = radial.lengthSqr() > 1.0E-4 ? radial.normalize() : Vec3.ZERO;
                 }
                 mob.push(dir.x * kbScale, Math.min(0.42, 0.22 + turretKnockback * 0.05), dir.z * kbScale);
-                mob.needsSync = true;
+                mob.hurtMarked = true;
             }
         }
 
@@ -1582,16 +1584,16 @@ public class TurretProjectileEntity extends AbstractArrow {
                 continue;
             }
             boolean inCore = coreIds.contains(mob.getId());
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
             float dealt;
             if (inCore) {
                 dealt = turretDamage;
-                mob.hurtServer(serverLevel, serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
+                mob.hurt(serverLevel.damageSources().arrow(this, owner != null ? owner : this), turretDamage);
             } else {
                 dealt = outerFreezeDmg;
-                mob.hurtServer(serverLevel, serverLevel.damageSources().freeze(), outerFreezeDmg);
+                mob.hurt(serverLevel.damageSources().freeze(), outerFreezeDmg);
                 int outerSlowAmp = Math.min(3, 1 + (int) Math.ceil(dryIceLevel / 3.0));
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 120, outerSlowAmp));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, outerSlowAmp));
             }
             if (ModContent.HYPOTHERMIA != null) {
                 int hypoAmp = inCore && dryIceLevel > 0
@@ -1601,7 +1603,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             mob.extinguishFire();
             mob.setTicksFrozen(Math.max(mob.getTicksFrozen(), inCore ? 85 : 55));
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
             if (owner instanceof BaseTurretEntity turret) {
                 if (inCore && lifesteal > 0.0 && turret.isAlive()) {
                     turret.heal((float) lifesteal);
@@ -1628,8 +1630,8 @@ public class TurretProjectileEntity extends AbstractArrow {
     private void detonateCloudBurst(ServerLevel serverLevel, Vec3 impactPos, @Nullable LivingEntity primary) {
         Entity owner = this.getOwner();
         if (primary != null && primary.isAlive()) {
-            primary.setInvulnerableTime(0);
-            if (primary.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), turretDamage)) {
+            primary.invulnerableTime = 0;
+            if (primary.hurt(serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), turretDamage)) {
                 if (owner instanceof BaseTurretEntity turret) {
                     if (lifesteal > 0.0 && turret.isAlive()) {
                         turret.heal((float) lifesteal);
@@ -1640,7 +1642,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            primary.setInvulnerableTime(0);
+            primary.invulnerableTime = 0;
         }
         float splashDmg = turretDamage * 0.3F;
         AABB area = new AABB(impactPos, impactPos).inflate(3.5);
@@ -1649,8 +1651,8 @@ public class TurretProjectileEntity extends AbstractArrow {
                 continue;
             }
             boolean alreadyFloating = mob.hasEffect(MobEffects.LEVITATION);
-            mob.setInvulnerableTime(0);
-            if (mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), splashDmg)) {
+            mob.invulnerableTime = 0;
+            if (mob.hurt(serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), splashDmg)) {
                 mob.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 100, 0));
                 Vec3 away = mob.position().subtract(impactPos);
                 Vec3 horiz = new Vec3(away.x, 0.0, away.z);
@@ -1658,7 +1660,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     horiz = horiz.normalize().scale(0.45);
                 }
                 mob.push(horiz.x, alreadyFloating ? 0.14 : 0.45, horiz.z);
-                mob.needsSync = true;
+                mob.hurtMarked = true;
                 if (owner instanceof BaseTurretEntity turret) {
                     turret.notifyTargetHit(serverLevel, mob, splashDmg);
                     if (!mob.isAlive()) {
@@ -1666,7 +1668,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     }
                 }
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
         }
         serverLevel.sendParticles(ParticleTypes.CLOUD, impactPos.x, impactPos.y + 0.3, impactPos.z, 16, 1.8, 0.6, 1.8, 0.08);
         if (!TurretConfig.muteTurretSounds()) {
@@ -1681,14 +1683,14 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            mob.hurtServer(serverLevel, serverLevel.damageSources().magic(), turretDamage);
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
+            mob.hurt(serverLevel.damageSources().magic(), turretDamage);
+            mob.invulnerableTime = 0;
             if (acidStacks > 0 && ModContent.ACID_ETCHING != null) {
                 com.silenceturrets.effect.AcidEtchingMobEffect.applyAcid(mob, acidDurationTicks, acidStacks, acidRampAdd, acidCapBonus);
             }
             if (acidSlowAmp >= 0) {
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, acidSlowAmp));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, acidSlowAmp));
             }
             if (acidWeakAmp >= 0) {
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, acidWeakAmp));
@@ -1771,7 +1773,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         Vec3 vel = dir.scale(spd / len);
         this.setPos(from.x, from.y, from.z);
         this.setDeltaMovement(vel);
-        this.needsSync = true;
+        this.hurtMarked = true;
         for (int s = 1; s <= 5; s++) {
             Vec3 p = from.lerp(to, s / 5.0);
             serverLevel.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
@@ -1831,14 +1833,14 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             boolean directCore = dist <= innerRadius;
             float dmg = directCore ? turretDamage : (turretDamage * 0.48F);
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
             DamageSource src = eagleCryo
                     ? serverLevel.damageSources().freeze()
                     : serverLevel.damageSources().explosion(this, owner != null ? owner : this);
-            boolean hit = mob.hurtServer(serverLevel, src, dmg);
+            boolean hit = mob.hurt(src, dmg);
             if (!hit && eagleCryo && mob.isAlive()) {
-                mob.setInvulnerableTime(0);
-                hit = mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), dmg * 0.75F);
+                mob.invulnerableTime = 0;
+                hit = mob.hurt(serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), dmg * 0.75F);
             }
             if (hit) {
                 Vec3 push = mob.position().subtract(impactPos).multiply(1.0, 0.0, 1.0);
@@ -1847,12 +1849,12 @@ public class TurretProjectileEntity extends AbstractArrow {
                     double kb = directCore ? 1.1 : 0.75;
                     TempZeroGravity.apply(serverLevel, mob, 6);
                     mob.push(push.x * kb, directCore ? 0.58 : 0.38, push.z * kb);
-                    mob.needsSync = true;
+                    mob.hurtMarked = true;
                 }
                 if (eagleCryo) {
                     mob.extinguishFire();
                     mob.setTicksFrozen(Math.min(mob.getTicksRequiredToFreeze() + 140, mob.getTicksFrozen() + 70));
-                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, directCore ? 2 : 1));
+                    mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, directCore ? 2 : 1));
                     if (ModContent.HYPOTHERMIA != null) {
                         mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 140, directCore ? 2 : 1));
                     }
@@ -1861,7 +1863,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     if (directCore) {
                         mob.igniteForSeconds(4);
                     }
-                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 0));
+                    mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0));
                     ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.KINETIC_HEAVY);
                 }
                 if (ownerTurret != null) {
@@ -1875,7 +1877,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 }
             }
             if (mob.isAlive()) {
-                mob.setInvulnerableTime(0);
+                mob.invulnerableTime = 0;
             }
         }
         serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, impactPos.x, impactPos.y + 0.5, impactPos.z, 1, 0.0, 0.0, 0.0, 0.0);
@@ -1895,8 +1897,8 @@ public class TurretProjectileEntity extends AbstractArrow {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
-            mob.setInvulnerableTime(0);
-            if (mob.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), turretDamage)) {
+            mob.invulnerableTime = 0;
+            if (mob.hurt(serverLevel.damageSources().lightningBolt(), turretDamage)) {
                 if (ModContent.PARALYSIS != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 70, 5));
                 }
@@ -1913,7 +1915,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                 }
             }
             if (mob.isAlive()) {
-                mob.setInvulnerableTime(0);
+                mob.invulnerableTime = 0;
             }
         }
         serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, impactPos.x, impactPos.y + 0.4, impactPos.z, 40, 2.4, 0.8, 2.4, 0.22);
@@ -1939,7 +1941,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     hoverSawActive = true;
                     hoverSawTickCounter = 10;
                     this.setDeltaMovement(Vec3.ZERO);
-                    this.needsSync = true;
+                    this.hurtMarked = true;
                 }
                 return;
             }

@@ -12,17 +12,17 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Auto-ported 3D Blockbench projectile LayerDefinitions from Silence's Turrets v2.14.3.
  * Generated directly from original bytecode by scripts/port_projectile_models.py.
  */
 public final class PortedProjectileModels {
-    public record ModelEntry(Identifier id, ModelLayerLocation layer, Supplier<LayerDefinition> supplier) {
+    public record ModelEntry(ResourceLocation id, ModelLayerLocation layer, Supplier<LayerDefinition> supplier) {
     }
 
-    private static final Map<Identifier, ModelEntry> ENTRIES = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, ModelEntry> ENTRIES = new LinkedHashMap<>();
 
     static {
         register("cannonball", PortedProjectileModels::layer_cannonball);
@@ -46,16 +46,16 @@ public final class PortedProjectileModels {
     }
 
     private static void register(String path, Supplier<LayerDefinition> supplier) {
-        Identifier id = SilenceTurrets.id("proj_" + path);
+        ResourceLocation id = SilenceTurrets.id("proj_" + path);
         ModelLayerLocation layer = new ModelLayerLocation(id, "main");
         ENTRIES.put(SilenceTurrets.id(path), new ModelEntry(SilenceTurrets.id(path), layer, supplier));
     }
 
-    public static Map<Identifier, ModelEntry> all() {
+    public static Map<ResourceLocation, ModelEntry> all() {
         return Collections.unmodifiableMap(ENTRIES);
     }
 
-    public static ModelEntry getOrDefault(Identifier id) {
+    public static ModelEntry getOrDefault(ResourceLocation id) {
         return ENTRIES.getOrDefault(id, ENTRIES.get(SilenceTurrets.id("cannonball")));
     }
 

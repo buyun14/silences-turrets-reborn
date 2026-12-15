@@ -4,11 +4,12 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.config.TurretConfig;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Replaces MCreator's decimal-packed GameRules (100180, 100160, 2000, 200000, 2400)
@@ -30,10 +31,9 @@ public final class TurretTechSavedData extends SavedData {
             Codec.INT.optionalFieldOf("range_bonus", 0).forGetter(d -> d.rangeBonus)
     ).apply(instance, TurretTechSavedData::new));
 
-    public static final SavedDataType<TurretTechSavedData> TYPE = new SavedDataType<>(
-            SilenceTurrets.id("tech_progression"),
+    public static final SavedData.Factory<TurretTechSavedData> FACTORY = new SavedData.Factory<>(
             TurretTechSavedData::new,
-            CODEC,
+            TurretTechSavedData::load,
             null
     );
 
@@ -61,11 +61,33 @@ public final class TurretTechSavedData extends SavedData {
         this.rangeBonus = Math.max(0, rangeBonus);
     }
 
+    public static TurretTechSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        return new TurretTechSavedData(
+                tag.getLong("kill_count"),
+                tag.getInt("damage_bonus_percent"),
+                tag.getInt("speed_bonus_percent"),
+                tag.getInt("health_levels"),
+                tag.getInt("heal_hundredths"),
+                tag.getInt("range_bonus")
+        );
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putLong("kill_count", this.killCount);
+        tag.putInt("damage_bonus_percent", this.damageBonusPercent);
+        tag.putInt("speed_bonus_percent", this.speedBonusPercent);
+        tag.putInt("health_levels", this.healthLevels);
+        tag.putInt("heal_hundredths", this.healHundredths);
+        tag.putInt("range_bonus", this.rangeBonus);
+        return tag;
+    }
+
     public static TurretTechSavedData get(ServerLevel level) {
         MinecraftServer server = level.getServer();
         ServerLevel overworld = server.getLevel(Level.OVERWORLD);
         ServerLevel storageLevel = overworld != null ? overworld : level;
-        return storageLevel.getDataStorage().computeIfAbsent(TYPE);
+        return storageLevel.getDataStorage().computeIfAbsent(FACTORY, "silence_turrets_tech_progression");
     }
 
     public long killCount() {

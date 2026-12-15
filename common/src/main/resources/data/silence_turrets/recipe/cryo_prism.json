@@ -6,10 +6,18 @@
     "IDI"
   ],
   "key": {
-    "I": "minecraft:blue_ice",
-    "A": "minecraft:amethyst_shard",
-    "C": "silence_turrets:nether_core_1",
-    "D": "minecraft:diamond"
+    "I": {
+      "item": "minecraft:blue_ice"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_1"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
   },
   "result": {
     "id": "silence_turrets:cryo_prism"

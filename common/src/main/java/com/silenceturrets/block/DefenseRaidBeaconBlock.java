@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -26,28 +27,28 @@ public class DefenseRaidBeaconBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         int tier = resolveCoreTier(stack);
         if (tier <= 0) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
         DefenseRaidManager mgr = DefenseRaidManager.get(serverLevel);
         if (mgr.isActive()) {
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.raid_already_active",
-                    mgr.getCurrentWave(), mgr.getTotalWaves(), mgr.getAliveCount()).withStyle(ChatFormatting.YELLOW));
-            return InteractionResult.FAIL;
+            player.displayClientMessage(Component.translatable("message.silence_turrets.raid_already_active",
+                    mgr.getCurrentWave(), mgr.getTotalWaves(), mgr.getAliveCount()).withStyle(ChatFormatting.YELLOW), true);
+            return ItemInteractionResult.FAIL;
         }
         if (mgr.startRaid(serverLevel, pos, tier, player)) {
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
-        return InteractionResult.FAIL;
+        return ItemInteractionResult.FAIL;
     }
 
     @Override
@@ -61,13 +62,13 @@ public class DefenseRaidBeaconBlock extends Block {
             if (player.isShiftKeyDown()) {
                 mgr.stopRaid(serverLevel, true);
             } else {
-                player.sendOverlayMessage(Component.translatable("message.silence_turrets.raid_status",
+                player.displayClientMessage(Component.translatable("message.silence_turrets.raid_status",
                         mgr.getTier(), mgr.getCurrentWave(), mgr.getTotalWaves(), mgr.getAliveCount())
-                        .withStyle(ChatFormatting.AQUA));
+                        .withStyle(ChatFormatting.AQUA), true);
             }
         } else {
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.raid_insert_core")
-                    .withStyle(ChatFormatting.GOLD));
+            player.displayClientMessage(Component.translatable("message.silence_turrets.raid_insert_core")
+                    .withStyle(ChatFormatting.GOLD), true);
         }
         return InteractionResult.SUCCESS;
     }

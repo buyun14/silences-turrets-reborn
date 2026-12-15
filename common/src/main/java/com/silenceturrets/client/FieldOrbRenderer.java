@@ -1,27 +1,26 @@
 package com.silenceturrets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.turret.entity.FieldOrbEntity;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Renders spinning luminous plasma cores for Ball Lightning and dark void singularities for Black Hole orbs.
  */
-public class FieldOrbRenderer extends EntityRenderer<FieldOrbEntity, FieldOrbRenderer.OrbRenderState> {
-    private static final Identifier PLASMA_CORE = SilenceTurrets.id("textures/entity/projectile/plasma_orb.png");
-    private static final Identifier BLACK_HOLE_CORE = SilenceTurrets.id("textures/entity/projectile/black_hole_core.png");
+public class FieldOrbRenderer extends EntityRenderer<FieldOrbEntity> {
+    private static final ResourceLocation PLASMA_CORE = SilenceTurrets.id("textures/entity/projectile/plasma_orb.png");
+    private static final ResourceLocation BLACK_HOLE_CORE = SilenceTurrets.id("textures/entity/projectile/black_hole_core.png");
 
     private final OrbCubeModel orbModel;
 
@@ -32,47 +31,43 @@ public class FieldOrbRenderer extends EntityRenderer<FieldOrbEntity, FieldOrbRen
     }
 
     @Override
-    public OrbRenderState createRenderState() {
-        return new OrbRenderState();
+    public ResourceLocation getTextureLocation(FieldOrbEntity entity) {
+        return entity.getKind() == FieldOrbEntity.KIND_BLACK_HOLE ? BLACK_HOLE_CORE : PLASMA_CORE;
     }
 
     @Override
-    public void extractRenderState(FieldOrbEntity entity, OrbRenderState state, float partialTick) {
-        super.extractRenderState(entity, state, partialTick);
-        state.kind = entity.getKind();
-        state.spinDeg = (entity.tickCount + partialTick) * 14.0F;
-    }
-
-    @Override
-    public void submit(OrbRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+    public void render(FieldOrbEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         poseStack.translate(0.0F, 0.25F, 0.0F);
-        poseStack.rotateDegrees(Axis.YP, state.spinDeg);
-        poseStack.rotateDegrees(Axis.XP, state.spinDeg * 0.65F);
-        boolean isBlackHole = (state.kind == FieldOrbEntity.KIND_BLACK_HOLE);
-        float scale = isBlackHole ? 1.55F : (state.kind == FieldOrbEntity.KIND_STATIONARY_LIGHTNING ? 1.05F : 1.35F);
+        float spinDeg = (entity.tickCount + partialTick) * 14.0F;
+        poseStack.mulPose(Axis.YP.rotationDegrees(spinDeg));
+        poseStack.mulPose(Axis.XP.rotationDegrees(spinDeg * 0.65F));
+        int kind = entity.getKind();
+        boolean isBlackHole = (kind == FieldOrbEntity.KIND_BLACK_HOLE);
+        float scale = isBlackHole ? 1.55F : (kind == FieldOrbEntity.KIND_STATIONARY_LIGHTNING ? 1.05F : 1.35F);
         poseStack.scale(scale, scale, scale);
-        collector.submitModel(
-                orbModel,
-                state,
+        orbModel.renderToBuffer(
                 poseStack,
-                isBlackHole ? RenderTypes.entityCutout(BLACK_HOLE_CORE) : RenderTypes.eyes(PLASMA_CORE),
-                state.lightCoords,
+                buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity))),
+                packedLight,
                 OverlayTexture.NO_OVERLAY,
-                state.outlineColor
+                -1
         );
         poseStack.popPose();
-        super.submit(state, poseStack, collector, camera);
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
-    public static final class OrbRenderState extends EntityRenderState {
-        public int kind = FieldOrbEntity.KIND_BLACK_HOLE;
-        public float spinDeg = 0.0F;
-    }
+    private static final class OrbCubeModel extends Model {
+        private final ModelPart root;
 
-    private static final class OrbCubeModel extends Model<OrbRenderState> {
         OrbCubeModel(ModelPart root) {
-            super(root, RenderTypes::entityCutout);
+            super(RenderType::entityCutoutNoCull);
+            this.root = root;
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, color);
         }
     }
 }

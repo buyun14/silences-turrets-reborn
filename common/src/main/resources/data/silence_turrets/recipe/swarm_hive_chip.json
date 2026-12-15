@@ -6,11 +6,21 @@
     "GHG"
   ],
   "key": {
-    "H": "minecraft:honey_bottle",
-    "W": "minecraft:breeze_rod",
-    "R": "minecraft:redstone",
-    "C": "silence_turrets:driving_core_2",
-    "G": "minecraft:gold_ingot"
+    "H": {
+      "item": "minecraft:honey_bottle"
+    },
+    "W": {
+      "item": "minecraft:breeze_rod"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:swarm_hive_chip"

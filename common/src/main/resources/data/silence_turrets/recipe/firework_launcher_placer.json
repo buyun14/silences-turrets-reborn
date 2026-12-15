@@ -6,10 +6,18 @@
     "GGG"
   ],
   "key": {
-    "F": "minecraft:firework_rocket",
-    "G": "minecraft:gunpowder",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:cannon_level2_placer"
+    "F": {
+      "item": "minecraft:firework_rocket"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:cannon_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:firework_launcher_placer"

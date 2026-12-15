@@ -1,12 +1,13 @@
 package com.silenceturrets.block.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.registry.ModContent;
 import java.util.UUID;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,17 +34,17 @@ public class TurretBaseBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (mountedTurretUuid != null) {
-            output.putString("MountedTurretUuid", mountedTurretUuid.toString());
+            tag.putString("MountedTurretUuid", mountedTurretUuid.toString());
         }
     }
 
     @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        String raw = input.getStringOr("MountedTurretUuid", "");
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        String raw = tag.contains("MountedTurretUuid") ? tag.getString("MountedTurretUuid") : "";
         if (!raw.isEmpty()) {
             try {
                 mountedTurretUuid = UUID.fromString(raw);

@@ -6,11 +6,21 @@
     "BBB"
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
-    "R": "minecraft:lightning_rod",
-    "I": "minecraft:iron_ingot",
-    "D": "silence_turrets:driving_core_2",
-    "B": "minecraft:copper_block"
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:lightning_rod"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "D": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "B": {
+      "item": "minecraft:copper_block"
+    }
   },
   "result": {
     "id": "silence_turrets:rapid_electro_turret_level1_placer"

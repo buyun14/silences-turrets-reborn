@@ -6,11 +6,21 @@
     "III"
   ],
   "key": {
-    "B": "minecraft:breeze_rod",
-    "W": "minecraft:wind_charge",
-    "P": "minecraft:copper_ingot",
-    "C": "silence_turrets:driving_core_2",
-    "I": "minecraft:iron_ingot"
+    "B": {
+      "item": "minecraft:breeze_rod"
+    },
+    "W": {
+      "item": "minecraft:wind_charge"
+    },
+    "P": {
+      "item": "minecraft:copper_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:air_sweeper_placer"

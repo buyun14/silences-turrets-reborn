@@ -11,7 +11,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -101,8 +100,7 @@ public class TacticalTrapBlock extends Block {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
-                                InsideBlockEffectApplier applier, boolean isPrecise) {
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel serverLevel) || !state.getValue(ARMED)) {
             return;
         }
@@ -116,12 +114,12 @@ public class TacticalTrapBlock extends Block {
             AABB blast = new AABB(pos).inflate(3.5);
             for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
                 if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
-                    mob.setInvulnerableTime(0);
-                    mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(null, null), 32.0F);
+                    mob.invulnerableTime = 0;
+                    mob.hurt(serverLevel.damageSources().explosion(null, null), 32.0F);
                     if (mob.isAlive()) {
-                        mob.setInvulnerableTime(0);
+                        mob.invulnerableTime = 0;
                         mob.push(0.0, 0.55, 0.0);
-                        mob.needsSync = true;
+                        mob.hurtMarked = true;
                     }
                 }
             }
@@ -142,7 +140,7 @@ public class TacticalTrapBlock extends Block {
                 if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
                     TempZeroGravity.apply(serverLevel, mob, 8);
                     mob.setDeltaMovement(dir.getStepX() * 1.55, 1.08, dir.getStepZ() * 1.55);
-                    mob.needsSync = true;
+                    mob.hurtMarked = true;
                 }
             }
             serverLevel.sendParticles(ParticleTypes.GUST, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5,

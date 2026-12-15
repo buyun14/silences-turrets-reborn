@@ -6,7 +6,9 @@
     "DDD"
   ],
   "key": {
-    "D": "minecraft:diamond"
+    "D": {
+      "item": "minecraft:diamond"
+    }
   },
   "result": {
     "id": "silence_turrets:diamond_armor_1"

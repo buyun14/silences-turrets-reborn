@@ -1,14 +1,13 @@
 package com.silenceturrets.item;
 
 import com.silenceturrets.block.TacticalTrapBlock;
-import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * BlockItem for Tactical Landmine & Spring Trap Pad with live tooltips.
@@ -22,11 +21,10 @@ public class TacticalTrapBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
         boolean mine = kind == TacticalTrapBlock.Kind.LANDMINE;
-        tooltip.accept(Component.translatable(mine
+        tooltip.add(Component.translatable(mine
                 ? "tooltip.silence_turrets.trap.landmine"
                 : "tooltip.silence_turrets.trap.spring_pad")
                 .withStyle(mine ? ChatFormatting.RED : ChatFormatting.AQUA));

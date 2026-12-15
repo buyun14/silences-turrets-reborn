@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.effect.AcidEtchingMobEffect;
 import com.silenceturrets.registry.ModContent;
@@ -22,8 +24,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -115,25 +115,25 @@ public class SpikePileEntity extends Entity {
             if (charges <= 0) {
                 break;
             }
-            mob.setInvulnerableTime(0);
+            mob.invulnerableTime = 0;
             DamageSource src = switch (variant) {
                 case VARIANT_FROST -> serverLevel.damageSources().freeze();
                 case VARIANT_ACID -> serverLevel.damageSources().magic();
                 default -> serverLevel.damageSources().thorns(owner != null ? owner : this);
             };
-            boolean hit = mob.hurtServer(serverLevel, src, damagePerHit);
+            boolean hit = mob.hurt(src, damagePerHit);
             if (!hit && variant == VARIANT_FROST && mob.isAlive()) {
-                mob.setInvulnerableTime(0);
-                mob.hurtServer(serverLevel, serverLevel.damageSources().magic(), damagePerHit * 0.75F);
+                mob.invulnerableTime = 0;
+                mob.hurt(serverLevel.damageSources().magic(), damagePerHit * 0.75F);
             }
             if (mob.isAlive()) {
-                mob.setInvulnerableTime(0);
+                mob.invulnerableTime = 0;
             }
             charges--;
             triggersDone++;
 
             if (variant == VARIANT_FROST && mob.isAlive()) {
-                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 70, 1));
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
                 mob.setTicksFrozen(Math.min(mob.getTicksRequiredToFreeze() + 100, mob.getTicksFrozen() + 35));
                 if (ModContent.HYPOTHERMIA != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 100, 0));
@@ -170,8 +170,8 @@ public class SpikePileEntity extends Entity {
         float blastDmg = damagePerHit * 2.2F;
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(2.3))) {
             if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
-                mob.setInvulnerableTime(0);
-                mob.hurtServer(level, level.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
+                mob.invulnerableTime = 0;
+                mob.hurt(level.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
                 if (!mob.isAlive() && owner != null) {
                     owner.onTurretKill(level, mob);
                 }
@@ -185,21 +185,24 @@ public class SpikePileEntity extends Entity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        this.entityData.set(DATA_CHARGES, input.getIntOr("Charges", 10));
-        this.entityData.set(DATA_VARIANT, input.getIntOr("Variant", VARIANT_STEEL));
-        this.damagePerHit = input.getFloatOr("Damage", 3.5F);
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        this.entityData.set(DATA_CHARGES, tag.contains("Charges") ? tag.getInt("Charges") : 10);
+        this.entityData.set(DATA_VARIANT, tag.contains("Variant") ? tag.getInt("Variant") : VARIANT_STEEL);
+        this.damagePerHit = tag.contains("Damage") ? tag.getFloat("Damage") : 3.5F;
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        output.putInt("Charges", getCharges());
-        output.putInt("Variant", getVariant());
-        output.putFloat("Damage", damagePerHit);
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putInt("Charges", getCharges());
+        tag.putInt("Variant", getVariant());
+        tag.putFloat("Damage", damagePerHit);
     }
 }

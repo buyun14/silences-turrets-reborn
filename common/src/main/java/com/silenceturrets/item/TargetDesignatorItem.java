@@ -6,7 +6,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -16,13 +16,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -54,7 +54,7 @@ public class TargetDesignatorItem extends Item {
         if (target instanceof BaseTurretEntity turret && !turret.getDefinition().hostile()
                 && TurretDefinitions.BEHAVIOR_CLOCKWORK_BARRACKS.equals(turret.getDefinition().attackBehaviorId())) {
             LaserDesignatorTracker.bindBarracks(player, turret);
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.designator_barracks_bound"));
+            player.displayClientMessage(Component.translatable("message.silence_turrets.designator_barracks_bound"), true);
             if (!TurretConfig.muteTurretSounds()) {
                 serverLevel.playSound(null, turret.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.85F, 1.35F);
             }
@@ -68,9 +68,10 @@ public class TargetDesignatorItem extends Item {
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
         if (!(level instanceof ServerLevel serverLevel)) {
-            return InteractionResult.SUCCESS;
+            return InteractionResultHolder.success(stack);
         }
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -82,7 +83,7 @@ public class TargetDesignatorItem extends Item {
         LivingEntity aimedEnemy = findAimedTarget(serverLevel, player, eye, effectiveEnd);
         if (aimedEnemy != null) {
             applyLaserMark(serverLevel, player, aimedEnemy);
-            return InteractionResult.SUCCESS;
+            return InteractionResultHolder.consume(stack);
         }
 
         // If looking at a block and a Clockwork Barracks is bound, relocate its rally point remotely!
@@ -100,23 +101,23 @@ public class TargetDesignatorItem extends Item {
             spawnBeam(serverLevel, eye.add(look.scale(0.8)), Vec3.atCenterOf(rally), false);
             serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, rally.getX() + 0.5, rally.getY() + 0.6, rally.getZ() + 0.5,
                     12, 0.35, 0.4, 0.35, 0.04);
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.barracks_rally_set",
-                    rally.getX(), rally.getY(), rally.getZ()));
+            player.displayClientMessage(Component.translatable("message.silence_turrets.barracks_rally_set",
+                    rally.getX(), rally.getY(), rally.getZ()), true);
             if (!TurretConfig.muteTurretSounds()) {
                 serverLevel.playSound(null, rally, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.85F, 1.4F);
             }
-            return InteractionResult.SUCCESS;
+            return InteractionResultHolder.consume(stack);
         }
 
-        player.sendOverlayMessage(Component.translatable("message.silence_turrets.designator_no_target"));
-        return InteractionResult.PASS;
+        player.displayClientMessage(Component.translatable("message.silence_turrets.designator_no_target"), true);
+        return InteractionResultHolder.pass(stack);
     }
 
     private void applyLaserMark(ServerLevel level, Player player, LivingEntity target) {
         LaserDesignatorTracker.designate(level, target, 120);
         spawnBeam(level, player.getEyePosition().add(player.getLookAngle().scale(0.8)), target.getBoundingBox().getCenter(), true);
-        player.getCooldowns().addCooldown(player.getMainHandItem(), 15);
-        player.sendOverlayMessage(Component.translatable("message.silence_turrets.designator_locked", target.getDisplayName()));
+        player.getCooldowns().addCooldown(this, 15);
+        player.displayClientMessage(Component.translatable("message.silence_turrets.designator_locked", target.getDisplayName()), true);
     }
 
     @Nullable
@@ -161,10 +162,9 @@ public class TargetDesignatorItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
-        tooltip.accept(Component.translatable("tooltip.silence_turrets.target_designator.1").withStyle(ChatFormatting.GOLD));
-        tooltip.accept(Component.translatable("tooltip.silence_turrets.target_designator.2").withStyle(ChatFormatting.AQUA));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(Component.translatable("tooltip.silence_turrets.target_designator.1").withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.silence_turrets.target_designator.2").withStyle(ChatFormatting.AQUA));
     }
 }

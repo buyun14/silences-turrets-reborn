@@ -6,11 +6,21 @@
     "DDD"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone_block",
-    "E": "minecraft:ender_eye",
-    "C": "silence_turrets:driving_core_3",
-    "D": "minecraft:deepslate_bricks"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "D": {
+      "item": "minecraft:deepslate_bricks"
+    }
   },
   "result": {
     "id": "silence_turrets:tactical_radar_tower_placer"

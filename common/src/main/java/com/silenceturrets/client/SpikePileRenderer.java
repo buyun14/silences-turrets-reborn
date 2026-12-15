@@ -1,27 +1,26 @@
 package com.silenceturrets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.turret.entity.SpikePileEntity;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
  * Renders BTD6 Spike Factory ground caltrop piles, scaling height dynamically with remaining charges
  * and switching textures by variant (Steel / Explosive / Frost / Acid)!
  */
-public class SpikePileRenderer extends EntityRenderer<SpikePileEntity, SpikePileRenderer.SpikeRenderState> {
-    private static final Identifier[] TEXTURES = {
+public class SpikePileRenderer extends EntityRenderer<SpikePileEntity> {
+    private static final ResourceLocation[] TEXTURES = {
             SilenceTurrets.id("textures/entity/turret/spike_pile_steel.png"),
             SilenceTurrets.id("textures/entity/turret/spike_pile_explosive.png"),
             SilenceTurrets.id("textures/entity/turret/spike_pile_frost.png"),
@@ -35,45 +34,38 @@ public class SpikePileRenderer extends EntityRenderer<SpikePileEntity, SpikePile
     }
 
     @Override
-    public SpikeRenderState createRenderState() {
-        return new SpikeRenderState();
+    public ResourceLocation getTextureLocation(SpikePileEntity entity) {
+        return TEXTURES[Mth.clamp(entity.getVariant(), 0, TEXTURES.length - 1)];
     }
 
     @Override
-    public void extractRenderState(SpikePileEntity entity, SpikeRenderState state, float partialTick) {
-        super.extractRenderState(entity, state, partialTick);
-        state.charges = entity.getCharges();
-        state.variant = Mth.clamp(entity.getVariant(), 0, TEXTURES.length - 1);
-    }
-
-    @Override
-    public void submit(SpikeRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+    public void render(SpikePileEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
-        float heightScale = 0.45F + 0.65F * Mth.clamp(state.charges / 10.0F, 0.1F, 1.2F);
+        float heightScale = 0.45F + 0.65F * Mth.clamp(entity.getCharges() / 10.0F, 0.1F, 1.2F);
         poseStack.translate(0.0F, 1.5F * heightScale, 0.0F);
         poseStack.scale(-1.0F, -heightScale, 1.0F);
-        Identifier tex = TEXTURES[state.variant];
-        collector.submitModel(
-                model,
-                state,
+        model.renderToBuffer(
                 poseStack,
-                RenderTypes.entityCutout(tex),
-                state.lightCoords,
+                buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity))),
+                packedLight,
                 OverlayTexture.NO_OVERLAY,
-                state.outlineColor
+                -1
         );
         poseStack.popPose();
-        super.submit(state, poseStack, collector, camera);
+        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
-    public static final class SpikeRenderState extends EntityRenderState {
-        public int charges = 10;
-        public int variant = 0;
-    }
+    private static final class SpikeModel extends Model {
+        private final ModelPart root;
 
-    private static final class SpikeModel extends Model<SpikeRenderState> {
         SpikeModel(ModelPart root) {
-            super(root, RenderTypes::entityCutout);
+            super(RenderType::entityCutoutNoCull);
+            this.root = root;
+        }
+
+        @Override
+        public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+            root.render(poseStack, consumer, packedLight, packedOverlay, color);
         }
     }
 }

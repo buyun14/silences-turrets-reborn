@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -50,7 +51,7 @@ public class TurretToolItem extends Item {
                 if (player.isShiftKeyDown()) {
                     TargetMode next = turret.getTargetMode().next();
                     turret.setTargetMode(next);
-                    player.sendOverlayMessage(Component.translatable("message.silence_turrets.mode_changed", next.displayName()));
+                    player.displayClientMessage(Component.translatable("message.silence_turrets.mode_changed", next.displayName()), true);
                 } else {
                     turret.disassemble(serverLevel, false);
                 }
@@ -65,10 +66,10 @@ public class TurretToolItem extends Item {
                             offhand.shrink(1);
                         }
                         turret.heal(faction.repairValue());
-                        player.sendOverlayMessage(Component.translatable("message.silence_turrets.repaired_turret"));
+                        player.displayClientMessage(Component.translatable("message.silence_turrets.repaired_turret"), true);
                         yield InteractionResult.SUCCESS;
                     }
-                    player.sendOverlayMessage(Component.translatable("message.silence_turrets.need_repair_ingot", faction.repairIngot().getName(new ItemStack(faction.repairIngot()))));
+                    player.displayClientMessage(Component.translatable("message.silence_turrets.need_repair_ingot", faction.repairIngot().getName(new ItemStack(faction.repairIngot()))), true);
                 }
                 yield InteractionResult.PASS;
             }
@@ -77,14 +78,15 @@ public class TurretToolItem extends Item {
                     turret.disassemble(serverLevel, false);
                     yield InteractionResult.SUCCESS;
                 }
-                player.sendOverlayMessage(Component.translatable("message.silence_turrets.hammer_requires_full_hp"));
+                player.displayClientMessage(Component.translatable("message.silence_turrets.hammer_requires_full_hp"), true);
                 yield InteractionResult.FAIL;
             }
         };
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
         if (kind == Kind.WELDING_TORCH && hand == InteractionHand.MAIN_HAND) {
             ItemStack offhand = player.getOffhandItem();
             if (offhand.getItem() instanceof TurretPlacerItem placer && offhand.isDamaged()) {
@@ -96,10 +98,10 @@ public class TurretToolItem extends Item {
                             player.getInventory().getItem(slot).shrink(1);
                         }
                         offhand.setDamageValue(Math.max(0, offhand.getDamageValue() - faction.repairValue()));
-                        player.sendOverlayMessage(Component.translatable("message.silence_turrets.repaired_turret"));
+                        player.displayClientMessage(Component.translatable("message.silence_turrets.repaired_turret"), true);
                     }
                 }
-                return InteractionResult.SUCCESS;
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
             }
         }
         return super.use(level, player, hand);

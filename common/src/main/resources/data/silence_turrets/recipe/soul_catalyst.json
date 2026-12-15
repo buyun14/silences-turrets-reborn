@@ -6,9 +6,15 @@
     "OOO"
   ],
   "key": {
-    "S": "silence_turrets:soul",
-    "C": "minecraft:soul_lantern",
-    "O": "minecraft:deepslate_bricks"
+    "S": {
+      "item": "silence_turrets:soul"
+    },
+    "C": {
+      "item": "minecraft:soul_lantern"
+    },
+    "O": {
+      "item": "minecraft:deepslate_bricks"
+    }
   },
   "result": {
     "id": "silence_turrets:soul_catalyst",

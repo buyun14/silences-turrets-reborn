@@ -6,10 +6,18 @@
     " D "
   ],
   "key": {
-    "W": "minecraft:wind_charge",
-    "D": "minecraft:diamond",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:hurricane_ballista_level1_placer"
+    "W": {
+      "item": "minecraft:wind_charge"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:hurricane_ballista_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:hurricane_ballista_level2_placer"

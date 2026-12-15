@@ -145,13 +145,13 @@ public final class ElementalReactionHandler {
         if (!victim.isAlive() || amount <= 0.0F) {
             return;
         }
-        victim.setInvulnerableTime(0);
+        victim.invulnerableTime = 0;
         var src = sourceTurret != null
                 ? level.damageSources().indirectMagic(sourceTurret, sourceTurret)
                 : level.damageSources().magic();
-        victim.hurtServer(level, src, amount);
+        victim.hurt(src, amount);
         if (victim.isAlive()) {
-            victim.setInvulnerableTime(0);
+            victim.invulnerableTime = 0;
         } else if (sourceTurret != null) {
             sourceTurret.onTurretKill(level, victim);
         }

@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
@@ -17,8 +19,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -134,21 +134,24 @@ public class HijackedSoulEntity extends Entity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        this.boltDamage = input.getFloatOr("BoltDamage", 2.0F);
-        this.shotsRemaining = input.getIntOr("ShotsLeft", 10);
-        this.splashSoul = input.getBooleanOr("SplashSoul", false);
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        this.boltDamage = tag.contains("BoltDamage") ? tag.getFloat("BoltDamage") : 2.0F;
+        this.shotsRemaining = tag.contains("ShotsLeft") ? tag.getInt("ShotsLeft") : 10;
+        this.splashSoul = tag.contains("SplashSoul") ? tag.getBoolean("SplashSoul") : false;
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        output.putFloat("BoltDamage", boltDamage);
-        output.putInt("ShotsLeft", shotsRemaining);
-        output.putBoolean("SplashSoul", splashSoul);
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putFloat("BoltDamage", boltDamage);
+        tag.putInt("ShotsLeft", shotsRemaining);
+        tag.putBoolean("SplashSoul", splashSoul);
     }
 }

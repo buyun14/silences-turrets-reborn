@@ -5,7 +5,7 @@ import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
-import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -15,7 +15,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -40,20 +39,19 @@ public class TurretPlacerItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
         TurretDefinition live = TurretDefinitions.getOrDefault(definition.id());
         if (isBroken(stack)) {
-            tooltip.accept(Component.translatable("tooltip.silence_turrets.broken_tag").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("tooltip.silence_turrets.broken_tag").withStyle(ChatFormatting.RED));
         }
         String factionKey = "tooltip.silence_turrets.faction." + live.faction().getSerializedName();
-        tooltip.accept(Component.translatable(factionKey)
+        tooltip.add(Component.translatable(factionKey)
                 .append(Component.literal(" · T" + live.tier()))
                 .withStyle(ChatFormatting.GOLD));
 
         if (live.trainingDummy()) {
-            tooltip.accept(Component.translatable("tooltip.silence_turrets.behavior.test_robot").withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("tooltip.silence_turrets.behavior.test_robot").withStyle(ChatFormatting.AQUA));
             return;
         }
         String statsLine;
@@ -71,10 +69,10 @@ public class TurretPlacerItem extends Item {
             statsLine = String.format("HP: %.0f | ARM: %.0f | R: %.0f",
                     live.baseHealth(), live.baseArmor(), live.baseRange());
         }
-        tooltip.accept(Component.literal(statsLine).withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal(statsLine).withStyle(ChatFormatting.AQUA));
 
         String behaviorKey = "tooltip.silence_turrets.behavior." + live.attackBehaviorId().getPath();
-        tooltip.accept(Component.translatable(behaviorKey).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(behaviorKey).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
@@ -84,7 +82,7 @@ public class TurretPlacerItem extends Item {
 
         if (isBroken(stack)) {
             if (context.getPlayer() != null && !level.isClientSide()) {
-                context.getPlayer().sendOverlayMessage(Component.translatable("message.silence_turrets.turret_broken"));
+                context.getPlayer().displayClientMessage(Component.translatable("message.silence_turrets.turret_broken"), true);
             }
             return InteractionResult.FAIL;
         }
@@ -98,7 +96,7 @@ public class TurretPlacerItem extends Item {
                     if (!level.getBlockState(cell).canBeReplaced()
                             || level.getBlockState(cell.below()).getCollisionShape(level, cell.below()).isEmpty()) {
                         if (context.getPlayer() != null && !level.isClientSide()) {
-                            context.getPlayer().sendOverlayMessage(Component.translatable("message.silence_turrets.eagle_needs_3x3"));
+                            context.getPlayer().displayClientMessage(Component.translatable("message.silence_turrets.eagle_needs_3x3"), true);
                         }
                         return InteractionResult.FAIL;
                     }

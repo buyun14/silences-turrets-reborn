@@ -6,8 +6,12 @@
     " I "
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "O": "minecraft:obsidian"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    }
   },
   "result": {
     "id": "silence_turrets:reinforcement_materials_1"

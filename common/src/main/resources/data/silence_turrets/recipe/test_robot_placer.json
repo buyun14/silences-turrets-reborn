@@ -6,9 +6,15 @@
     " I "
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "A": "minecraft:armor_stand",
-    "T": "minecraft:target"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "minecraft:armor_stand"
+    },
+    "T": {
+      "item": "minecraft:target"
+    }
   },
   "result": {
     "id": "silence_turrets:test_robot_placer"

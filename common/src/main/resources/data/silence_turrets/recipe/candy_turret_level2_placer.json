@@ -6,10 +6,18 @@
     "DDD"
   ],
   "key": {
-    "H": "minecraft:honey_bottle",
-    "D": "minecraft:diamond",
-    "C": "silence_turrets:driving_core_3",
-    "T": "silence_turrets:candy_turret_level1_placer"
+    "H": {
+      "item": "minecraft:honey_bottle"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:candy_turret_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:candy_turret_level2_placer"

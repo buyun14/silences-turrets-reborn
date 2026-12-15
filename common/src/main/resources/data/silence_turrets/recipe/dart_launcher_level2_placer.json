@@ -6,10 +6,18 @@
     "AAA"
   ],
   "key": {
-    "S": "minecraft:slime_ball",
-    "A": "minecraft:copper_ingot",
-    "C": "silence_turrets:acid_core_2",
-    "T": "silence_turrets:dart_launcher_level1_placer"
+    "S": {
+      "item": "minecraft:slime_ball"
+    },
+    "A": {
+      "item": "minecraft:copper_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:acid_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:dart_launcher_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:dart_launcher_level2_placer"

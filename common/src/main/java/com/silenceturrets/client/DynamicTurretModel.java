@@ -1,5 +1,8 @@
 package com.silenceturrets.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.model.EntityModel;
@@ -8,10 +11,11 @@ import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Generic MC 26.3 EntityModel backed by any ported Blockbench LayerDefinition from PortedTurretModels.
+ * Generic MC 1.21.1 EntityModel backed by any ported Blockbench LayerDefinition from PortedTurretModels.
  * Supports smooth turret aiming, Healing Pylon gyroscopes, and CoC Inferno Tower hovering Eye + Multi-Target Ring.
  */
-public class DynamicTurretModel extends EntityModel<TurretRenderState> {
+public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
+    private final ModelPart root;
     private final List<ModelPart> yawParts;
     private final List<ModelPart> pitchParts;
     @Nullable
@@ -61,7 +65,7 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     private final ModelPart coilPart;
 
     public DynamicTurretModel(ModelPart root, List<String> yawNames, List<String> pitchNames) {
-        super(root);
+        this.root = root;
         this.yawParts = resolveParts(root, yawNames);
         this.pitchParts = resolveParts(root, pitchNames);
         this.gyroX = root.hasChild("X") ? root.getChild("X") : null;
@@ -105,10 +109,16 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     }
 
     @Override
-    public void setupAnim(TurretRenderState state) {
-        super.setupAnim(state);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+        this.root.render(poseStack, consumer, packedLight, packedOverlay, color);
+    }
+
+    @Override
+    public void setupAnim(BaseTurretEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        this.root.getAllParts().forEach(ModelPart::resetPose);
+
         if (isHealingGyro) {
-            float spin = state.ageInTicks / 20.0F;
+            float spin = ageInTicks / 20.0F;
             if (gyroX != null) {
                 gyroX.xRot = spin;
             }
@@ -127,8 +137,9 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             return;
         }
         if (isInfernoSpire) {
-            float t = state.ageInTicks;
-            float heat = state.infernoHeat;
+            float t = ageInTicks;
+            float heat = entity.getInfernoHeat();
+            boolean multi = entity.isInfernoMultiMode();
             float bob = Mth.sin(t * 0.14F) * 0.45F;
 
             // Hovering Molten / Cryo Eye accelerates and pulses with beam heat!
@@ -147,7 +158,7 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             // Multi-Target orbital crystal ring expands horizontally; Single-Target tucks tightly into an angled lens!
             if (infernoRing != null) {
                 infernoRing.y += bob * 0.6F;
-                if (state.infernoMulti) {
+                if (multi) {
                     infernoRing.xScale = 1.20F;
                     infernoRing.yScale = 1.20F;
                     infernoRing.zScale = 1.20F;
@@ -166,18 +177,18 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             return;
         }
         if (alchemistVials != null) {
-            float t = state.ageInTicks;
+            float t = ageInTicks;
             alchemistVials.yRot = t * 0.075F;
             alchemistVials.y += Mth.sin(t * 0.14F) * 0.65F;
             return;
         }
         if (radarDish != null) {
-            float t = state.ageInTicks;
+            float t = ageInTicks;
             radarDish.yRot = t * 0.095F;
             radarDish.xRot = -0.22F + Mth.sin(t * 0.06F) * 0.10F;
             return;
         }
-        float t = state.ageInTicks;
+        float t = ageInTicks;
         if (rotorPart != null) {
             rotorPart.yRot = t * 0.35F;
         }
@@ -185,10 +196,11 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             bannerPart.zRot = Mth.sin(t * 0.12F) * 0.16F;
         }
         if (isEagleMonument) {
-            int phase = state.specialState; // 0=DORMANT, 1=AWAKENING, 2=LOCKING, 3=FIRING
+            int phase = entity.getSpecialState(); // 0=DORMANT, 1=AWAKENING, 2=LOCKING, 3=FIRING
+            int recoilTicksAgo = Math.max(0, entity.tickCount - entity.getEagleRecoilTick());
             float recoil = 0.0F;
-            if (state.eagleRecoilTicksAgo >= 0 && state.eagleRecoilTicksAgo < 12) {
-                float u = state.eagleRecoilTicksAgo / 12.0F;
+            if (recoilTicksAgo >= 0 && recoilTicksAgo < 12) {
+                float u = recoilTicksAgo / 12.0F;
                 recoil = (1.0F - u) * (1.0F - u);
             }
 
@@ -197,22 +209,18 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             float outerFold;
             float sweepY;
             if (phase == 0) {
-                // Dormant: wings folded tight around armored flank
                 innerSpread = -0.62F;
                 outerFold = -0.58F;
                 sweepY = -0.28F;
             } else if (phase == 1) {
-                // Awakening: sweeping outward & upward in battle screech
                 innerSpread = 0.34F + Mth.sin(t * 0.22F) * 0.12F;
                 outerFold = 0.16F + Mth.sin(t * 0.22F - 0.5F) * 0.08F;
                 sweepY = 0.14F;
             } else if (phase == 2) {
-                // Locking: taut arched wings vibrating with orbital charge
                 innerSpread = 0.44F + Mth.sin(t * 0.48F) * 0.05F;
                 outerFold = 0.22F + Mth.cos(t * 0.48F) * 0.04F;
                 sweepY = 0.18F;
             } else {
-                // Firing: full triumphant wingspan + recoil flare!
                 innerSpread = 0.52F + recoil * 0.24F + Mth.sin(t * 0.35F) * 0.04F;
                 outerFold = 0.26F + recoil * 0.16F;
                 sweepY = 0.22F + recoil * 0.14F;
@@ -265,7 +273,7 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             // Floating Spinning Orbital Reactor Core + Lv2 Counter-Rotating Halo
             if (eagleReactor != null) {
                 float coreRaise = switch (phase) {
-                    case 0 -> 3.6F; // tucked low inside muzzle when dormant
+                    case 0 -> 3.6F;
                     case 1 -> 0.6F + Mth.sin(t * 0.20F) * 0.6F;
                     case 2 -> -0.8F + Mth.sin(t * 0.35F) * 0.5F;
                     default -> -1.4F + recoil * 2.2F;
@@ -293,21 +301,21 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
             return;
         }
         if (wingsLeft != null && wingsRight != null) {
-            boolean awakened = state.specialState > 0;
+            boolean awakened = entity.getSpecialState() > 0;
             float spread = awakened ? 0.55F + Mth.sin(t * 0.18F) * 0.08F : -0.35F;
             wingsLeft.zRot = -spread;
             wingsRight.zRot = spread;
         }
         if (coilPart != null) {
-            float charge = state.specialState / 3.0F;
+            float charge = entity.getSpecialState() / 3.0F;
             coilPart.yRot = t * (0.04F + charge * 0.32F);
             float pulse = 1.0F + charge * 0.18F + Mth.sin(t * 0.45F) * 0.04F * charge;
             coilPart.xScale = pulse;
             coilPart.yScale = pulse;
             coilPart.zScale = pulse;
         }
-        float yawRad = state.yRot * ((float) Math.PI / 180.0F);
-        float pitchRad = state.xRot * ((float) Math.PI / 180.0F);
+        float yawRad = netHeadYaw * ((float) Math.PI / 180.0F);
+        float pitchRad = headPitch * ((float) Math.PI / 180.0F);
         for (ModelPart part : yawParts) {
             part.yRot = yawRad;
         }

@@ -6,58 +6,58 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Full data-driven roster of all 51 friendly Silence's Turrets archetypes & tiers,
  * with all 28 original registry typos corrected and each mapped to its ported Blockbench 3D model.
  */
 public final class TurretDefinitions {
-    private static final Map<Identifier, TurretDefinition> BUILTIN = new LinkedHashMap<>();
-    private static final Map<Identifier, TurretDefinition> ACTIVE = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, TurretDefinition> BUILTIN = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, TurretDefinition> ACTIVE = new LinkedHashMap<>();
     private static volatile int reloadGeneration = 0;
 
     // Attack & support behavior identifiers
-    public static final Identifier BEHAVIOR_BALLISTIC = SilenceTurrets.id("ballistic");
-    public static final Identifier BEHAVIOR_CANNON = SilenceTurrets.id("cannon");
-    public static final Identifier BEHAVIOR_CROSSBOW = SilenceTurrets.id("crossbow");
-    public static final Identifier BEHAVIOR_SUPER_CROSSBOW = SilenceTurrets.id("super_crossbow");
-    public static final Identifier BEHAVIOR_HEAVY_CROSSBOW = SilenceTurrets.id("heavy_crossbow");
-    public static final Identifier BEHAVIOR_ICE_CANNON = SilenceTurrets.id("ice_cannon");
-    public static final Identifier BEHAVIOR_HURRICANE = SilenceTurrets.id("hurricane");
-    public static final Identifier BEHAVIOR_DART_BURST = SilenceTurrets.id("dart_burst");
-    public static final Identifier BEHAVIOR_GIANT_DART = SilenceTurrets.id("giant_dart");
-    public static final Identifier BEHAVIOR_SENTRY_GUN = SilenceTurrets.id("sentry_gun");
-    public static final Identifier BEHAVIOR_CANDY = SilenceTurrets.id("candy");
-    public static final Identifier BEHAVIOR_FIREWORK_AOE = SilenceTurrets.id("firework_aoe");
-    public static final Identifier BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
-    public static final Identifier BEHAVIOR_RAPID_ELECTRO = SilenceTurrets.id("rapid_electro");
-    public static final Identifier BEHAVIOR_BALL_LIGHTNING = SilenceTurrets.id("ball_lightning");
-    public static final Identifier BEHAVIOR_PLASMA_TURRET = SilenceTurrets.id("plasma_turret");
-    public static final Identifier BEHAVIOR_PLASMA_RAIL = SilenceTurrets.id("plasma_rail");
-    public static final Identifier BEHAVIOR_BLACK_HOLE = SilenceTurrets.id("black_hole");
-    public static final Identifier BEHAVIOR_ACID_SPRAY = SilenceTurrets.id("acid_spray");
-    public static final Identifier BEHAVIOR_ACID_EATER = SilenceTurrets.id("acid_eater");
-    public static final Identifier BEHAVIOR_ACID_CROSSBOW = SilenceTurrets.id("acid_crossbow");
-    public static final Identifier BEHAVIOR_ACID_MORTAR = SilenceTurrets.id("acid_mortar");
-    public static final Identifier BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
-    public static final Identifier BEHAVIOR_SOUL_BALLISTA = SilenceTurrets.id("soul_ballista");
-    public static final Identifier BEHAVIOR_STICKY_BOMB = SilenceTurrets.id("sticky_bomb");
-    public static final Identifier BEHAVIOR_AMETHYST_CANNON = SilenceTurrets.id("amethyst_cannon");
-    public static final Identifier BEHAVIOR_TYRANT_DUAL = SilenceTurrets.id("tyrant_dual");
-    public static final Identifier BEHAVIOR_CLOUD_CANNON = SilenceTurrets.id("cloud_cannon");
-    public static final Identifier BEHAVIOR_HEALING_PYLON = SilenceTurrets.id("healing_pylon");
-    public static final Identifier BEHAVIOR_ALCHEMIST_BREW = SilenceTurrets.id("alchemist_brew");
-    public static final Identifier BEHAVIOR_TACTICAL_RADAR = SilenceTurrets.id("tactical_radar");
-    public static final Identifier BEHAVIOR_CLOCKWORK_BARRACKS = SilenceTurrets.id("clockwork_barracks");
-    public static final Identifier BEHAVIOR_SPIKE_FACTORY = SilenceTurrets.id("spike_factory");
-    public static final Identifier BEHAVIOR_EAGLE_ARTILLERY = SilenceTurrets.id("eagle_artillery");
-    public static final Identifier BEHAVIOR_SCATTERSHOT = SilenceTurrets.id("scattershot");
-    public static final Identifier BEHAVIOR_AIR_SWEEPER = SilenceTurrets.id("air_sweeper");
-    public static final Identifier BEHAVIOR_SPARKY_CANNON = SilenceTurrets.id("sparky_cannon");
-    public static final Identifier BEHAVIOR_LOG_LAUNCHER = SilenceTurrets.id("log_launcher");
-    public static final Identifier BEHAVIOR_GLAIVE_RICOCHET = SilenceTurrets.id("glaive_ricochet");
-    public static final Identifier BEHAVIOR_MAGNETIC_DISARMER = SilenceTurrets.id("magnetic_disarmer");
+    public static final ResourceLocation BEHAVIOR_BALLISTIC = SilenceTurrets.id("ballistic");
+    public static final ResourceLocation BEHAVIOR_CANNON = SilenceTurrets.id("cannon");
+    public static final ResourceLocation BEHAVIOR_CROSSBOW = SilenceTurrets.id("crossbow");
+    public static final ResourceLocation BEHAVIOR_SUPER_CROSSBOW = SilenceTurrets.id("super_crossbow");
+    public static final ResourceLocation BEHAVIOR_HEAVY_CROSSBOW = SilenceTurrets.id("heavy_crossbow");
+    public static final ResourceLocation BEHAVIOR_ICE_CANNON = SilenceTurrets.id("ice_cannon");
+    public static final ResourceLocation BEHAVIOR_HURRICANE = SilenceTurrets.id("hurricane");
+    public static final ResourceLocation BEHAVIOR_DART_BURST = SilenceTurrets.id("dart_burst");
+    public static final ResourceLocation BEHAVIOR_GIANT_DART = SilenceTurrets.id("giant_dart");
+    public static final ResourceLocation BEHAVIOR_SENTRY_GUN = SilenceTurrets.id("sentry_gun");
+    public static final ResourceLocation BEHAVIOR_CANDY = SilenceTurrets.id("candy");
+    public static final ResourceLocation BEHAVIOR_FIREWORK_AOE = SilenceTurrets.id("firework_aoe");
+    public static final ResourceLocation BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
+    public static final ResourceLocation BEHAVIOR_RAPID_ELECTRO = SilenceTurrets.id("rapid_electro");
+    public static final ResourceLocation BEHAVIOR_BALL_LIGHTNING = SilenceTurrets.id("ball_lightning");
+    public static final ResourceLocation BEHAVIOR_PLASMA_TURRET = SilenceTurrets.id("plasma_turret");
+    public static final ResourceLocation BEHAVIOR_PLASMA_RAIL = SilenceTurrets.id("plasma_rail");
+    public static final ResourceLocation BEHAVIOR_BLACK_HOLE = SilenceTurrets.id("black_hole");
+    public static final ResourceLocation BEHAVIOR_ACID_SPRAY = SilenceTurrets.id("acid_spray");
+    public static final ResourceLocation BEHAVIOR_ACID_EATER = SilenceTurrets.id("acid_eater");
+    public static final ResourceLocation BEHAVIOR_ACID_CROSSBOW = SilenceTurrets.id("acid_crossbow");
+    public static final ResourceLocation BEHAVIOR_ACID_MORTAR = SilenceTurrets.id("acid_mortar");
+    public static final ResourceLocation BEHAVIOR_HELLRAISER = SilenceTurrets.id("hellraiser_beam");
+    public static final ResourceLocation BEHAVIOR_SOUL_BALLISTA = SilenceTurrets.id("soul_ballista");
+    public static final ResourceLocation BEHAVIOR_STICKY_BOMB = SilenceTurrets.id("sticky_bomb");
+    public static final ResourceLocation BEHAVIOR_AMETHYST_CANNON = SilenceTurrets.id("amethyst_cannon");
+    public static final ResourceLocation BEHAVIOR_TYRANT_DUAL = SilenceTurrets.id("tyrant_dual");
+    public static final ResourceLocation BEHAVIOR_CLOUD_CANNON = SilenceTurrets.id("cloud_cannon");
+    public static final ResourceLocation BEHAVIOR_HEALING_PYLON = SilenceTurrets.id("healing_pylon");
+    public static final ResourceLocation BEHAVIOR_ALCHEMIST_BREW = SilenceTurrets.id("alchemist_brew");
+    public static final ResourceLocation BEHAVIOR_TACTICAL_RADAR = SilenceTurrets.id("tactical_radar");
+    public static final ResourceLocation BEHAVIOR_CLOCKWORK_BARRACKS = SilenceTurrets.id("clockwork_barracks");
+    public static final ResourceLocation BEHAVIOR_SPIKE_FACTORY = SilenceTurrets.id("spike_factory");
+    public static final ResourceLocation BEHAVIOR_EAGLE_ARTILLERY = SilenceTurrets.id("eagle_artillery");
+    public static final ResourceLocation BEHAVIOR_SCATTERSHOT = SilenceTurrets.id("scattershot");
+    public static final ResourceLocation BEHAVIOR_AIR_SWEEPER = SilenceTurrets.id("air_sweeper");
+    public static final ResourceLocation BEHAVIOR_SPARKY_CANNON = SilenceTurrets.id("sparky_cannon");
+    public static final ResourceLocation BEHAVIOR_LOG_LAUNCHER = SilenceTurrets.id("log_launcher");
+    public static final ResourceLocation BEHAVIOR_GLAIVE_RICOCHET = SilenceTurrets.id("glaive_ricochet");
+    public static final ResourceLocation BEHAVIOR_MAGNETIC_DISARMER = SilenceTurrets.id("magnetic_disarmer");
 
     // --- 1. DRIVING / MECHANICAL FACTION ---
     public static final TurretDefinition CANNON_LV1 = turret("cannon_level1", TurretFaction.DRIVING, 1, 20, 10, 4.0, 4.0, 44, 16, 1.7F, BEHAVIOR_CANNON, "cannon_level1", "cannon_level1.png");
@@ -205,7 +205,7 @@ public final class TurretDefinitions {
     private static TurretDefinition special(String path, TurretFaction faction, int tier,
                                             double hp, double armor, double dmg, double maxDmg,
                                             int cooldown, double range, float projSpeed,
-                                            Identifier behavior, String modelKey, String texFile,
+                                            ResourceLocation behavior, String modelKey, String texFile,
                                             boolean hostile, boolean trainingDummy) {
         return register(new TurretDefinition(
                 SilenceTurrets.id(path), faction, tier, hp, armor, dmg, maxDmg,
@@ -219,7 +219,7 @@ public final class TurretDefinitions {
     private static TurretDefinition turret(String path, TurretFaction faction, int tier,
                                            double hp, double armor, double dmg, double maxDmg,
                                            int cooldown, double range, float projSpeed,
-                                           Identifier behavior, String modelKey, String texFile) {
+                                           ResourceLocation behavior, String modelKey, String texFile) {
         return register(new TurretDefinition(
                 SilenceTurrets.id(path), faction, tier, hp, armor, dmg, maxDmg,
                 cooldown, range, projSpeed, behavior,
@@ -246,7 +246,7 @@ public final class TurretDefinitions {
         return definition;
     }
 
-    public static synchronized void applyDatapackOverrides(Map<Identifier, TurretDefinition> overrides) {
+    public static synchronized void applyDatapackOverrides(Map<ResourceLocation, TurretDefinition> overrides) {
         ACTIVE.clear();
         ACTIVE.putAll(BUILTIN);
         ACTIVE.putAll(overrides);
@@ -263,11 +263,11 @@ public final class TurretDefinitions {
         return reloadGeneration;
     }
 
-    public static TurretDefinition getOrDefault(Identifier id) {
+    public static TurretDefinition getOrDefault(ResourceLocation id) {
         return ACTIVE.getOrDefault(id, BUILTIN.getOrDefault(id, CANNON_LV1));
     }
 
-    public static boolean contains(Identifier id) {
+    public static boolean contains(ResourceLocation id) {
         return ACTIVE.containsKey(id);
     }
 

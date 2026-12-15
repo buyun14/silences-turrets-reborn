@@ -6,9 +6,15 @@
     "C  "
   ],
   "key": {
-    "F": "minecraft:flint_and_steel",
-    "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot"
+    "F": {
+      "item": "minecraft:flint_and_steel"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
   },
   "result": {
     "id": "silence_turrets:welding_torch"

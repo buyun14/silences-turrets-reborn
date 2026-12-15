@@ -6,9 +6,15 @@
     "III"
   ],
   "key": {
-    "R": "minecraft:redstone",
-    "I": "minecraft:iron_ingot",
-    "T": "minecraft:tnt"
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    }
   },
   "result": {
     "id": "silence_turrets:tactical_landmine",

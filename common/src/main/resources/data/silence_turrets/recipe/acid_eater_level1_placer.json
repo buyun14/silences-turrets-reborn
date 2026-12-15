@@ -6,9 +6,15 @@
     "CCC"
   ],
   "key": {
-    "S": "minecraft:slime_ball",
-    "A": "minecraft:copper_ingot",
-    "C": "silence_turrets:acid_core_1"
+    "S": {
+      "item": "minecraft:slime_ball"
+    },
+    "A": {
+      "item": "minecraft:copper_ingot"
+    },
+    "C": {
+      "item": "silence_turrets:acid_core_1"
+    }
   },
   "result": {
     "id": "silence_turrets:acid_eater_level1_placer"

@@ -6,10 +6,18 @@
     "AAA"
   ],
   "key": {
-    "B": "minecraft:slime_block",
-    "A": "minecraft:copper_block",
-    "C": "silence_turrets:acid_core_2",
-    "T": "silence_turrets:acid_eater_level1_placer"
+    "B": {
+      "item": "minecraft:slime_block"
+    },
+    "A": {
+      "item": "minecraft:copper_block"
+    },
+    "C": {
+      "item": "silence_turrets:acid_core_2"
+    },
+    "T": {
+      "item": "silence_turrets:acid_eater_level1_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:acid_eater_level2_placer"

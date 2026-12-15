@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,9 +29,9 @@ public class VendingMachineBlock extends Block {
     }
 
     @Override
-    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
-        if (ModContent.COIN == null) return InteractionResult.PASS;
+        if (ModContent.COIN == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         // Exchange currency into coins (matching original Configuration1 values: diamond=6, gold=2, prop=1)
         int coinYield = 0;
@@ -47,10 +47,10 @@ public class VendingMachineBlock extends Block {
             if (level instanceof ServerLevel serverLevel) {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 ItemStack coins = new ItemStack(ModContent.COIN.get(), coinYield);
-                if (!player.getInventory().add(coins)) player.spawnAtLocation(serverLevel, coins);
-                player.sendOverlayMessage(Component.literal("+" + coinYield + " ").append(coins.getHoverName()));
+                if (!player.getInventory().add(coins)) player.spawnAtLocation(coins);
+                player.displayClientMessage(Component.literal("+" + coinYield + " ").append(coins.getHoverName()), true);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
 
         // Spend 4 Coins to roll a turret module
@@ -68,10 +68,10 @@ public class VendingMachineBlock extends Block {
                 );
                 Item rolled = pool.get(serverLevel.getRandom().nextInt(pool.size())).get();
                 ItemStack reward = new ItemStack(rolled);
-                if (!player.getInventory().add(reward)) player.spawnAtLocation(serverLevel, reward);
-                player.sendOverlayMessage(Component.literal("Dispensed: ").append(reward.getHoverName()));
+                if (!player.getInventory().add(reward)) player.spawnAtLocation(reward);
+                player.displayClientMessage(Component.literal("Dispensed: ").append(reward.getHoverName()), true);
             }
-            return InteractionResult.SUCCESS;
+            return ItemInteractionResult.SUCCESS;
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hit);

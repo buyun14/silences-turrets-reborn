@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.ITurretModule;
@@ -27,7 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -57,8 +59,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -243,7 +243,7 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public TurretDefinition getDefinition() {
-        Identifier syncedId = Identifier.tryParse(this.entityData.get(DATA_DEFINITION_ID));
+        ResourceLocation syncedId = ResourceLocation.tryParse(this.entityData.get(DATA_DEFINITION_ID));
         int gen = TurretDefinitions.reloadGeneration();
         if (syncedId != null && (!syncedId.equals(cachedDefinition.id()) || gen != lastDefGeneration)) {
             cachedDefinition = TurretDefinitions.getOrDefault(syncedId);
@@ -371,9 +371,9 @@ public class BaseTurretEntity extends PathfinderMob {
         boolean next = !isInfernoMultiMode();
         setInfernoMultiMode(next);
         if (actor != null) {
-            actor.sendOverlayMessage(Component.translatable(next
+            actor.displayClientMessage(Component.translatable(next
                     ? "message.silence_turrets.inferno_mode_multi"
-                    : "message.silence_turrets.inferno_mode_single"));
+                    : "message.silence_turrets.inferno_mode_single"), true);
             if (!TurretConfig.muteTurretSounds() && this.level() instanceof ServerLevel sl) {
                 sl.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
                         SoundSource.BLOCKS, 0.7F, next ? 1.35F : 0.85F);
@@ -1111,20 +1111,20 @@ public class BaseTurretEntity extends PathfinderMob {
         if (!target.isAlive() || damage <= 0.0) {
             return;
         }
-        target.setInvulnerableTime(0);
+        target.invulnerableTime = 0;
         boolean hit;
         if (cryo) {
-            hit = target.hurtServer(level, level.damageSources().freeze(), (float) damage);
+            hit = target.hurt(level.damageSources().freeze(), (float) damage);
             if (!hit && target.isAlive()) {
-                target.setInvulnerableTime(0);
+                target.invulnerableTime = 0;
                 // Fallback for freeze-immune mobs (e.g. Strays) so Cryo Inferno still burns through with frost-magic
-                hit = target.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) (damage * 0.75));
+                hit = target.hurt(level.damageSources().indirectMagic(this, this), (float) (damage * 0.75));
             }
         } else {
-            hit = target.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) damage);
+            hit = target.hurt(level.damageSources().indirectMagic(this, this), (float) damage);
         }
         if (target.isAlive()) {
-            target.setInvulnerableTime(0);
+            target.invulnerableTime = 0;
         }
 
         if (hit) {
@@ -1145,7 +1145,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 int freezeCap = target.getTicksRequiredToFreeze() + 140;
                 target.setTicksFrozen(Math.min(freezeCap, target.getTicksFrozen() + (stage == 3 ? 34 : 22)));
                 int slowAmp = stage == 1 ? 0 : (stage == 2 ? 1 : 3);
-                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, slowAmp, false, true));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, slowAmp, false, true));
                 if (stage >= 2 && ModContent.HYPOTHERMIA != null) {
                     target.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80,
                             stage == 3 ? (1 + tier / 2) : 0, false, true));
@@ -1181,20 +1181,20 @@ public class BaseTurretEntity extends PathfinderMob {
         AABB box = new AABB(center, center).inflate(radius);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && e != this && TurretTargeting.isValidTarget(this, e, stats.range() + 4.0))) {
-            victim.setInvulnerableTime(0);
+            victim.invulnerableTime = 0;
             DamageSource src = cryo
                     ? level.damageSources().freeze()
                     : level.damageSources().indirectMagic(this, this);
-            boolean hit = victim.hurtServer(level, src, (float) blastDmg);
+            boolean hit = victim.hurt(src, (float) blastDmg);
             if (!hit && cryo && victim.isAlive()) {
-                victim.setInvulnerableTime(0);
-                victim.hurtServer(level, level.damageSources().indirectMagic(this, this), (float) (blastDmg * 0.75));
+                victim.invulnerableTime = 0;
+                victim.hurt(level.damageSources().indirectMagic(this, this), (float) (blastDmg * 0.75));
             }
             if (victim.isAlive()) {
-                victim.setInvulnerableTime(0);
+                victim.invulnerableTime = 0;
                 if (cryo) {
                     victim.setTicksFrozen(Math.min(victim.getTicksRequiredToFreeze() + 140, victim.getTicksFrozen() + 60));
-                    victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 2, false, true));
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2, false, true));
                     if (ModContent.HYPOTHERMIA != null) {
                         victim.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 100, 1, false, true));
                     }
@@ -1460,7 +1460,7 @@ public class BaseTurretEntity extends PathfinderMob {
         for (String part : parts) {
             try {
                 int id = Integer.parseInt(part.trim());
-                Entity target = this.level().getEntity(id);
+                Entity target = this.level() instanceof ServerLevel sl ? sl.getEntity(id) : null;
                 if (target != null && target.isAlive()) {
                     Vec3 hitPos = target.getBoundingBox().getCenter();
                     double jx = (this.random.nextDouble() - 0.5) * 0.45;
@@ -1495,7 +1495,10 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         // Block same-side turret friendly fire, drown, fall, suffocation, cactus
         Entity attacker = source.getEntity();
         TurretDefinition def = getDefinition();
@@ -1518,7 +1521,7 @@ public class BaseTurretEntity extends PathfinderMob {
             this.setHealth(this.getMaxHealth());
             float beforeHp = this.getHealth();
             float safeAmount = Math.min(amount, beforeHp - 1.0F);
-            boolean dummyResult = super.hurtServer(level, source, safeAmount);
+            boolean dummyResult = super.hurt(source, safeAmount);
             if (dummyResult) {
                 float postArmorHit = Math.max(0.0F, beforeHp - this.getHealth());
                 if (amount > safeAmount && safeAmount > 0.0F) {
@@ -1538,7 +1541,7 @@ public class BaseTurretEntity extends PathfinderMob {
                         "[Test Robot | Armor: %d] Hit: %.2f | DPS: %.1f | Total: %.1f",
                         armorVal, postArmorHit, dps, this.dummyWindowDamage));
                 for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(24.0))) {
-                    player.sendOverlayMessage(readout);
+                    player.displayClientMessage(readout, true);
                 }
             }
             return dummyResult;
@@ -1562,7 +1565,7 @@ public class BaseTurretEntity extends PathfinderMob {
 
         // Native armor protection mitigation (replaces MCreator enchanted-helmet hack!)
         float mitigated = (float) (amount * (1.0 - stats.protectionPercent()));
-        boolean result = super.hurtServer(level, source, mitigated);
+        boolean result = super.hurt(source, mitigated);
 
         // Authentic CR Sparky counterplay: heavy blast/zap shocks reset 2 charge stages!
         if (result && TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(def.attackBehaviorId())
@@ -1577,7 +1580,7 @@ public class BaseTurretEntity extends PathfinderMob {
 
         if (result && attacker instanceof LivingEntity livingAttacker && !(attacker instanceof Player)) {
             if (stats.spikeDamage() > 0.0) {
-                livingAttacker.hurtServer(level, level.damageSources().thorns(this), (float) stats.spikeDamage());
+                livingAttacker.hurt(level.damageSources().thorns(this), (float) stats.spikeDamage());
                 if (!livingAttacker.isAlive()) {
                     onTurretKill(level, livingAttacker);
                 }
@@ -1617,7 +1620,7 @@ public class BaseTurretEntity extends PathfinderMob {
         if (this.random.nextDouble() < dropChance) {
             Item shard = pickRandomTechShard();
             if (shard != null) {
-                this.spawnAtLocation(level, new ItemStack(shard), 0.6F);
+                this.spawnAtLocation(new ItemStack(shard));
             }
         }
         // Sustainable survival Soul drop from Nether turrets or Soul Burning kills
@@ -1625,7 +1628,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING))
                 || level.dimension() == Level.NETHER;
         if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < TurretConfig.soulDropChance()) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.SOUL.get()), 0.5F);
+            this.spawnAtLocation(new ItemStack(ModContent.SOUL.get()));
         }
     }
 
@@ -1654,12 +1657,12 @@ public class BaseTurretEntity extends PathfinderMob {
                 placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
             }
         }
-        this.spawnAtLocation(level, placer, 0.5F);
+        this.spawnAtLocation(placer);
 
         for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
             ItemStack stack = inventory.removeItemNoUpdate(slot);
             if (!stack.isEmpty()) {
-                this.spawnAtLocation(level, stack, 0.5F);
+                this.spawnAtLocation(stack);
             }
         }
 
@@ -1704,20 +1707,20 @@ public class BaseTurretEntity extends PathfinderMob {
 
     private void dropHostileSalvage(ServerLevel level) {
         if (ModContent.COIN != null) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.COIN.get(), 1 + this.random.nextInt(2)), 0.5F);
+            this.spawnAtLocation(new ItemStack(ModContent.COIN.get(), 1 + this.random.nextInt(2)));
         }
         if (ModContent.PRECISION_COMPONENTS_1 != null) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.PRECISION_COMPONENTS_1.get()), 0.5F);
+            this.spawnAtLocation(new ItemStack(ModContent.PRECISION_COMPONENTS_1.get()));
         }
         if (ModContent.DRIVING_CORE_2 != null && this.random.nextDouble() < 0.25) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.DRIVING_CORE_2.get()), 0.5F);
+            this.spawnAtLocation(new ItemStack(ModContent.DRIVING_CORE_2.get()));
         }
         if (this.random.nextDouble() < 0.35 && ModContent.POWER_CHIP_1 != null) {
             Item[] chips = new Item[] {
                     ModContent.POWER_CHIP_1.get(), ModContent.QUICK_LOADING_1.get(),
                     ModContent.FURY_CHIP_1.get(), ModContent.PIERCING_1.get(), ModContent.OVERLOAD_1.get()
             };
-            this.spawnAtLocation(level, new ItemStack(chips[this.random.nextInt(chips.length)]), 0.5F);
+            this.spawnAtLocation(new ItemStack(chips[this.random.nextInt(chips.length)]));
         }
     }
 
@@ -1740,11 +1743,11 @@ public class BaseTurretEntity extends PathfinderMob {
                             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                         ItemStack worn = this.getItemBySlot(eq);
                         if (!worn.isEmpty()) {
-                            this.spawnAtLocation(sp.level(), worn.copy(), 0.5F);
+                            this.spawnAtLocation(worn.copy());
                             this.setItemSlot(eq, ItemStack.EMPTY);
                         }
                     }
-                    disassemble(sp.level(), false);
+                    disassemble(sp.serverLevel(), false);
                 } else {
                     EquipmentSlot armorSlot = this.getEquipmentSlotForItem(held);
                     if (!held.isEmpty() && armorSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
@@ -1754,13 +1757,13 @@ public class BaseTurretEntity extends PathfinderMob {
                             held.shrink(1);
                         }
                         if (!previous.isEmpty() && !player.getInventory().add(previous)) {
-                            this.spawnAtLocation(sp.level(), previous, 0.5F);
+                            this.spawnAtLocation(previous);
                         }
-                        sp.sendOverlayMessage(Component.literal("[Test Robot] Equipped armor (Armor: " + this.getArmorValue() + ")"));
+                        sp.displayClientMessage(Component.literal("[Test Robot] Equipped armor (Armor: " + this.getArmorValue() + ")"), true);
                     } else {
                         this.setHealth(this.getMaxHealth());
                         this.dummyWindowDamage = 0.0;
-                        sp.sendOverlayMessage(Component.literal("[Test Robot | Armor: " + this.getArmorValue() + "] DPS reset. Right-click with armor to equip, Shift+Right-Click to pack."));
+                        sp.displayClientMessage(Component.literal("[Test Robot | Armor: " + this.getArmorValue() + "] DPS reset. Right-click with armor to equip, Shift+Right-Click to pack."), true);
                     }
                 }
             }
@@ -1776,7 +1779,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 if (repair > 0) {
                     held.setDamageValue(held.getDamageValue() - repair);
                     this.setHealth(Math.max(1.0F, this.getHealth() - repair * 0.5F));
-                    sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+                    sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
                             this.getX(), this.getY() + 1.0, this.getZ(), 5, 0.3, 0.3, 0.3, 0.03);
                     return InteractionResult.SUCCESS;
                 }
@@ -1803,14 +1806,14 @@ public class BaseTurretEntity extends PathfinderMob {
                         if (isHoney) {
                             ItemStack bottle = new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE);
                             if (!player.getInventory().add(bottle)) {
-                                this.spawnAtLocation(sp.level(), bottle, 0.5F);
+                                this.spawnAtLocation(bottle);
                             }
                         }
                     }
-                    sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
                             this.getX(), this.getY() + 0.9, this.getZ(), 6, 0.3, 0.3, 0.3, 0.04);
-                    sp.sendOverlayMessage(Component.literal(String.format(
-                            "[Candy Turret] Sugar Speed Boost: +%.0f%%", this.candySugarBoost * 100.0)));
+                    sp.displayClientMessage(Component.literal(String.format(
+                            "[Candy Turret] Sugar Speed Boost: +%.0f%%", this.candySugarBoost * 100.0)), true);
                 }
             }
             return InteractionResult.SUCCESS;
@@ -1827,11 +1830,11 @@ public class BaseTurretEntity extends PathfinderMob {
             if (player instanceof ServerPlayer sp) {
                 boolean next = !isEagleAlwaysAlert();
                 setEagleAlwaysAlert(next);
-                sp.sendOverlayMessage(Component.translatable(next
+                sp.displayClientMessage(Component.translatable(next
                         ? "message.silence_turrets.eagle_mode_always"
-                        : "message.silence_turrets.eagle_mode_threat"));
+                        : "message.silence_turrets.eagle_mode_threat"), true);
                 if (!TurretConfig.muteTurretSounds()) {
-                    sp.level().playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                    sp.serverLevel().playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
                             SoundSource.BLOCKS, 0.75F, next ? 1.35F : 0.9F);
                 }
             }
@@ -1846,15 +1849,15 @@ public class BaseTurretEntity extends PathfinderMob {
                 else look = look.normalize();
                 BlockPos rally = BlockPos.containing(this.getX() + look.x * 5.0, this.getY(), this.getZ() + look.z * 5.0);
                 setBarracksRallyPos(rally);
-                for (ClockworkGuardEntity g : sp.level().getEntitiesOfClass(ClockworkGuardEntity.class, this.getBoundingBox().inflate(20.0))) {
+                for (ClockworkGuardEntity g : sp.serverLevel().getEntitiesOfClass(ClockworkGuardEntity.class, this.getBoundingBox().inflate(20.0))) {
                     if (this.getUUID().equals(g.getOwnerTurretUuid())) {
                         g.setRallyPos(rally);
                     }
                 }
-                sp.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, rally.getX() + 0.5, rally.getY() + 0.8, rally.getZ() + 0.5,
+                sp.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, rally.getX() + 0.5, rally.getY() + 0.8, rally.getZ() + 0.5,
                         10, 0.4, 0.4, 0.4, 0.04);
-                sp.sendOverlayMessage(Component.translatable("message.silence_turrets.barracks_rally_set",
-                        rally.getX(), rally.getY(), rally.getZ()));
+                sp.displayClientMessage(Component.translatable("message.silence_turrets.barracks_rally_set",
+                        rally.getX(), rally.getY(), rally.getZ()), true);
             }
             return InteractionResult.SUCCESS;
         }
@@ -1885,44 +1888,44 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        output.putString("TurretDefinition", getDefinition().id().toString());
-        output.putInt("TargetMode", getTargetMode().id());
-        output.putInt("TargetPriority", getTargetPriority().id());
-        output.putBoolean("InfernoMultiMode", isInfernoMultiMode());
-        output.putBoolean("EagleAlwaysAlert", isEagleAlwaysAlert());
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("TurretDefinition", getDefinition().id().toString());
+        tag.putInt("TargetMode", getTargetMode().id());
+        tag.putInt("TargetPriority", getTargetPriority().id());
+        tag.putBoolean("InfernoMultiMode", isInfernoMultiMode());
+        tag.putBoolean("EagleAlwaysAlert", isEagleAlwaysAlert());
         if (this.barracksRallyPos != null) {
-            output.putLong("BarracksRallyPos", this.barracksRallyPos.asLong());
+            tag.putLong("BarracksRallyPos", this.barracksRallyPos.asLong());
         }
         if (this.basePos != null) {
-            output.putLong("BasePos", this.basePos.asLong());
+            tag.putLong("BasePos", this.basePos.asLong());
         }
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             items.set(i, inventory.getItem(i));
         }
-        ContainerHelper.saveAllItems(output, items);
+        ContainerHelper.saveAllItems(tag, items, this.registryAccess());
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        String defStr = input.getStringOr("TurretDefinition", TurretDefinitions.CANNON_LV1.id().toString());
-        Identifier parsed = Identifier.tryParse(defStr);
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        String defStr = tag.contains("TurretDefinition") ? tag.getString("TurretDefinition") : TurretDefinitions.CANNON_LV1.id().toString();
+        ResourceLocation parsed = ResourceLocation.tryParse(defStr);
         if (parsed != null) {
             setDefinition(TurretDefinitions.getOrDefault(parsed));
         }
-        setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
-        setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
-        setInfernoMultiMode(input.getBooleanOr("InfernoMultiMode", false));
-        setEagleAlwaysAlert(input.getBooleanOr("EagleAlwaysAlert", false));
-        long savedRally = input.getLongOr("BarracksRallyPos", Long.MIN_VALUE);
+        setTargetMode(TargetMode.byId(tag.contains("TargetMode") ? tag.getInt("TargetMode") : TargetMode.HOSTILE_ONLY.id()));
+        setTargetPriority(TargetPriority.byId(tag.contains("TargetPriority") ? tag.getInt("TargetPriority") : TargetPriority.CLOSEST.id()));
+        setInfernoMultiMode(tag.contains("InfernoMultiMode") ? tag.getBoolean("InfernoMultiMode") : false);
+        setEagleAlwaysAlert(tag.contains("EagleAlwaysAlert") ? tag.getBoolean("EagleAlwaysAlert") : false);
+        long savedRally = tag.contains("BarracksRallyPos") ? tag.getLong("BarracksRallyPos") : Long.MIN_VALUE;
         this.barracksRallyPos = savedRally != Long.MIN_VALUE ? BlockPos.of(savedRally) : null;
-        long savedBase = input.getLongOr("BasePos", Long.MIN_VALUE);
+        long savedBase = tag.contains("BasePos") ? tag.getLong("BasePos") : Long.MIN_VALUE;
         this.basePos = savedBase != Long.MIN_VALUE ? BlockPos.of(savedBase) : null;
         NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(input, items);
+        ContainerHelper.loadAllItems(tag, items, this.registryAccess());
         // Backwards-compatible migration: move armor stored in legacy slot 2 into slot 3
         if (items.get(SLOT_ARMOR_OR_MODULE).isEmpty() && items.get(SLOT_MODULE_2).getItem() instanceof ITurretArmor) {
             items.set(SLOT_ARMOR_OR_MODULE, items.get(SLOT_MODULE_2));

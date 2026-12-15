@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * Composable turret chip / counter item implementing ITurretModule.
@@ -47,16 +46,15 @@ public class TurretModuleItem extends Item implements ITurretModule {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
-                                Consumer<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, display, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
         TurretStatsBuilder probe = new TurretStatsBuilder();
         applyModifiers(stack, probe);
-        tooltip.accept(Component.translatable(slotKind == SlotKind.COUNTER
+        tooltip.add(Component.translatable(slotKind == SlotKind.COUNTER
                 ? "tooltip.silence_turrets.slot.counter"
                 : "tooltip.silence_turrets.slot.chip").withStyle(ChatFormatting.YELLOW));
         for (String line : describeModifiers(probe)) {
-            tooltip.accept(Component.literal(line).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
         }
     }
 

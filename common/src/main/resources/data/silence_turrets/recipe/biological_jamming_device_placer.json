@@ -6,11 +6,21 @@
     "SSS"
   ],
   "key": {
-    "E": "minecraft:ender_pearl",
-    "C": "silence_turrets:driving_core_2",
-    "R": "minecraft:redstone_torch",
-    "I": "minecraft:iron_block",
-    "S": "minecraft:smooth_stone"
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_2"
+    },
+    "R": {
+      "item": "minecraft:redstone_torch"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "S": {
+      "item": "minecraft:smooth_stone"
+    }
   },
   "result": {
     "id": "silence_turrets:biological_jamming_device_placer"

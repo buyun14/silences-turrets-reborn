@@ -68,15 +68,20 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
@@ -144,7 +149,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
                 .sized(width, height)
                 .clientTrackingRange(trackingRange)
                 .updateInterval(updateInterval)
-                .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id(name)));
+                .build(name);
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, SilenceTurrets.id(name), type);
     }
 
@@ -224,21 +229,21 @@ public final class SilenceTurretsFabric implements ModInitializer {
         simpleBlockItem("variety_store", varietyStore);
         simpleBlockItem("research_table", researchTable);
         simpleBlockItem("laboratory", laboratory);
-        item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p.useBlockDescriptionPrefix()));
-        item("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst, p.useBlockDescriptionPrefix()));
-        item("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst, p.useBlockDescriptionPrefix()));
-        item("frost_catalyst", p -> new CatalystBlockItem(frostCatalyst, p.useBlockDescriptionPrefix()));
-        item("tactical_landmine", p -> new TacticalTrapBlockItem(landmine, p.useBlockDescriptionPrefix()));
-        item("spring_trap_pad", p -> new TacticalTrapBlockItem(springPad, p.useBlockDescriptionPrefix()));
-        item("defense_raid_beacon", p -> new DefenseRaidBeaconBlockItem(raidBeacon, p.useBlockDescriptionPrefix()));
+        item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p));
+        item("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst, p));
+        item("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst, p));
+        item("frost_catalyst", p -> new CatalystBlockItem(frostCatalyst, p));
+        item("tactical_landmine", p -> new TacticalTrapBlockItem(landmine, p));
+        item("spring_trap_pad", p -> new TacticalTrapBlockItem(springPad, p));
+        item("defense_raid_beacon", p -> new DefenseRaidBeaconBlockItem(raidBeacon, p));
 
         // Block Entities (3)
         BlockEntityType<TurretBaseBlockEntity> baseBe = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                SilenceTurrets.id("turret_base"), FabricBlockEntityTypeBuilder.create(TurretBaseBlockEntity::new, turretBase).build());
+                SilenceTurrets.id("turret_base"), BlockEntityType.Builder.of(TurretBaseBlockEntity::new, turretBase).build(null));
         BlockEntityType<TeslaTowerBlockEntity> teslaBe = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                SilenceTurrets.id("tesla_electric_tower"), FabricBlockEntityTypeBuilder.create(TeslaTowerBlockEntity::new, teslaTower).build());
+                SilenceTurrets.id("tesla_electric_tower"), BlockEntityType.Builder.of(TeslaTowerBlockEntity::new, teslaTower).build(null));
         BlockEntityType<TrapCopperBulbBlockEntity> trapBe = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                SilenceTurrets.id("trap_copper_bulb"), FabricBlockEntityTypeBuilder.create(TrapCopperBulbBlockEntity::new, trapBulb).build());
+                SilenceTurrets.id("trap_copper_bulb"), BlockEntityType.Builder.of(TrapCopperBulbBlockEntity::new, trapBulb).build(null));
         ModContent.TURRET_BASE_BE = () -> baseBe;
         ModContent.TESLA_TOWER_BE = () -> teslaBe;
         ModContent.TRAP_COPPER_BULB_BE = () -> trapBe;
@@ -428,7 +433,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.TECH_RANGE_SHARD = supplier(item("tech_range_shard", Item::new));
 
         // Creative Tab
-        CreativeModeTab tab = FabricCreativeModeTab.builder()
+        CreativeModeTab tab = FabricItemGroup.builder()
                 .title(Component.translatable("itemGroup.silence_turrets.main"))
                 .icon(() -> new ItemStack(ModContent.getPlacerFor(TurretDefinitions.CANNON_LV1)))
                 .displayItems((params, output) -> ALL_ITEMS.forEach(output::accept))
@@ -439,8 +444,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
     // ---------------------------------------------------------------- wiring
 
     private void registerNetworking() {
-        PayloadTypeRegistry.serverboundPlay().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> TurretActionPayload.handleServer(payload, context.player())));
     }
@@ -451,13 +456,25 @@ public final class SilenceTurretsFabric implements ModInitializer {
     }
 
     private void registerReloadListener() {
-        ResourceLoader.get(PackType.SERVER_DATA)
-                .registerReloadListener(SilenceTurrets.id("turret_definitions"),
-                        new TurretDefinitionReloadListener());
+        TurretDefinitionReloadListener delegate = new TurretDefinitionReloadListener();
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new IdentifiableResourceReloadListener() {
+            @Override
+            public ResourceLocation getFabricId() {
+                return SilenceTurrets.id("turret_definitions");
+            }
+
+            @Override
+            public CompletableFuture<Void> reload(PreparableReloadListener.PreparationBarrier barrier,
+                                                  ResourceManager manager, ProfilerFiller prepProfiler,
+                                                  ProfilerFiller reloadProfiler, Executor background,
+                                                  Executor game) {
+                return delegate.reload(barrier, manager, prepProfiler, reloadProfiler, background, game);
+            }
+        });
     }
 
     private void registerWorldTick() {
-        ServerTickEvents.END_LEVEL_TICK.register(serverLevel -> {
+        ServerTickEvents.END_WORLD_TICK.register(serverLevel -> {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);
             DefenseRaidManager.tickLevel(serverLevel);

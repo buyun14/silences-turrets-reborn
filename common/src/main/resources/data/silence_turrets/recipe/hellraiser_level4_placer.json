@@ -6,10 +6,18 @@
     "GGG"
   ],
   "key": {
-    "N": "minecraft:netherite_scrap",
-    "G": "minecraft:gold_block",
-    "C": "silence_turrets:nether_core_4",
-    "T": "silence_turrets:hellraiser_level3_placer"
+    "N": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_4"
+    },
+    "T": {
+      "item": "silence_turrets:hellraiser_level3_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:hellraiser_level4_placer"

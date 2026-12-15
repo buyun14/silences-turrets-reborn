@@ -1,5 +1,7 @@
 package com.silenceturrets.turret.entity;
 
+import net.minecraft.nbt.CompoundTag;
+
 import com.silenceturrets.registry.ModContent;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
@@ -108,7 +110,7 @@ public class JammerDroneEntity extends PathfinderMob {
     private void pulseJamAura(ServerLevel serverLevel) {
         AABB box = this.getBoundingBox().inflate(2.5);
         for (Mob mob : serverLevel.getEntitiesOfClass(Mob.class, box, this::isJamTarget)) {
-            mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 2)); // Slowness III
+            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2)); // Slowness III
             mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 1)); // Weakness II
             mob.addEffect(new MobEffectInstance(MobEffects.WITHER, 25, 0));   // Wither I
             mob.setTarget(this); // Force aggro taunt onto this decoy drone!
@@ -127,7 +129,10 @@ public class JammerDroneEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return super.hurt(source, amount);
+        }
         if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)
                 || source.is(DamageTypes.WITHER) || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.DRAGON_BREATH)) {
@@ -137,7 +142,7 @@ public class JammerDroneEntity extends PathfinderMob {
         if (attacker instanceof Player || (attacker instanceof BaseTurretEntity t && !t.getDefinition().hostile())) {
             return false;
         }
-        return super.hurtServer(level, source, amount);
+        return super.hurt(source, amount);
     }
 
     @Override

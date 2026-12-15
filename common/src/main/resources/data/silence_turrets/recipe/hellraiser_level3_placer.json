@@ -6,10 +6,18 @@
     "OOO"
   ],
   "key": {
-    "D": "minecraft:diamond",
-    "O": "minecraft:obsidian",
-    "C": "silence_turrets:nether_core_3",
-    "T": "silence_turrets:hellraiser_level2_placer"
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "C": {
+      "item": "silence_turrets:nether_core_3"
+    },
+    "T": {
+      "item": "silence_turrets:hellraiser_level2_placer"
+    }
   },
   "result": {
     "id": "silence_turrets:hellraiser_level3_placer"

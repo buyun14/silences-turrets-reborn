@@ -5,7 +5,9 @@
     "SS"
   ],
   "key": {
-    "S": "silence_turrets:tech_damage_shard"
+    "S": {
+      "item": "silence_turrets:tech_damage_shard"
+    }
   },
   "result": {
     "id": "silence_turrets:tech_damage"

@@ -4,7 +4,7 @@ import com.silenceturrets.progression.TurretTechSavedData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +30,7 @@ public class TechUpgradeItem extends Item {
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel) {
             TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
@@ -42,14 +42,14 @@ public class TechUpgradeItem extends Item {
                 case RANGE -> tech.upgradeRange(1);
             };
             if (!applied) {
-                player.sendOverlayMessage(Component.translatable("message.silence_turrets.tech_maxed"));
-                return InteractionResult.FAIL;
+                player.displayClientMessage(Component.translatable("message.silence_turrets.tech_maxed"), true);
+                return InteractionResultHolder.fail(stack);
             }
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
-            player.sendOverlayMessage(Component.translatable("message.silence_turrets.tech_upgraded", stack.getHoverName()));
+            player.displayClientMessage(Component.translatable("message.silence_turrets.tech_upgraded", stack.getHoverName()), true);
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 }
