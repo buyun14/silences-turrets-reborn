@@ -74,7 +74,8 @@ public final class PortedTurretModels {
         register("tactical_radar_tower", PortedTurretModels::buildTacticalRadarTower, List.of(), List.of());
         register("clockwork_barracks", PortedTurretModels::buildClockworkBarracks, List.of(), List.of());
         register("spike_factory", PortedTurretModels::buildSpikeFactory, List.of(), List.of());
-        register("eagle_artillery", PortedTurretModels::buildEagleArtillery, List.of(), List.of());
+        register("eagle_artillery", () -> buildEagleArtillery(1), List.of(), List.of());
+        register("eagle_artillery_level2", () -> buildEagleArtillery(2), List.of(), List.of());
         register("scattershot_turret", PortedTurretModels::buildScattershotTurret, List.of("T"), List.of());
         register("air_sweeper", PortedTurretModels::buildAirSweeper, List.of("T"), List.of("T"));
         register("sparky_cannon", PortedTurretModels::buildSparkyCannon, List.of("T"), List.of());
@@ -2111,22 +2112,118 @@ public final class PortedTurretModels {
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    private static LayerDefinition buildEagleArtillery() {
+    private static LayerDefinition buildEagleArtillery(int tier) {
+        // 128x128 Flagship 3x3 Monumental Eagle Artillery (Lv1: Imperial Marble-Gold, Lv2: Obsidian-Amethyst God-Eagle)
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        root.addOrReplaceChild("MONUMENT", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-7.0F, -3.0F, -7.0F, 14.0F, 3.0F, 14.0F)
-                .texOffs(0, 18).addBox(-5.0F, -11.0F, -5.0F, 10.0F, 8.0F, 10.0F)
-                .texOffs(40, 18).addBox(-3.0F, -18.0F, -3.0F, 6.0F, 7.0F, 6.0F)
-                .texOffs(48, 0).addBox(-2.0F, -22.0F, -2.0F, 4.0F, 4.0F, 4.0F),
+
+        // 1. Stepped monumental 3x3 plinth + 4 corner gilded bastion piers + 4 glowing braziers + 4 entrance aprons
+        PartDefinition plinth = root.addOrReplaceChild("PLINTH", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-15.0F, -4.0F, -15.0F, 30.0F, 4.0F, 30.0F)
+                .texOffs(0, 34).addBox(-11.0F, -9.0F, -11.0F, 22.0F, 5.0F, 22.0F)
+                // N/S marble entrance stairs
+                .texOffs(88, 58).addBox(-7.0F, -3.0F, -18.5F, 14.0F, 3.0F, 4.0F)
+                .texOffs(88, 58).addBox(-7.0F, -3.0F, 14.5F, 14.0F, 3.0F, 4.0F)
+                // 4 corner bastion piers (outer span ~34x34 px = 2.125 blocks on 3x3 pedestal)
+                .texOffs(88, 34).addBox(-17.0F, -7.0F, -17.0F, 6.0F, 7.0F, 6.0F)
+                .texOffs(88, 34).addBox(11.0F, -7.0F, -17.0F, 6.0F, 7.0F, 6.0F)
+                .texOffs(88, 34).addBox(-17.0F, -7.0F, 11.0F, 6.0F, 7.0F, 6.0F)
+                .texOffs(88, 34).addBox(11.0F, -7.0F, 11.0F, 6.0F, 7.0F, 6.0F)
+                // 4 glowing corner braziers atop piers
+                .texOffs(112, 34).addBox(-16.0F, -11.0F, -16.0F, 4.0F, 4.0F, 4.0F)
+                .texOffs(112, 34).addBox(12.0F, -11.0F, -16.0F, 4.0F, 4.0F, 4.0F)
+                .texOffs(112, 34).addBox(-16.0F, -11.0F, 12.0F, 4.0F, 4.0F, 4.0F)
+                .texOffs(112, 34).addBox(12.0F, -11.0F, 12.0F, 4.0F, 4.0F, 4.0F),
                 PartPose.offset(0.0F, 24.0F, 0.0F));
-        root.addOrReplaceChild("WINGS_L", CubeListBuilder.create()
-                .texOffs(0, 38).addBox(-9.0F, -5.0F, -1.5F, 9.0F, 6.0F, 3.0F),
-                PartPose.offset(-4.0F, 11.0F, 0.0F));
-        root.addOrReplaceChild("WINGS_R", CubeListBuilder.create()
-                .texOffs(0, 38).addBox(0.0F, -5.0F, -1.5F, 9.0F, 6.0F, 3.0F),
-                PartPose.offset(4.0F, 11.0F, 0.0F));
-        return LayerDefinition.create(mesh, 64, 64);
+        // E/W rotated marble entrance stairs
+        plinth.addOrReplaceChild("PLINTH_EW", CubeListBuilder.create()
+                .texOffs(88, 58).addBox(-7.0F, -3.0F, -18.5F, 14.0F, 3.0F, 4.0F)
+                .texOffs(88, 58).addBox(-7.0F, -3.0F, 14.5F, 14.0F, 3.0F, 4.0F),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 1.5708F, 0.0F));
+
+        // 2. Armored Eagle Bastion Cradle + 4 angled gilded buttress legs + rear tail crest
+        PartDefinition cradle = root.addOrReplaceChild("CRADLE", CubeListBuilder.create()
+                .texOffs(0, 62).addBox(-8.0F, -16.0F, -8.0F, 16.0F, 7.0F, 16.0F)
+                .texOffs(80, 65).addBox(-6.0F, -15.0F, 7.0F, 12.0F, 6.0F, 5.0F),
+                PartPose.offset(0.0F, 24.0F, 0.0F));
+        cradle.addOrReplaceChild("BUTTRESS_FL", CubeListBuilder.create()
+                .texOffs(64, 65).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 9.0F, 4.0F),
+                PartPose.offsetAndRotation(-8.5F, -14.5F, -8.5F, -0.32F, 0.0F, 0.32F));
+        cradle.addOrReplaceChild("BUTTRESS_FR", CubeListBuilder.create()
+                .texOffs(64, 65).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 9.0F, 4.0F),
+                PartPose.offsetAndRotation(8.5F, -14.5F, -8.5F, -0.32F, 0.0F, -0.32F));
+        cradle.addOrReplaceChild("BUTTRESS_BL", CubeListBuilder.create()
+                .texOffs(64, 65).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 9.0F, 4.0F),
+                PartPose.offsetAndRotation(-8.5F, -14.5F, 8.5F, 0.32F, 0.0F, 0.32F));
+        cradle.addOrReplaceChild("BUTTRESS_BR", CubeListBuilder.create()
+                .texOffs(64, 65).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 9.0F, 4.0F),
+                PartPose.offsetAndRotation(8.5F, -14.5F, 8.5F, 0.32F, 0.0F, -0.32F));
+
+        // 3. Forward-projecting sculpted Imperial Eagle Head + Crown Crest + Hooked Beak + Articulated Lower Beak
+        PartDefinition head = root.addOrReplaceChild("EAGLE_HEAD", CubeListBuilder.create()
+                .texOffs(64, 78).addBox(-4.5F, -4.0F, -3.5F, 9.0F, 7.0F, 7.0F)
+                .texOffs(0, 86).addBox(-5.0F, -9.5F, -7.5F, 10.0F, 7.0F, 9.0F)
+                .texOffs(38, 92).addBox(-5.0F, -11.5F, -6.0F, 10.0F, 3.0F, 7.0F)
+                .texOffs(96, 78).addBox(-2.5F, -7.0F, -11.5F, 5.0F, 4.0F, 4.0F)
+                .texOffs(114, 78).addBox(-2.0F, -5.5F, -14.0F, 4.0F, 4.0F, 3.0F),
+                PartPose.offset(0.0F, 9.5F, -7.5F));
+        head.addOrReplaceChild("BEAK_LOWER", CubeListBuilder.create()
+                .texOffs(96, 86).addBox(-2.0F, 0.0F, -4.5F, 4.0F, 2.0F, 5.0F),
+                PartPose.offset(0.0F, -3.2F, -7.0F));
+        if (tier >= 2) {
+            // Lv2 God-Eagle swept-back imperial crest horns
+            head.addOrReplaceChild("CREST_HORN_L", CubeListBuilder.create()
+                    .texOffs(92, 114).addBox(-9.0F, -1.5F, -1.0F, 9.0F, 3.0F, 2.0F),
+                    PartPose.offsetAndRotation(-3.5F, -10.5F, -2.5F, 0.25F, 0.55F, 0.35F));
+            head.addOrReplaceChild("CREST_HORN_R", CubeListBuilder.create()
+                    .texOffs(92, 114).mirror().addBox(0.0F, -1.5F, -1.0F, 9.0F, 3.0F, 2.0F).mirror(false),
+                    PartPose.offsetAndRotation(3.5F, -10.5F, -2.5F, 0.25F, -0.55F, -0.35F));
+        }
+
+        // 4. Double-jointed Feathered Mechanical Wings (Left & Right, ~3.7-block wingspan when spread!)
+        PartDefinition wingsL = root.addOrReplaceChild("WINGS_L", CubeListBuilder.create()
+                .texOffs(0, 103).addBox(-11.0F, -6.5F, -2.0F, 11.0F, 8.0F, 4.0F),
+                PartPose.offset(-8.0F, 11.0F, 0.5F));
+        CubeListBuilder outerL = CubeListBuilder.create()
+                .texOffs(30, 103).addBox(-11.0F, -5.0F, -1.5F, 11.0F, 4.0F, 3.0F)
+                .texOffs(30, 110).addBox(-9.5F, -1.2F, -1.0F, 9.0F, 3.0F, 2.0F)
+                .texOffs(0, 116).addBox(-7.5F, 1.8F, -1.0F, 7.0F, 3.0F, 2.0F);
+        if (tier >= 2) {
+            outerL.texOffs(92, 114).addBox(-12.5F, -7.8F, -1.0F, 9.0F, 3.0F, 2.0F);
+        }
+        wingsL.addOrReplaceChild("WING_L_OUTER", outerL, PartPose.offset(-10.5F, -1.0F, 0.0F));
+
+        PartDefinition wingsR = root.addOrReplaceChild("WINGS_R", CubeListBuilder.create()
+                .texOffs(0, 103).mirror().addBox(0.0F, -6.5F, -2.0F, 11.0F, 8.0F, 4.0F).mirror(false),
+                PartPose.offset(8.0F, 11.0F, 0.5F));
+        CubeListBuilder outerR = CubeListBuilder.create()
+                .texOffs(30, 103).mirror().addBox(0.0F, -5.0F, -1.5F, 11.0F, 4.0F, 3.0F).mirror(false)
+                .texOffs(30, 110).mirror().addBox(0.5F, -1.2F, -1.0F, 9.0F, 3.0F, 2.0F).mirror(false)
+                .texOffs(0, 116).mirror().addBox(0.5F, 1.8F, -1.0F, 7.0F, 3.0F, 2.0F).mirror(false);
+        if (tier >= 2) {
+            outerR.texOffs(92, 114).mirror().addBox(3.5F, -7.8F, -1.0F, 9.0F, 3.0F, 2.0F).mirror(false);
+        }
+        wingsR.addOrReplaceChild("WING_R_OUTER", outerR, PartPose.offset(10.5F, -1.0F, 0.0F));
+
+        // 5. Vertical Orbital Sky-Mortar Barrel + 3 Concentric Accelerator Rings (recoils vertically!)
+        root.addOrReplaceChild("BARREL", CubeListBuilder.create()
+                .texOffs(60, 103).addBox(-4.0F, -15.0F, -4.0F, 8.0F, 13.0F, 8.0F)
+                .texOffs(18, 116).addBox(-5.0F, -5.5F, -5.0F, 10.0F, 2.0F, 10.0F)
+                .texOffs(18, 116).addBox(-5.0F, -10.0F, -5.0F, 10.0F, 2.0F, 10.0F)
+                .texOffs(18, 116).addBox(-5.0F, -14.5F, -5.0F, 10.0F, 2.0F, 10.0F),
+                PartPose.offset(0.0F, 11.0F, 1.5F));
+
+        // 6. Floating Spinning Orbital Reactor Core (+ Lv2 Royal God-Eagle Crown Halo)
+        PartDefinition core = root.addOrReplaceChild("REACTOR_CORE", CubeListBuilder.create()
+                .texOffs(88, 48).addBox(-2.5F, -2.5F, -2.5F, 5.0F, 5.0F, 5.0F),
+                PartPose.offset(0.0F, -6.5F, 1.5F));
+        if (tier >= 2) {
+            core.addOrReplaceChild("CROWN_HALO", CubeListBuilder.create()
+                    .texOffs(92, 103).addBox(-4.0F, -1.0F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(0.25F)),
+                    PartPose.offset(0.0F, 0.0F, 0.0F));
+        }
+
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     private static LayerDefinition buildScattershotTurret() {

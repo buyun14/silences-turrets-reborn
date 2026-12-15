@@ -26,4 +26,11 @@ public class TurretRenderState extends LivingEntityRenderState {
     public double infernoEyeHeight = 1.3125;
     public final List<Vec3> infernoBeamTargets = new ArrayList<>();
     public int specialState = 0;
+
+    // Eagle Artillery flagship 3x3 monument animation & 3D targeting reticle state
+    public boolean eagleArtillery = false;
+    public int eagleTier = 1;
+    public int eagleRecoilTicksAgo = 999;
+    @Nullable
+    public Vec3 eagleLockOffset = null;
 }

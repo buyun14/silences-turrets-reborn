@@ -42,11 +42,14 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -91,6 +94,17 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_SPECIAL_STATE =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_EAGLE_ALWAYS_ALERT =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> DATA_EAGLE_LOCK_POS =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_EAGLE_RECOIL_TICK =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+
+    public static final int EAGLE_STATE_DORMANT = 0;
+    public static final int EAGLE_STATE_AWAKENING = 1;
+    public static final int EAGLE_STATE_LOCKING = 2;
+    public static final int EAGLE_STATE_FIRING = 3;
 
     public static final int BUFF_ALCHEMIST_BREW = 1;
     public static final int BUFF_RADAR_AURA = 2;
@@ -157,6 +171,14 @@ public class BaseTurretEntity extends PathfinderMob {
     private boolean redstoneSuppressed = false;
     private int lastSyncedBuffFlags = 0;
     private int sparkyChargeTick = 0;
+    private int eaglePhaseTicks = 0;
+    private int eagleCooldownTicks = 0;
+    private int eaglePrimaryTargetId = -1;
+    @Nullable
+    private Vec3 eagleLockedPos = null;
+    private int eagleShellsRemaining = 0;
+    private int eagleShellTimer = 0;
+    private int eagleShellIndex = 0;
     @Nullable
     private BlockPos barracksRallyPos;
     @Nullable
@@ -191,6 +213,25 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_INFERNO_TARGETS, "");
         builder.define(DATA_BUFF_FLAGS, 0);
         builder.define(DATA_SPECIAL_STATE, 0);
+        builder.define(DATA_EAGLE_ALWAYS_ALERT, false);
+        builder.define(DATA_EAGLE_LOCK_POS, "");
+        builder.define(DATA_EAGLE_RECOIL_TICK, -100);
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        if (isEagleArtillery()) {
+            return EntityDimensions.fixed(2.25F, 2.25F);
+        }
+        return super.getDefaultDimensions(pose);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DEFINITION_ID.equals(key)) {
+            this.refreshDimensions();
+        }
     }
 
     public void setDefinition(TurretDefinition def) {
@@ -198,6 +239,7 @@ public class BaseTurretEntity extends PathfinderMob {
         this.entityData.set(DATA_DEFINITION_ID, def.id().toString());
         this.statsDirty = true;
         applyBaseAttributes(def);
+        this.refreshDimensions();
     }
 
     public TurretDefinition getDefinition() {
@@ -276,6 +318,38 @@ public class BaseTurretEntity extends PathfinderMob {
 
     public boolean isInfernoTower() {
         return TurretDefinitions.BEHAVIOR_HELLRAISER.equals(getDefinition().attackBehaviorId());
+    }
+
+    public boolean isEagleArtillery() {
+        return TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY.equals(getDefinition().attackBehaviorId());
+    }
+
+    public boolean isEagleAlwaysAlert() {
+        return this.entityData.get(DATA_EAGLE_ALWAYS_ALERT);
+    }
+
+    public void setEagleAlwaysAlert(boolean alwaysAlert) {
+        this.entityData.set(DATA_EAGLE_ALWAYS_ALERT, alwaysAlert);
+    }
+
+    public String getEagleLockPosCsv() {
+        return this.entityData.get(DATA_EAGLE_LOCK_POS);
+    }
+
+    public boolean hasActiveEagleReticle() {
+        return isEagleArtillery() && !getEagleLockPosCsv().isEmpty();
+    }
+
+    public int getEagleRecoilTick() {
+        return this.entityData.get(DATA_EAGLE_RECOIL_TICK);
+    }
+
+    private void syncEagleLockPos(@Nullable Vec3 pos) {
+        String encoded = pos == null ? ""
+                : String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", pos.x, pos.y, pos.z);
+        if (!encoded.equals(this.entityData.get(DATA_EAGLE_LOCK_POS))) {
+            this.entityData.set(DATA_EAGLE_LOCK_POS, encoded);
+        }
     }
 
     public boolean isInfernoMultiMode() {
@@ -432,7 +506,7 @@ public class BaseTurretEntity extends PathfinderMob {
             return Mth.clamp(getSpecialState() * 5, 0, 15);
         }
         if (TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY.equals(getDefinition().attackBehaviorId())) {
-            return getSpecialState() > 0 ? 15 : 0;
+            return Mth.clamp(getSpecialState() * 5, 0, 15);
         }
         if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(getDefinition().attackBehaviorId())) {
             return radarCallCooldown <= 0 ? 15 : Math.max(1, 15 - (radarCallCooldown * 14) / 500);
@@ -551,7 +625,8 @@ public class BaseTurretEntity extends PathfinderMob {
         this.statsDirty = false;
 
         if (!this.level().isClientSide()) {
-            boolean cryoActive = isInfernoTower() && (cachedStats.cryoInferno() || cachedStats.dryIceLevel() > 0);
+            boolean cryoActive = (isInfernoTower() || isEagleArtillery())
+                    && (cachedStats.cryoInferno() || cachedStats.dryIceLevel() > 0);
             if (this.entityData.get(DATA_INFERNO_CRYO) != cryoActive) {
                 this.entityData.set(DATA_INFERNO_CRYO, cryoActive);
             }
@@ -578,6 +653,9 @@ public class BaseTurretEntity extends PathfinderMob {
             if (this.level().isClientSide() && this.isAlive()) {
                 if (isInfernoTower()) {
                     tickClientInfernoParticles();
+                }
+                if (isEagleArtillery()) {
+                    tickClientEagleParticles();
                 }
                 if (hasAlchemistBrew() && this.tickCount % 6 == 0) {
                     this.level().addParticle(ParticleTypes.WITCH,
@@ -734,6 +812,12 @@ public class BaseTurretEntity extends PathfinderMob {
         // Dedicated continuous CoC Inferno / Cryo Inferno Tower beam state machine
         if (isInfernoTower()) {
             tickInfernoTower(serverLevel, def, stats);
+            return;
+        }
+
+        // Dedicated 4-phase CoC Eagle Artillery 3x3 Monument state machine (DORMANT -> AWAKENING -> LOCKING -> FIRING)
+        if (isEagleArtillery()) {
+            tickEagleArtillery(serverLevel, def, stats);
             return;
         }
 
@@ -1150,6 +1234,202 @@ public class BaseTurretEntity extends PathfinderMob {
         }
     }
 
+    private void tickEagleArtillery(ServerLevel level, TurretDefinition def, TurretStatsSnapshot stats) {
+        if (!def.hostile() && getTargetMode() == TargetMode.CEASE_FIRE) {
+            setSpecialState(EAGLE_STATE_DORMANT);
+            syncEagleLockPos(null);
+            eagleShellsRemaining = 0;
+            return;
+        }
+
+        int state = getSpecialState();
+        boolean lv2 = def.tier() >= 5;
+        boolean cryo = isInfernoCryo();
+
+        // Active staggered orbital barrage firing phase
+        if (state == EAGLE_STATE_FIRING) {
+            if (eagleShellsRemaining > 0) {
+                if (eagleShellTimer > 0) {
+                    eagleShellTimer--;
+                    return;
+                }
+                // Update landing point gently if original target moved
+                Vec3 dst = eagleLockedPos != null ? eagleLockedPos : this.position().add(12.0, 0.0, 0.0);
+                if (eaglePrimaryTargetId >= 0 && level.getEntity(eaglePrimaryTargetId) instanceof LivingEntity living && living.isAlive()) {
+                    dst = living.position();
+                    eagleLockedPos = dst;
+                    syncEagleLockPos(dst);
+                }
+                double spread = eagleShellIndex == 0 ? 0.0 : 1.1;
+                double ang = eagleShellIndex * 2.1;
+                Vec3 jittered = dst.add(Math.cos(ang) * spread, 0.0, Math.sin(ang) * spread);
+
+                Vec3 launchOrigin = this.position().add(0.0, 2.25, 0.0);
+                double shockRadius = (lv2 ? 5.8 : 5.2) + (stats.explosiveRatio() > 0.0 ? 1.3 : 0.0);
+                TurretProjectileEntity shell = TurretProjectileEntity.create(level, this, launchOrigin.x, launchOrigin.y, launchOrigin.z)
+                        .setStyle(com.silenceturrets.turret.combat.ProjectileStyle.EAGLE_SHELL)
+                        .configure((float) stats.damage(), 2 + stats.knockback(), 0, (float) stats.explosiveRatio(),
+                                cryo ? 0 : Math.max(3, stats.fireSeconds()),
+                                cryo ? Math.max(2, stats.dryIceLevel()) : stats.dryIceLevel(),
+                                stats.frailtyPercent(), 0, 0, stats.lifesteal())
+                        .setEagleArc(launchOrigin, jittered, shockRadius, cryo);
+                level.addFreshEntity(shell);
+
+                this.entityData.set(DATA_EAGLE_RECOIL_TICK, this.tickCount);
+                level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                        launchOrigin.x, launchOrigin.y, launchOrigin.z, 18, 0.5, 0.3, 0.5, 0.14);
+                level.sendParticles(ParticleTypes.CLOUD,
+                        launchOrigin.x, launchOrigin.y - 0.2, launchOrigin.z, 10, 0.7, 0.15, 0.7, 0.08);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
+                            SoundSource.BLOCKS, 1.25F, 0.65F + eagleShellIndex * 0.08F);
+                    level.playSound(null, this.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                            SoundSource.BLOCKS, 0.55F, 1.35F);
+                }
+
+                eagleShellsRemaining--;
+                eagleShellIndex++;
+                eagleShellTimer = lv2 ? 8 : 9;
+                if (eagleShellsRemaining <= 0) {
+                    eagleCooldownTicks = Math.max(50, stats.cooldownTicks());
+                    eaglePhaseTicks = 0;
+                    syncEagleLockPos(null);
+                    setSpecialState(EAGLE_STATE_AWAKENING); // Keep wings spread while cooling down between volleys!
+                }
+            }
+            return;
+        }
+
+        // Locking phase (1.6s dramatic 3D reticle + sky-lock beam + rising charge pitch!)
+        if (state == EAGLE_STATE_LOCKING) {
+            eaglePhaseTicks++;
+            if (eaglePrimaryTargetId >= 0 && level.getEntity(eaglePrimaryTargetId) instanceof LivingEntity living && living.isAlive()) {
+                eagleLockedPos = living.position();
+                syncEagleLockPos(eagleLockedPos);
+            }
+            int lockDuration = lv2 ? 26 : 32;
+            if (eaglePhaseTicks % 8 == 0 && !TurretConfig.muteTurretSounds()) {
+                level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                        SoundSource.BLOCKS, 0.75F, 0.9F + (eaglePhaseTicks / (float) lockDuration) * 0.9F);
+            }
+            if (eaglePhaseTicks >= lockDuration) {
+                eaglePhaseTicks = 0;
+                eagleShellsRemaining = (lv2 ? 4 : 3) + (stats.multishot() ? 1 : 0);
+                eagleShellTimer = 0;
+                eagleShellIndex = 0;
+                setSpecialState(EAGLE_STATE_FIRING);
+            }
+            return;
+        }
+
+        // Cooldown between volleys while awakened
+        if (eagleCooldownTicks > 0) {
+            eagleCooldownTicks--;
+            return;
+        }
+
+        // Scan threats within 48/54 blocks every 10 ticks
+        if (this.tickCount % 10 != 0 && state == EAGLE_STATE_DORMANT) {
+            return;
+        }
+        double range = stats.range();
+        AABB scan = this.getBoundingBox().inflate(range);
+        List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, scan,
+                e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity)
+                        && this.distanceToSqr(e) <= range * range);
+        boolean threatOk = isEagleAlwaysAlert()
+                ? !hostiles.isEmpty()
+                : (hostiles.size() >= 4 || hostiles.stream().anyMatch(e -> e.getMaxHealth() >= 60.0F));
+
+        if (!threatOk) {
+            if (state != EAGLE_STATE_DORMANT) {
+                setSpecialState(EAGLE_STATE_DORMANT);
+                syncEagleLockPos(null);
+                eaglePhaseTicks = 0;
+            }
+            return;
+        }
+
+        // CoC Cluster Density Targeting: pick valid target outside 8-block dead-zone with highest 4.5-block neighborhood MaxHP!
+        LivingEntity bestCluster = findBestEagleClusterTarget(hostiles);
+        if (bestCluster == null) {
+            return;
+        }
+
+        if (state == EAGLE_STATE_DORMANT) {
+            setSpecialState(EAGLE_STATE_AWAKENING);
+            eaglePhaseTicks = 0;
+            level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                    this.getX(), this.getY() + 1.5, this.getZ(), 24, 1.3, 0.6, 1.3, 0.08);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, this.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.BLOCKS, 0.75F, 1.8F);
+                level.playSound(null, this.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.35F);
+            }
+            return;
+        }
+
+        // AWAKENING hold (1.2s wings unfold before first lock)
+        eaglePhaseTicks++;
+        if (eaglePhaseTicks >= 24) {
+            eaglePhaseTicks = 0;
+            eaglePrimaryTargetId = bestCluster.getId();
+            eagleLockedPos = bestCluster.position();
+            syncEagleLockPos(eagleLockedPos);
+            setSpecialState(EAGLE_STATE_LOCKING);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, BlockPos.containing(eagleLockedPos), SoundEvents.BEACON_POWER_SELECT,
+                        SoundSource.BLOCKS, 1.1F, 1.45F);
+            }
+        }
+    }
+
+    @Nullable
+    private LivingEntity findBestEagleClusterTarget(List<LivingEntity> hostiles) {
+        LivingEntity best = null;
+        double bestScore = -1.0;
+        for (LivingEntity cand : hostiles) {
+            if (this.distanceToSqr(cand) < 64.0) {
+                continue; // Classic 8-block inner dead-zone!
+            }
+            double score = 0.0;
+            for (LivingEntity other : hostiles) {
+                if (other.distanceToSqr(cand) <= 20.25) { // 4.5-block cluster radius
+                    double w = other.getMaxHealth() >= 60.0F ? 1.8 : 1.0;
+                    score += other.getMaxHealth() * w;
+                }
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = cand;
+            }
+        }
+        return best;
+    }
+
+    private void tickClientEagleParticles() {
+        int state = getSpecialState();
+        boolean cryo = isInfernoCryo();
+        boolean lv2 = getDefinition().tier() >= 5;
+        // Ambient corner brazier embers on the 3x3 plinth
+        if (this.tickCount % 6 == 0) {
+            double ox = (this.random.nextBoolean() ? 1.0 : -1.0) * 1.15;
+            double oz = (this.random.nextBoolean() ? 1.0 : -1.0) * 1.15;
+            this.level().addParticle(
+                    cryo ? ParticleTypes.SNOWFLAKE : (lv2 ? ParticleTypes.WITCH : ParticleTypes.FLAME),
+                    this.getX() + ox, this.getY() + 0.55, this.getZ() + oz,
+                    0.0, 0.03, 0.0);
+        }
+        // Converging barrel reactor charge sparks while locking / firing
+        if (state >= EAGLE_STATE_LOCKING && this.tickCount % 2 == 0) {
+            double ang = this.random.nextDouble() * Math.PI * 2.0;
+            double r = 0.75;
+            this.level().addParticle(
+                    cryo ? ParticleTypes.SNOWFLAKE : (lv2 ? ParticleTypes.WITCH : ParticleTypes.ELECTRIC_SPARK),
+                    this.getX() + Math.cos(ang) * r, this.getY() + 2.05, this.getZ() + Math.sin(ang) * r,
+                    -Math.cos(ang) * 0.08, 0.06, -Math.sin(ang) * 0.08);
+        }
+    }
+
     private void tickClientInfernoParticles() {
         boolean cryo = isInfernoCryo();
         float heat = getInfernoHeat();
@@ -1381,10 +1661,25 @@ public class BaseTurretEntity extends PathfinderMob {
 
         // Discard first so TurretBaseBlock removal hooks do not re-enter
         this.discard();
-        // Remove linked base block strictly at this turret's own base position
+        // Remove linked base block(s) strictly belonging to this turret (3x3 for Eagle Artillery, 1x1 otherwise)
         BlockPos linkedBase = getEffectiveBasePos();
-        if (ModContent.TURRET_BASE_BLOCK != null && level.getBlockState(linkedBase).is(ModContent.TURRET_BASE_BLOCK.get())) {
-            level.removeBlock(linkedBase, false);
+        if (ModContent.TURRET_BASE_BLOCK != null) {
+            if (isEagleArtillery()) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        BlockPos cell = linkedBase.offset(dx, 0, dz);
+                        if (level.getBlockState(cell).is(ModContent.TURRET_BASE_BLOCK.get())) {
+                            if (cell.equals(linkedBase)
+                                    || (level.getBlockEntity(cell) instanceof com.silenceturrets.block.entity.TurretBaseBlockEntity be
+                                    && this.getUUID().equals(be.getMountedTurretUuid()))) {
+                                level.removeBlock(cell, false);
+                            }
+                        }
+                    }
+                }
+            } else if (level.getBlockState(linkedBase).is(ModContent.TURRET_BASE_BLOCK.get())) {
+                level.removeBlock(linkedBase, false);
+            }
         }
     }
 
@@ -1523,6 +1818,21 @@ public class BaseTurretEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
+        // Quick-toggle Eagle Artillery Threat-Wake <-> Always-Alert via Shift + Empty-Hand Right-Click!
+        if (isEagleArtillery() && player.isShiftKeyDown() && held.isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                boolean next = !isEagleAlwaysAlert();
+                setEagleAlwaysAlert(next);
+                sp.sendOverlayMessage(Component.translatable(next
+                        ? "message.silence_turrets.eagle_mode_always"
+                        : "message.silence_turrets.eagle_mode_threat"));
+                if (!TurretConfig.muteTurretSounds()) {
+                    sp.level().playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                            SoundSource.BLOCKS, 0.75F, next ? 1.35F : 0.9F);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         // Quick-set Clockwork Barracks Rally Point 5 blocks in player's look direction via Shift + Empty-Hand Right-Click!
         if (TurretDefinitions.BEHAVIOR_CLOCKWORK_BARRACKS.equals(getDefinition().attackBehaviorId())
                 && player.isShiftKeyDown() && held.isEmpty()) {
@@ -1577,6 +1887,7 @@ public class BaseTurretEntity extends PathfinderMob {
         output.putInt("TargetMode", getTargetMode().id());
         output.putInt("TargetPriority", getTargetPriority().id());
         output.putBoolean("InfernoMultiMode", isInfernoMultiMode());
+        output.putBoolean("EagleAlwaysAlert", isEagleAlwaysAlert());
         if (this.barracksRallyPos != null) {
             output.putLong("BarracksRallyPos", this.barracksRallyPos.asLong());
         }
@@ -1601,6 +1912,7 @@ public class BaseTurretEntity extends PathfinderMob {
         setTargetMode(TargetMode.byId(input.getIntOr("TargetMode", TargetMode.HOSTILE_ONLY.id())));
         setTargetPriority(TargetPriority.byId(input.getIntOr("TargetPriority", TargetPriority.CLOSEST.id())));
         setInfernoMultiMode(input.getBooleanOr("InfernoMultiMode", false));
+        setEagleAlwaysAlert(input.getBooleanOr("EagleAlwaysAlert", false));
         long savedRally = input.getLongOr("BarracksRallyPos", Long.MIN_VALUE);
         this.barracksRallyPos = savedRally != Long.MIN_VALUE ? BlockPos.of(savedRally) : null;
         long savedBase = input.getLongOr("BasePos", Long.MIN_VALUE);

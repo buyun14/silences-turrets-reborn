@@ -48,6 +48,12 @@ public class TurretProjectileEntity extends AbstractArrow {
             SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CATALYST_MASK =
             SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_SHOCKWAVE_AGE =
+            SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_SHOCKWAVE_RADIUS =
+            SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_SHOCKWAVE_CRYO =
+            SynchedEntityData.defineId(TurretProjectileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int CATALYST_STEAM_BIT = 16;
 
     public enum DamageKind {
@@ -125,6 +131,13 @@ public class TurretProjectileEntity extends AbstractArrow {
     private int scattershotConeCount = 0;
     @Nullable
     private Vec3 eagleOrbitalTarget = null;
+    @Nullable
+    private Vec3 eagleArcStart = null;
+    @Nullable
+    private Vec3 eagleArcApex = null;
+    private int eagleArcTick = 0;
+    private double eagleShockRadius = 5.2;
+    private boolean eagleCryo = false;
     private boolean eagleDescending = false;
     private double sparkyBlastRadius = 0.0;
 
@@ -147,6 +160,9 @@ public class TurretProjectileEntity extends AbstractArrow {
         super.defineSynchedData(builder);
         builder.define(DATA_STYLE, ProjectileStyle.CANNONBALL.id());
         builder.define(DATA_CATALYST_MASK, 0);
+        builder.define(DATA_SHOCKWAVE_AGE, 0);
+        builder.define(DATA_SHOCKWAVE_RADIUS, 5.2F);
+        builder.define(DATA_SHOCKWAVE_CRYO, false);
     }
 
     public static TurretProjectileEntity create(ServerLevel level, BaseTurretEntity shooter,
@@ -183,11 +199,35 @@ public class TurretProjectileEntity extends AbstractArrow {
     }
 
     public TurretProjectileEntity setEagleOrbital(Vec3 targetPos) {
+        return setEagleArc(this.position(), targetPos, 5.2, false);
+    }
+
+    public TurretProjectileEntity setEagleArc(Vec3 origin, Vec3 targetPos, double shockRadius, boolean cryo) {
+        this.eagleArcStart = origin;
         this.eagleOrbitalTarget = targetPos;
-        this.eagleDescending = false;
+        double apexY = Math.max(origin.y, targetPos.y) + 32.0;
+        this.eagleArcApex = new Vec3((origin.x + targetPos.x) * 0.5, apexY, (origin.z + targetPos.z) * 0.5);
+        this.eagleArcTick = 0;
+        this.eagleShockRadius = Math.max(3.5, shockRadius);
+        this.eagleCryo = cryo;
+        this.entityData.set(DATA_SHOCKWAVE_RADIUS, (float) this.eagleShockRadius);
+        this.entityData.set(DATA_SHOCKWAVE_CRYO, cryo);
         this.setNoGravity(true);
-        this.maxLifeTicks = 80;
+        this.noPhysics = true;
+        this.maxLifeTicks = 90;
         return this;
+    }
+
+    public int getShockwaveAge() {
+        return this.entityData.get(DATA_SHOCKWAVE_AGE);
+    }
+
+    public float getShockwaveRadius() {
+        return this.entityData.get(DATA_SHOCKWAVE_RADIUS);
+    }
+
+    public boolean isShockwaveCryo() {
+        return this.entityData.get(DATA_SHOCKWAVE_CRYO);
     }
 
     public TurretProjectileEntity setSparkyBlast(double radius) {
@@ -394,12 +434,18 @@ public class TurretProjectileEntity extends AbstractArrow {
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {
+            if (getShockwaveAge() > 0) {
+                return; // Post-impact 3D expanding shockwave ring rendering phase
+            }
             // Client-only trail particles: rich faction visuals + live Catalyst Gate transformation trails!
             ProjectileStyle style = getStyle();
             int catMask = this.entityData.get(DATA_CATALYST_MASK);
             ParticleOptions trail;
             int interval;
-            if ((catMask & CATALYST_STEAM_BIT) != 0) {
+            if (style == ProjectileStyle.EAGLE_SHELL && isShockwaveCryo()) {
+                trail = ParticleTypes.SNOWFLAKE;
+                interval = 1;
+            } else if ((catMask & CATALYST_STEAM_BIT) != 0) {
                 trail = ParticleTypes.CLOUD;
                 interval = 1;
             } else if ((catMask & ProjectileCatalystBlock.Kind.SOUL.bitMask()) != 0) {
@@ -430,14 +476,42 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
 
         if (this.level() instanceof ServerLevel serverLevel) {
-            if (eagleOrbitalTarget != null && !eagleDescending && this.tickCount >= 14) {
-                // Transition from sky-ascent to high-altitude orbital plunge straight onto target!
-                eagleDescending = true;
-                this.setPos(eagleOrbitalTarget.x, eagleOrbitalTarget.y + 26.0, eagleOrbitalTarget.z);
-                this.setDeltaMovement(0.0, -2.15, 0.0);
+            // Post-impact 14-tick 3D expanding shockwave ring phase
+            int swAge = getShockwaveAge();
+            if (swAge > 0) {
+                if (swAge >= 14) {
+                    this.discard();
+                } else {
+                    this.entityData.set(DATA_SHOCKWAVE_AGE, swAge + 1);
+                }
+                return;
+            }
+            // True curved quadratic Bezier high-altitude meteor arc for Eagle Artillery!
+            if (eagleOrbitalTarget != null && eagleArcStart != null && eagleArcApex != null) {
+                eagleArcTick++;
+                int totalTicks = 34;
+                double t = Math.min(1.0, eagleArcTick / (double) totalTicks);
+                double inv = 1.0 - t;
+                double x = inv * inv * eagleArcStart.x + 2.0 * inv * t * eagleArcApex.x + t * t * eagleOrbitalTarget.x;
+                double y = inv * inv * eagleArcStart.y + 2.0 * inv * t * eagleArcApex.y + t * t * eagleOrbitalTarget.y;
+                double z = inv * inv * eagleArcStart.z + 2.0 * inv * t * eagleArcApex.z + t * t * eagleOrbitalTarget.z;
+                // Analytical tangent for nose-aligned meteor flight
+                double vx = 2.0 * inv * (eagleArcApex.x - eagleArcStart.x) + 2.0 * t * (eagleOrbitalTarget.x - eagleArcApex.x);
+                double vy = 2.0 * inv * (eagleArcApex.y - eagleArcStart.y) + 2.0 * t * (eagleOrbitalTarget.y - eagleArcApex.y);
+                double vz = 2.0 * inv * (eagleArcApex.z - eagleArcStart.z) + 2.0 * t * (eagleOrbitalTarget.z - eagleArcApex.z);
+                this.setPos(x, y, z);
+                this.setDeltaMovement(vx / totalTicks, vy / totalTicks, vz / totalTicks);
+                double horiz = Math.sqrt(vx * vx + vz * vz);
+                this.setYRot((float) (Mth.atan2(vx, vz) * (180.0 / Math.PI)));
+                this.setXRot((float) (Mth.atan2(vy, horiz) * (180.0 / Math.PI)));
                 this.needsSync = true;
-                serverLevel.sendParticles(ParticleTypes.FLAME, eagleOrbitalTarget.x, eagleOrbitalTarget.y + 0.5, eagleOrbitalTarget.z,
-                        12, 0.8, 0.1, 0.8, 0.04);
+
+                if (eagleArcTick >= totalTicks) {
+                    detonateEagleOrbital(serverLevel, eagleOrbitalTarget);
+                    this.setPos(eagleOrbitalTarget.x, eagleOrbitalTarget.y + 0.08, eagleOrbitalTarget.z);
+                    this.setDeltaMovement(Vec3.ZERO);
+                    this.entityData.set(DATA_SHOCKWAVE_AGE, 1);
+                }
                 return;
             }
             if (!isShooterHostile()) {
@@ -1619,24 +1693,56 @@ public class TurretProjectileEntity extends AbstractArrow {
     private void detonateEagleOrbital(ServerLevel serverLevel, Vec3 impactPos) {
         Entity owner = this.getOwner();
         BaseTurretEntity ownerTurret = owner instanceof BaseTurretEntity t ? t : null;
-        AABB blast = new AABB(impactPos, impactPos).inflate(4.0);
+        double outerRadius = Math.max(4.0, eagleShockRadius);
+        double innerRadius = 2.2;
+        AABB blast = new AABB(impactPos, impactPos).inflate(outerRadius);
         for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
             if (!mob.isAlive() || !canDamageTarget(mob)) {
                 continue;
             }
             double dist = Math.sqrt(mob.distanceToSqr(impactPos));
-            float falloff = (float) Math.clamp(1.0 - (dist / 5.5) * 0.45, 0.55, 1.0);
-            float dmg = turretDamage * falloff;
+            if (dist > outerRadius) {
+                continue;
+            }
+            boolean directCore = dist <= innerRadius;
+            float dmg = directCore ? turretDamage : (turretDamage * 0.48F);
             mob.setInvulnerableTime(0);
-            if (mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(this, owner != null ? owner : this), dmg)) {
+            DamageSource src = eagleCryo
+                    ? serverLevel.damageSources().freeze()
+                    : serverLevel.damageSources().explosion(this, owner != null ? owner : this);
+            boolean hit = mob.hurtServer(serverLevel, src, dmg);
+            if (!hit && eagleCryo && mob.isAlive()) {
+                mob.setInvulnerableTime(0);
+                hit = mob.hurtServer(serverLevel, serverLevel.damageSources().indirectMagic(this, owner != null ? owner : this), dmg * 0.75F);
+            }
+            if (hit) {
                 Vec3 push = mob.position().subtract(impactPos).multiply(1.0, 0.0, 1.0);
                 if (push.lengthSqr() > 1.0E-4) {
                     push = push.normalize();
-                    mob.push(push.x * 0.85, 0.48, push.z * 0.85);
+                    double kb = directCore ? 1.1 : 0.75;
+                    TempZeroGravity.apply(serverLevel, mob, 6);
+                    mob.push(push.x * kb, directCore ? 0.58 : 0.38, push.z * kb);
                     mob.needsSync = true;
                 }
-                ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.KINETIC_HEAVY);
+                if (eagleCryo) {
+                    mob.extinguishFire();
+                    mob.setTicksFrozen(Math.min(mob.getTicksRequiredToFreeze() + 140, mob.getTicksFrozen() + 70));
+                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, directCore ? 2 : 1));
+                    if (ModContent.HYPOTHERMIA != null) {
+                        mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 140, directCore ? 2 : 1));
+                    }
+                    ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.CRYO);
+                } else {
+                    if (directCore) {
+                        mob.igniteForSeconds(4);
+                    }
+                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 0));
+                    ElementalReactionHandler.tryReact(serverLevel, ownerTurret, mob, dmg, ElementalReactionHandler.Element.KINETIC_HEAVY);
+                }
                 if (ownerTurret != null) {
+                    if (directCore && lifesteal > 0.0 && ownerTurret.isAlive()) {
+                        ownerTurret.heal((float) lifesteal);
+                    }
                     ownerTurret.notifyTargetHit(serverLevel, mob, dmg);
                     if (!mob.isAlive()) {
                         ownerTurret.onTurretKill(serverLevel, mob);
@@ -1648,9 +1754,11 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
         }
         serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER, impactPos.x, impactPos.y + 0.5, impactPos.z, 1, 0.0, 0.0, 0.0, 0.0);
-        serverLevel.sendParticles(ParticleTypes.FLAME, impactPos.x, impactPos.y + 0.3, impactPos.z, 28, 2.2, 0.5, 2.2, 0.12);
+        serverLevel.sendParticles(eagleCryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                impactPos.x, impactPos.y + 0.35, impactPos.z, 36, outerRadius * 0.5, 0.55, outerRadius * 0.5, 0.14);
         if (!TurretConfig.muteTurretSounds()) {
-            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.25F, 0.8F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.4F, 0.72F);
+            serverLevel.playSound(null, BlockPos.containing(impactPos), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.75F, 0.65F);
         }
     }
 

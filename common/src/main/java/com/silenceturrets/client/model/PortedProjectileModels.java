@@ -39,6 +39,7 @@ public final class PortedProjectileModels {
         register("electro_bolt", PortedProjectileModels::layer_electro_bolt);
         register("torpedo", PortedProjectileModels::layer_torpedo);
         register("amethyst_cage", PortedProjectileModels::layer_amethyst_cage);
+        register("eagle_missile", PortedProjectileModels::layer_eagle_missile);
     }
 
     private PortedProjectileModels() {
@@ -181,6 +182,31 @@ public final class PortedProjectileModels {
         PartDefinition p9 = p1.addOrReplaceChild("cube_r8", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -9.0F, -2.0F, 4.0F, 9.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-2.0F, 0.0F, -4.0F, 0.2502F, 0.0779F, -0.2956F));
         PartDefinition p10 = p1.addOrReplaceChild("cube_r9", CubeListBuilder.create().texOffs(0, 30).addBox(0.0F, -12.0F, -4.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, -2.0F, 0.3054F, 0.0F, 0.2182F));
         return LayerDefinition.create(meshdefinition, 64, 64);
+    }
+
+    private static LayerDefinition layer_eagle_missile() {
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition partdefinition = meshdefinition.getRoot();
+        // Heavy tail-finned orbital warhead (aligned nose-forward along local +Z / -Y per projectile renderer)
+        PartDefinition warhead = partdefinition.addOrReplaceChild("warhead",
+                CubeListBuilder.create()
+                        // Main gilded warhead core [0..16, 0..12]
+                        .texOffs(0, 0).addBox(-2.0F, -5.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F))
+                        // Glowing nose cone tip [16..28, 0..6]
+                        .texOffs(16, 0).addBox(-1.5F, -8.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
+                        // Glowing thruster nozzle [16..28, 6..12]
+                        .texOffs(16, 6).addBox(-1.5F, 3.0F, -1.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F))
+                        // Golden stabilizer collar [0..20, 12..19]
+                        .texOffs(0, 12).addBox(-2.5F, -1.0F, -2.5F, 5.0F, 2.0F, 5.0F, new CubeDeformation(0.0F))
+                        // Cruciform tail fin A [0..20, 19..24]
+                        .texOffs(0, 19).addBox(-4.5F, 1.5F, -0.5F, 9.0F, 4.0F, 1.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -1.5708F, 0.0F, 0.0F));
+        // Cruciform tail fin B rotated 90 deg around missile axis (shares UV [0..20, 19..24])
+        warhead.addOrReplaceChild("fin_cross",
+                CubeListBuilder.create()
+                        .texOffs(0, 19).addBox(-4.5F, 1.5F, -0.5F, 9.0F, 4.0F, 1.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 1.5708F, 0.0F));
+        return LayerDefinition.create(meshdefinition, 32, 32);
     }
 
 }

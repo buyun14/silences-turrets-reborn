@@ -56,6 +56,7 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
             "textures/entity/turret/alchemist_brew_tower.png",
             "textures/entity/turret/tactical_radar_tower.png",
             "textures/entity/turret/eagle_artillery.png",
+            "textures/entity/turret/eagle_artillery_level2.png",
             "textures/entity/turret/scattershot_turret.png",
             "textures/entity/turret/sparky_cannon.png",
             "textures/entity/turret/glaive_ricochet_turret.png",
@@ -93,7 +94,7 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         if (super.shouldRender(entity, frustum, camX, camY, camZ, partialTick)) {
             return true;
         }
-        return entity.hasActiveInfernoBeams();
+        return entity.hasActiveInfernoBeams() || entity.hasActiveEagleReticle();
     }
 
     @Override
@@ -101,8 +102,9 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         super.extractRenderState(entity, state, partialTick);
         Identifier tex = entity.getDefinition().textureId();
         boolean inferno = entity.isInfernoTower();
-        boolean cryo = inferno && entity.isInfernoCryo();
-        if (cryo && SilenceTurrets.MOD_ID.equals(tex.getNamespace()) && tex.getPath().contains("hellraiser_level")) {
+        boolean eagle = entity.isEagleArtillery();
+        boolean cryo = (inferno || eagle) && entity.isInfernoCryo();
+        if (inferno && cryo && SilenceTurrets.MOD_ID.equals(tex.getNamespace()) && tex.getPath().contains("hellraiser_level")) {
             tex = SilenceTurrets.id(tex.getPath().replace("hellraiser_level", "hellraiser_cryo_level"));
         }
         state.texture = tex;
@@ -114,7 +116,9 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         }
         state.shakingLowHealth = entity.isShakingLowHealth();
         String path = entity.getDefinition().id().getPath();
-        if (path.contains("black_hole")) {
+        if (eagle) {
+            state.dynamicShadowRadius = 1.55F;
+        } else if (path.contains("black_hole")) {
             state.dynamicShadowRadius = 1.05F;
         } else if (path.contains("heavy_crossbow") || path.contains("ice_cannon") || path.contains("plasma")
                 || path.contains("rapid_electro") || path.contains("ball_lightning") || path.contains("tyrant")
@@ -122,6 +126,30 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
             state.dynamicShadowRadius = 0.72F;
         } else {
             state.dynamicShadowRadius = 0.55F;
+        }
+
+        // Extract Eagle Artillery flagship animation & 3D ground reticle offset
+        state.eagleArtillery = eagle;
+        state.eagleTier = entity.getDefinition().tier();
+        state.eagleRecoilTicksAgo = eagle ? Math.max(0, entity.tickCount - entity.getEagleRecoilTick()) : 999;
+        state.eagleLockOffset = null;
+        if (eagle) {
+            String lockCsv = entity.getEagleLockPosCsv();
+            if (!lockCsv.isEmpty()) {
+                String[] parts = lockCsv.split(",");
+                if (parts.length == 3) {
+                    try {
+                        double lx = Double.parseDouble(parts[0]);
+                        double ly = Double.parseDouble(parts[1]);
+                        double lz = Double.parseDouble(parts[2]);
+                        double ex = Mth.lerp(partialTick, entity.xo, entity.getX());
+                        double ey = Mth.lerp(partialTick, entity.yo, entity.getY());
+                        double ez = Mth.lerp(partialTick, entity.zo, entity.getZ());
+                        state.eagleLockOffset = new Vec3(lx - ex, ly - ey, lz - ez);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
         }
 
         // Extract continuous 3D Inferno / Cryo beam targets
@@ -174,6 +202,125 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         if (state.infernoTower && !state.infernoBeamTargets.isEmpty()) {
             submitInfernoBeams(state, poseStack, collector);
         }
+        if (state.eagleArtillery && state.eagleLockOffset != null) {
+            submitEagleTargetingReticle(state, poseStack, collector);
+        }
+    }
+
+    /**
+     * Renders the iconic CoC Eagle Artillery 3D rotating concentric ground targeting crosshair
+     * + vertical orbital sky-lock laser beam at the locked target zone (Golden-Amber Lv1,
+     * Amethyst-Platinum Lv2, Glacial Cyan-White when Cryo-augmented).
+     */
+    private void submitEagleTargetingReticle(TurretRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+        Vec3 offset = state.eagleLockOffset;
+        if (offset == null) {
+            return;
+        }
+        float t = state.ageInTicks;
+        boolean cryo = state.infernoCryo;
+        boolean lv2 = state.eagleTier >= 5;
+        boolean firing = state.specialState >= 3;
+
+        int outerR, outerG, outerB, innerR, innerG, innerB;
+        if (cryo) {
+            outerR = 72; outerG = 228; outerB = 255;
+            innerR = 232; innerG = 252; innerB = 255;
+        } else if (lv2) {
+            outerR = 196; outerG = 92; outerB = 255;
+            innerR = 255; innerG = 236; innerB = 160;
+        } else {
+            outerR = 255; outerG = 148; outerB = 28;
+            innerR = 255; innerG = 246; innerB = 180;
+        }
+
+        float pulse = 1.0F + 0.08F * Mth.sin(t * (firing ? 0.85F : 0.42F));
+        float outerRadius = (lv2 ? 2.65F : 2.35F) * pulse;
+        float innerRadius = (lv2 ? 1.35F : 1.15F) * (1.0F + 0.06F * Mth.cos(t * 0.55F));
+        float rotOuter = t * 0.075F;
+        float rotInner = -t * 0.14F;
+        float beamRadius = firing ? (0.16F + 0.05F * Mth.sin(t * 0.9F)) : 0.095F;
+        int beamAlpha = firing ? 185 : 120;
+        float vScroll = -t * 0.16F;
+
+        poseStack.pushPose();
+        poseStack.translate(offset.x, offset.y + 0.14, offset.z);
+
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.beaconBeam(INFERNO_BEAM_TEX, true), (pose, consumer) -> {
+            // 1. Outer segmented rotating targeting ring (4 glowing arc quadrants)
+            int segments = 32;
+            float ringThick = 0.16F;
+            for (int i = 0; i < segments; i++) {
+                // Leave crisp 1-segment cardinal sight gaps every 8 segments for military crosshair aesthetic
+                if (i % 8 == 0) {
+                    continue;
+                }
+                float a0 = rotOuter + (i / (float) segments) * Mth.TWO_PI;
+                float a1 = rotOuter + ((i + 1) / (float) segments) * Mth.TWO_PI;
+                emitGroundRingQuad(pose, consumer, a0, a1, outerRadius - ringThick, outerRadius + ringThick,
+                        0.0F, outerR, outerG, outerB, firing ? 235 : 190);
+            }
+
+            // 2. Inner counter-rotating precision lock ring
+            int innerSegs = 24;
+            float innerThick = 0.10F;
+            for (int i = 0; i < innerSegs; i++) {
+                float a0 = rotInner + (i / (float) innerSegs) * Mth.TWO_PI;
+                float a1 = rotInner + ((i + 1) / (float) innerSegs) * Mth.TWO_PI;
+                emitGroundRingQuad(pose, consumer, a0, a1, innerRadius - innerThick, innerRadius + innerThick,
+                        0.05F, innerR, innerG, innerB, 235);
+            }
+
+            // 3. Four inward cardinal crosshair ticks
+            for (int c = 0; c < 4; c++) {
+                float ang = rotOuter + c * Mth.HALF_PI;
+                float dx = Mth.cos(ang);
+                float dz = Mth.sin(ang);
+                float px = -dz * 0.09F;
+                float pz = dx * 0.09F;
+                float rIn = innerRadius * 0.45F;
+                float rOut = outerRadius + 0.45F;
+                float x0 = dx * rIn - px, z0 = dz * rIn - pz;
+                float x1 = dx * rIn + px, z1 = dz * rIn + pz;
+                float x2 = dx * rOut + px, z2 = dz * rOut + pz;
+                float x3 = dx * rOut - px, z3 = dz * rOut - pz;
+                emitBeamVertex(pose, consumer, x0, 0.06F, z0, 0.0F, 0.0F, innerR, innerG, innerB, 240);
+                emitBeamVertex(pose, consumer, x1, 0.06F, z1, 1.0F, 0.0F, innerR, innerG, innerB, 240);
+                emitBeamVertex(pose, consumer, x2, 0.06F, z2, 1.0F, 1.0F, outerR, outerG, outerB, 240);
+                emitBeamVertex(pose, consumer, x3, 0.06F, z3, 0.0F, 1.0F, outerR, outerG, outerB, 240);
+                // Underside
+                emitBeamVertex(pose, consumer, x1, 0.06F, z1, 1.0F, 0.0F, innerR, innerG, innerB, 240);
+                emitBeamVertex(pose, consumer, x0, 0.06F, z0, 0.0F, 0.0F, innerR, innerG, innerB, 240);
+                emitBeamVertex(pose, consumer, x3, 0.06F, z3, 0.0F, 1.0F, outerR, outerG, outerB, 240);
+                emitBeamVertex(pose, consumer, x2, 0.06F, z2, 1.0F, 1.0F, outerR, outerG, outerB, 240);
+            }
+
+            // 4. Vertical shimmering orbital sky-lock beam (+32 blocks up!)
+            Vec3 skyDir = new Vec3(0.0, 32.0, 0.0);
+            renderCrossedBeam(pose, consumer, skyDir, beamRadius, t * 0.18F, vScroll,
+                    innerR, innerG, innerB, beamAlpha);
+            renderCrossedBeam(pose, consumer, skyDir, beamRadius * 2.1F, -t * 0.11F, vScroll * 0.65F,
+                    outerR, outerG, outerB, beamAlpha / 2);
+        });
+
+        poseStack.popPose();
+    }
+
+    private static void emitGroundRingQuad(PoseStack.Pose pose, VertexConsumer consumer,
+                                           float a0, float a1, float rIn, float rOut, float y,
+                                           int r, int g, int b, int a) {
+        float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+        float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+        // Top face
+        emitBeamVertex(pose, consumer, c0 * rIn, y, s0 * rIn, 0.0F, 0.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c0 * rOut, y, s0 * rOut, 1.0F, 0.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c1 * rOut, y, s1 * rOut, 1.0F, 1.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c1 * rIn, y, s1 * rIn, 0.0F, 1.0F, r, g, b, a);
+        // Bottom face (visible from below too)
+        emitBeamVertex(pose, consumer, c0 * rOut, y, s0 * rOut, 1.0F, 0.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c0 * rIn, y, s0 * rIn, 0.0F, 0.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c1 * rIn, y, s1 * rIn, 0.0F, 1.0F, r, g, b, a);
+        emitBeamVertex(pose, consumer, c1 * rOut, y, s1 * rOut, 1.0F, 1.0F, r, g, b, a);
     }
 
     private void submitInfernoBeams(TurretRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {

@@ -105,10 +105,17 @@ public final class TurretDefinitions {
             0.0, 1.0, true
     ));
     public static final TurretDefinition EAGLE_ARTILLERY = register(new TurretDefinition(
-            SilenceTurrets.id("eagle_artillery"), TurretFaction.DRIVING, 4, 90, 24, 22.0, 66.0,
-            160, 48, 2.0F, BEHAVIOR_EAGLE_ARTILLERY,
+            SilenceTurrets.id("eagle_artillery"), TurretFaction.DRIVING, 4, 120, 24, 28.0, 84.0,
+            130, 48, 2.0F, BEHAVIOR_EAGLE_ARTILLERY,
             SilenceTurrets.id("eagle_artillery"),
             SilenceTurrets.id("textures/entity/turret/eagle_artillery.png"),
+            0.0, 1.0, true
+    ));
+    public static final TurretDefinition EAGLE_ARTILLERY_LV2 = register(new TurretDefinition(
+            SilenceTurrets.id("eagle_artillery_level2"), TurretFaction.DRIVING, 5, 180, 30, 38.0, 152.0,
+            110, 54, 2.2F, BEHAVIOR_EAGLE_ARTILLERY,
+            SilenceTurrets.id("eagle_artillery_level2"),
+            SilenceTurrets.id("textures/entity/turret/eagle_artillery_level2.png"),
             0.0, 1.0, true
     ));
     public static final TurretDefinition AIR_SWEEPER = turret("air_sweeper", TurretFaction.DRIVING, 2, 34, 14, 2.0, 2.0, 50, 14, 0.0F, BEHAVIOR_AIR_SWEEPER, "air_sweeper", "air_sweeper.png");

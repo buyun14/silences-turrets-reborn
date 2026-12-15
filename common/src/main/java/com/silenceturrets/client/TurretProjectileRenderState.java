@@ -8,4 +8,8 @@ public class TurretProjectileRenderState extends EntityRenderState {
     public float yRot;
     public float xRot;
     public float spinDegrees;
+    public int shockwaveAge = 0;
+    public float shockwaveRadius = 5.2F;
+    public boolean shockwaveCryo = false;
+    public float partialTick = 0.0F;
 }

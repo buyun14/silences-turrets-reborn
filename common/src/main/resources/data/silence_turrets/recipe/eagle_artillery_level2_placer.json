@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NSN",
+    "AEA",
+    "OCO"
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "S": "minecraft:nether_star",
+    "A": "minecraft:amethyst_block",
+    "E": "silence_turrets:eagle_artillery_placer",
+    "O": "minecraft:crying_obsidian",
+    "C": "silence_turrets:driving_core_4"
+  },
+  "result": {
+    "id": "silence_turrets:eagle_artillery_level2_placer"
+  }
+}

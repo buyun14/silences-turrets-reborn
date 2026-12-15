@@ -90,18 +90,48 @@ public class TurretPlacerItem extends Item {
         }
 
         BlockPos placePos = context.getClickedPos().relative(context.getClickedFace());
-        if (!level.getBlockState(placePos).canBeReplaced()) {
+        boolean isMonument3x3 = TurretDefinitions.BEHAVIOR_EAGLE_ARTILLERY.equals(definition.attackBehaviorId());
+        if (isMonument3x3) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos cell = placePos.offset(dx, 0, dz);
+                    if (!level.getBlockState(cell).canBeReplaced()
+                            || level.getBlockState(cell.below()).getCollisionShape(level, cell.below()).isEmpty()) {
+                        if (context.getPlayer() != null && !level.isClientSide()) {
+                            context.getPlayer().sendOverlayMessage(Component.translatable("message.silence_turrets.eagle_needs_3x3"));
+                        }
+                        return InteractionResult.FAIL;
+                    }
+                }
+            }
+        } else if (!level.getBlockState(placePos).canBeReplaced()) {
             return InteractionResult.FAIL;
         }
 
         if (level instanceof ServerLevel serverLevel) {
             if (ModContent.TURRET_BASE_BLOCK != null) {
-                serverLevel.setBlockAndUpdate(placePos, ModContent.TURRET_BASE_BLOCK.get().defaultBlockState());
+                if (isMonument3x3) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            serverLevel.setBlockAndUpdate(placePos.offset(dx, 0, dz),
+                                    ModContent.TURRET_BASE_BLOCK.get().defaultBlockState());
+                        }
+                    }
+                } else {
+                    serverLevel.setBlockAndUpdate(placePos, ModContent.TURRET_BASE_BLOCK.get().defaultBlockState());
+                }
             }
             BaseTurretEntity turret = new BaseTurretEntity(ModContent.TURRET_ENTITY.get(), serverLevel);
             turret.setDefinition(definition);
             turret.setBasePos(placePos);
             turret.setPos(placePos.getX() + 0.5, placePos.getY() + 0.25, placePos.getZ() + 0.5);
+            if (isMonument3x3) {
+                // Orient sculpted Eagle Head outward away from the placing player!
+                float facingYaw = context.getHorizontalDirection().toYRot();
+                turret.setYRot(facingYaw);
+                turret.setYHeadRot(facingYaw);
+                turret.yBodyRot = facingYaw;
+            }
 
             // Restore HP proportional to remaining item durability
             turret.getStats();
@@ -113,7 +143,15 @@ public class TurretPlacerItem extends Item {
             }
 
             serverLevel.addFreshEntity(turret);
-            if (serverLevel.getBlockEntity(placePos) instanceof TurretBaseBlockEntity baseBe) {
+            if (isMonument3x3) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (serverLevel.getBlockEntity(placePos.offset(dx, 0, dz)) instanceof TurretBaseBlockEntity baseBe) {
+                            baseBe.setMountedTurretUuid(turret.getUUID());
+                        }
+                    }
+                }
+            } else if (serverLevel.getBlockEntity(placePos) instanceof TurretBaseBlockEntity baseBe) {
                 baseBe.setMountedTurretUuid(turret.getUUID());
             }
             if (context.getPlayer() == null || !context.getPlayer().getAbilities().instabuild) {

@@ -41,6 +41,21 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
     @Nullable
     private final ModelPart wingsRight;
     @Nullable
+    private final ModelPart wingLeftOuter;
+    @Nullable
+    private final ModelPart wingRightOuter;
+    @Nullable
+    private final ModelPart eagleHead;
+    @Nullable
+    private final ModelPart eagleBeakLower;
+    @Nullable
+    private final ModelPart eagleBarrel;
+    @Nullable
+    private final ModelPart eagleReactor;
+    @Nullable
+    private final ModelPart eagleCrownHalo;
+    private final boolean isEagleMonument;
+    @Nullable
     private final ModelPart bannerPart;
     @Nullable
     private final ModelPart coilPart;
@@ -63,6 +78,18 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
         this.rotorPart = root.hasChild("ROTOR") ? root.getChild("ROTOR") : null;
         this.wingsLeft = root.hasChild("WINGS_L") ? root.getChild("WINGS_L") : null;
         this.wingsRight = root.hasChild("WINGS_R") ? root.getChild("WINGS_R") : null;
+        this.wingLeftOuter = (this.wingsLeft != null && this.wingsLeft.hasChild("WING_L_OUTER"))
+                ? this.wingsLeft.getChild("WING_L_OUTER") : null;
+        this.wingRightOuter = (this.wingsRight != null && this.wingsRight.hasChild("WING_R_OUTER"))
+                ? this.wingsRight.getChild("WING_R_OUTER") : null;
+        this.eagleHead = root.hasChild("EAGLE_HEAD") ? root.getChild("EAGLE_HEAD") : null;
+        this.eagleBeakLower = (this.eagleHead != null && this.eagleHead.hasChild("BEAK_LOWER"))
+                ? this.eagleHead.getChild("BEAK_LOWER") : null;
+        this.eagleBarrel = root.hasChild("BARREL") ? root.getChild("BARREL") : null;
+        this.eagleReactor = root.hasChild("REACTOR_CORE") ? root.getChild("REACTOR_CORE") : null;
+        this.eagleCrownHalo = (this.eagleReactor != null && this.eagleReactor.hasChild("CROWN_HALO"))
+                ? this.eagleReactor.getChild("CROWN_HALO") : null;
+        this.isEagleMonument = (this.eagleHead != null && this.eagleBarrel != null);
         this.bannerPart = root.hasChild("BANNER") ? root.getChild("BANNER") : null;
         this.coilPart = root.hasChild("COIL") ? root.getChild("COIL") : null;
     }
@@ -156,6 +183,114 @@ public class DynamicTurretModel extends EntityModel<TurretRenderState> {
         }
         if (bannerPart != null) {
             bannerPart.zRot = Mth.sin(t * 0.12F) * 0.16F;
+        }
+        if (isEagleMonument) {
+            int phase = state.specialState; // 0=DORMANT, 1=AWAKENING, 2=LOCKING, 3=FIRING
+            float recoil = 0.0F;
+            if (state.eagleRecoilTicksAgo >= 0 && state.eagleRecoilTicksAgo < 12) {
+                float u = state.eagleRecoilTicksAgo / 12.0F;
+                recoil = (1.0F - u) * (1.0F - u);
+            }
+
+            // Double-jointed majestic eagle wings
+            float innerSpread;
+            float outerFold;
+            float sweepY;
+            if (phase == 0) {
+                // Dormant: wings folded tight around armored flank
+                innerSpread = -0.62F;
+                outerFold = -0.58F;
+                sweepY = -0.28F;
+            } else if (phase == 1) {
+                // Awakening: sweeping outward & upward in battle screech
+                innerSpread = 0.34F + Mth.sin(t * 0.22F) * 0.12F;
+                outerFold = 0.16F + Mth.sin(t * 0.22F - 0.5F) * 0.08F;
+                sweepY = 0.14F;
+            } else if (phase == 2) {
+                // Locking: taut arched wings vibrating with orbital charge
+                innerSpread = 0.44F + Mth.sin(t * 0.48F) * 0.05F;
+                outerFold = 0.22F + Mth.cos(t * 0.48F) * 0.04F;
+                sweepY = 0.18F;
+            } else {
+                // Firing: full triumphant wingspan + recoil flare!
+                innerSpread = 0.52F + recoil * 0.24F + Mth.sin(t * 0.35F) * 0.04F;
+                outerFold = 0.26F + recoil * 0.16F;
+                sweepY = 0.22F + recoil * 0.14F;
+            }
+            if (wingsLeft != null) {
+                wingsLeft.zRot = innerSpread;
+                wingsLeft.yRot = sweepY;
+            }
+            if (wingsRight != null) {
+                wingsRight.zRot = -innerSpread;
+                wingsRight.yRot = -sweepY;
+            }
+            if (wingLeftOuter != null) {
+                wingLeftOuter.zRot = outerFold;
+            }
+            if (wingRightOuter != null) {
+                wingRightOuter.zRot = -outerFold;
+            }
+
+            // Sculpted Eagle Head & Articulated Screeching Beak
+            if (eagleHead != null) {
+                if (phase == 0) {
+                    eagleHead.xRot = 0.24F + Mth.sin(t * 0.05F) * 0.03F;
+                } else if (phase == 1) {
+                    eagleHead.xRot = -0.26F + Mth.sin(t * 0.35F) * 0.06F;
+                } else if (phase == 2) {
+                    eagleHead.xRot = -0.14F;
+                } else {
+                    eagleHead.xRot = -0.28F - recoil * 0.18F;
+                }
+            }
+            if (eagleBeakLower != null) {
+                float beakOpen = switch (phase) {
+                    case 0 -> 0.02F;
+                    case 1 -> 0.44F + Mth.sin(t * 0.45F) * 0.08F;
+                    case 2 -> 0.22F + Mth.sin(t * 0.35F) * 0.04F;
+                    default -> 0.38F + recoil * 0.28F;
+                };
+                eagleBeakLower.xRot = beakOpen;
+            }
+
+            // Vertical Orbital Sky-Mortar Barrel Recoil Kick (+y = downward into cradle!)
+            if (eagleBarrel != null) {
+                eagleBarrel.y += recoil * 3.8F;
+                float chargePulse = (phase >= 2) ? (1.0F + 0.025F * Mth.sin(t * 0.75F)) : 1.0F;
+                eagleBarrel.xScale = chargePulse;
+                eagleBarrel.zScale = chargePulse;
+            }
+
+            // Floating Spinning Orbital Reactor Core + Lv2 Counter-Rotating Halo
+            if (eagleReactor != null) {
+                float coreRaise = switch (phase) {
+                    case 0 -> 3.6F; // tucked low inside muzzle when dormant
+                    case 1 -> 0.6F + Mth.sin(t * 0.20F) * 0.6F;
+                    case 2 -> -0.8F + Mth.sin(t * 0.35F) * 0.5F;
+                    default -> -1.4F + recoil * 2.2F;
+                };
+                eagleReactor.y += coreRaise;
+                float spinSpeed = switch (phase) {
+                    case 0 -> 0.03F;
+                    case 1 -> 0.16F;
+                    case 2 -> 0.28F;
+                    default -> 0.38F;
+                };
+                eagleReactor.yRot = t * spinSpeed;
+                eagleReactor.xRot = 0.42F + Mth.sin(t * spinSpeed * 0.7F) * 0.25F;
+                float coreScale = (phase == 0) ? 0.65F : (1.0F + (phase >= 2 ? 0.18F : 0.06F) + recoil * 0.32F
+                        + Mth.sin(t * 0.55F) * 0.06F);
+                eagleReactor.xScale = coreScale;
+                eagleReactor.yScale = coreScale;
+                eagleReactor.zScale = coreScale;
+                if (eagleCrownHalo != null) {
+                    eagleCrownHalo.yRot = -t * (spinSpeed * 1.45F);
+                    eagleCrownHalo.xRot = -0.35F;
+                    eagleCrownHalo.zRot = Mth.sin(t * 0.12F) * 0.22F;
+                }
+            }
+            return;
         }
         if (wingsLeft != null && wingsRight != null) {
             boolean awakened = state.specialState > 0;
