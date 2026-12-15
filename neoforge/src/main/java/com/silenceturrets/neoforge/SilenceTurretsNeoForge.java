@@ -243,7 +243,8 @@ public final class SilenceTurretsNeoForge {
         // All 11 Cores
         ModContent.DRIVING_CORE_1 = ITEMS.registerItem("driving_core_1", Item::new);
         ModContent.DRIVING_CORE_2 = ITEMS.registerItem("driving_core_2", Item::new);
-        ModContent.DRIVING_CORE_3 = ITEMS.registerItem("driving_core_3", Item::new);
+        ModContent.DRIVING_CORE_3 = ITEMS.registerItem("driving_core_3",
+                p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.drivingCore3Count += 1, false, p));
         ModContent.DRIVING_CORE_4 = ITEMS.registerItem("driving_core_4", Item::new);
         ModContent.ACID_CORE_1 = ITEMS.registerItem("acid_core_1", Item::new);
         ModContent.ACID_CORE_2 = ITEMS.registerItem("acid_core_2", Item::new);
@@ -302,10 +303,16 @@ public final class SilenceTurretsNeoForge {
             b.additiveDamage += 0.15;
             b.pierce += 2;
         }, false, p));
-        ModContent.LIGHTNING_CHAIN_1 = ITEMS.registerItem("lightning_chain_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.explosiveRatio += 0.35, false, p));
-        ModContent.OVERLOAD_1 = ITEMS.registerItem("overload_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveSpeed += 0.35, false, p));
-        ModContent.STRONG_ACIDITY_1 = ITEMS.registerItem("strong_acidity_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.additiveDamage += 0.30, false, p));
-        ModContent.PLAGUE_CHIP_1 = ITEMS.registerItem("plague_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.frailtyPercent += 20, false, p));
+        ModContent.LIGHTNING_CHAIN_1 = ITEMS.registerItem("lightning_chain_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.lightningChainCount += 1, false, p));
+        ModContent.OVERLOAD_1 = ITEMS.registerItem("overload_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.paralysisBonus += 1.0, false, p));
+        ModContent.STRONG_ACIDITY_1 = ITEMS.registerItem("strong_acidity_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.acidRampBonus += 0.08;
+            b.acidCapBonus += 0.40;
+        }, false, p));
+        ModContent.PLAGUE_CHIP_1 = ITEMS.registerItem("plague_chip_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.plagueLevel += 1;
+            b.additiveDamage -= 0.15;
+        }, false, p));
         ModContent.SOUL_CONTAINER_1 = ITEMS.registerItem("soul_container_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.lifesteal += 2.0, false, p));
         ModContent.BLOOD_MAGIC_1 = ITEMS.registerItem("blood_magic_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.additiveDamage += 0.15;

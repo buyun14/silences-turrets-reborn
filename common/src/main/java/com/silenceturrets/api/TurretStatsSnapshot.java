@@ -26,7 +26,13 @@ public record TurretStatsSnapshot(
         boolean energyShield,
         int killMultiplier,
         double techDropMultiplier,
-        double largeFireworksBonus
+        double largeFireworksBonus,
+        double paralysisBonus,
+        int lightningChainCount,
+        double acidRampBonus,
+        double acidCapBonus,
+        int plagueLevel,
+        int drivingCore3Count
 ) {
     public double estimatedDps() {
         double shotsPerCycle = burstShots * (multishot ? 3.0 : 1.0);

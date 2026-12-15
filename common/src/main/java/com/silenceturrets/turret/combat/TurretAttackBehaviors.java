@@ -54,6 +54,7 @@ public final class TurretAttackBehaviors {
         register(TurretDefinitions.BEHAVIOR_JAMMER, TurretAttackBehaviors::jammerPulse);
         register(TurretDefinitions.BEHAVIOR_RAPID_ELECTRO, TurretAttackBehaviors::rapidElectroAttack);
         register(TurretDefinitions.BEHAVIOR_BALL_LIGHTNING, TurretAttackBehaviors::ballLightningAttack);
+        register(TurretDefinitions.BEHAVIOR_PLASMA_TURRET, TurretAttackBehaviors::plasmaTurretAttack);
         register(TurretDefinitions.BEHAVIOR_PLASMA_RAIL, TurretAttackBehaviors::plasmaRailAttack);
         register(TurretDefinitions.BEHAVIOR_BLACK_HOLE, TurretAttackBehaviors::blackHoleAttack);
         register(TurretDefinitions.BEHAVIOR_ACID_SPRAY, TurretAttackBehaviors::acidSprayAttack);
@@ -654,34 +655,73 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Rapid Electro Turret Lv1 / Lv2 (SJPEntity / SJP2Entity):
+     * - Zero-gravity high-speed lightning bolts (2.0F, 4.0F with Piercing) bypassing i-frames
+     * - Dynamic Boss-resistant Paralysis + Weakness I + Lightning Chain support
+     * - Lv2 signature: continuous firing ramps spinUpHeat (+0.12/shot up to 1.0), accelerating fire rate 16t -> 8t!
+     */
     private static boolean rapidElectroAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        boolean isPlasma = turret.getDefinition().id().getPath().contains("plasma");
-        fireVolley(level, turret, target, stats, ProjectileStyle.ELECTRO_BOLT, 0, isPlasma ? 20 : 12,
-                (float) (isPlasma ? Math.max(0.35, stats.explosiveRatio()) : stats.explosiveRatio()),
-                stats.dryIceLevel(), stats.frailtyPercent(), isPlasma ? 2 : 0, 0,
-                p -> p.setNoGravity(true));
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, turret.getX(), turret.getEyeY(), turret.getZ(), 4, 0.2, 0.2, 0.2, 0.06);
-        playTurretSound(level, turret.blockPosition(),
-                isPlasma && ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value(),
-                isPlasma ? 0.55F : 0.3F, isPlasma ? 1.35F : 1.9F);
+        boolean lv2 = turret.getDefinition().tier() >= 3;
+        if (lv2) {
+            turret.advanceSpinUp(0.12);
+        }
+        float speed = stats.pierce() > 0 ? 4.0F : 2.0F;
+        int life = Math.max(8, (int) Math.ceil(stats.range() / speed) + 3);
+        Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.ELECTRO_BOLT, 0, life,
+                p -> p.setElectricProfile(stats.paralysisBonus(), stats.lightningChainCount(), 15.0, 10, 0));
+
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 5, 0.2, 0.2, 0.2, 0.06);
+        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+        playTurretSound(level, turret.blockPosition(), sfx, 0.42F, lv2 ? (float) (1.55 + turret.getSpinUpHeat() * 0.25) : 1.65F);
+        return true;
+    }
+
+    /**
+     * Authentic Plasma Turret (DCP5Entity):
+     * - 80t heavy AOE electric mortar-cannon firing zero-gravity Plasma Orbs (1.6F, 4.0F with Piercing)
+     * - Full 12.0 lightning AOE across 5x5 radius (2.5 blocks) on entity OR block impact + Weakness II / I + Paralysis!
+     */
+    private static boolean plasmaTurretAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
+        if (target == null) return false;
+        float speed = stats.pierce() > 0 ? 4.0F : 1.6F;
+        int life = Math.max(10, (int) Math.ceil(stats.range() / speed) + 4);
+        Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(origin);
+
+        fireZeroGVolley(level, turret, origin, aim, speed, stats, ProjectileStyle.PLASMA_ORB, 1, life,
+                p -> p.setPlasmaBlast(2.5, stats.paralysisBonus(), stats.lightningChainCount()));
+
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 8, 0.25, 0.25, 0.25, 0.08);
+        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.TRIDENT_THUNDER.value();
+        playTurretSound(level, turret.blockPosition(), sfx, 0.72F, 1.0F);
         return true;
     }
 
     private static boolean ballLightningAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        Vec3 origin = turret.getEyePosition();
+        Vec3 origin = turret.position().add(0.0, 0.55, 0.0);
         Vec3 dir = target.getBoundingBox().getCenter().subtract(origin);
-        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BALL_LIGHTNING, origin, dir, (float) stats.damage(), 3.8, 80);
-        playTurretSound(level, turret.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, 0.35F, 1.8F);
+        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BALL_LIGHTNING, origin, dir,
+                (float) stats.damage(), 2.0, 148, stats.paralysisBonus());
+        SoundEvent sfx = ModContent.SOUND_PLASMA_RAIL != null ? ModContent.SOUND_PLASMA_RAIL.get() : SoundEvents.LIGHTNING_BOLT_THUNDER;
+        playTurretSound(level, turret.blockPosition(), sfx, 0.55F, 1.25F);
         return true;
     }
 
     private static boolean blackHoleAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
-        Vec3 origin = turret.getEyePosition();
+        Vec3 origin = turret.position().add(0.0, 0.65, 0.0);
         Vec3 dir = target.getBoundingBox().getCenter().subtract(origin);
-        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BLACK_HOLE, origin, dir, (float) stats.damage(), 5.0, 100);
+        // Authentic Driving Core Lv3 synergy: +33% damage & +70t lifetime per slotted core!
+        int cores = stats.drivingCore3Count();
+        float dmg = (float) (stats.damage() * (1.0 + 0.33 * cores));
+        int life = 190 + cores * 70;
+        FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_BLACK_HOLE, origin, dir, dmg, 3.0, life, 0.0);
         playTurretSound(level, turret.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, 0.7F, 0.6F);
         return true;
     }
@@ -869,18 +909,39 @@ public final class TurretAttackBehaviors {
         return true;
     }
 
+    /**
+     * Authentic Plasma Rail Turret Lv1 / Lv2 (DCP2Entity / DCP3Entity):
+     * - Respects solid block occlusion (Level.clip) so rail beams never shoot through walls!
+     * - Deals i-frame-bypassing lightning damage with heavy KB 2, Boss-scaled Paralysis, Weakness II (50t), & Lightning Chain
+     * - Lv2 (30t rapid railgun): spawns a stationary residual Ball Lightning orb right at the primary hit!
+     */
     private static boolean plasmaRailAttack(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         if (target == null) return false;
+        boolean lv2 = turret.getDefinition().tier() >= 4;
         Vec3 from = turret.getEyePosition();
         Vec3 to = target.getBoundingBox().getCenter();
         Vec3 dir = to.subtract(from).normalize();
         double beamLength = Math.min(stats.range(), from.distanceTo(to) + 4.0);
         Vec3 end = from.add(dir.scale(beamLength));
 
+        // Block occlusion check: truncate beam at solid blocks (fixes wall-clipping bug!)
+        net.minecraft.world.phys.HitResult blockHit = level.clip(new net.minecraft.world.level.ClipContext(
+                from, end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                turret));
+        if (blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            end = blockHit.getLocation();
+            beamLength = from.distanceTo(end);
+        }
+
         AABB searchBox = new AABB(from, end).inflate(1.2);
-        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox);
+        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox).stream()
+                .sorted(java.util.Comparator.comparingDouble(turret::distanceToSqr))
+                .toList();
         int hits = 0;
-        int maxHits = 3 + stats.pierce();
+        int maxHits = 1 + stats.pierce();
+        Vec3 firstHitPos = null;
         for (LivingEntity entity : candidates) {
             if (hits >= maxHits) break;
             if (entity instanceof Player || !entity.isAlive()) continue;
@@ -888,26 +949,51 @@ public final class TurretAttackBehaviors {
                 continue;
             }
             if (entity.getBoundingBox().inflate(0.65).clip(from, end).isPresent()) {
-                if (entity.hurtServer(level, level.damageSources().magic(), (float) stats.damage())) {
-                    if (ModContent.PARALYSIS != null) {
-                        entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 24, 0));
+                double dist = from.distanceTo(entity.getBoundingBox().getCenter());
+                double falloff = Math.max(0.6, 1.0 - 0.15 * Math.floor(dist / 10.0));
+                float dmg = (float) (stats.damage() * falloff);
+                entity.setInvulnerableTime(0);
+                if (entity.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+                    int paraTicks = (int) Math.round((dmg * 2.5 - entity.getMaxHealth() / 8.0) * (1.0 + stats.paralysisBonus()));
+                    if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+                        entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                    }
+                    int weakTicks = (int) Math.round(50.0 * (1.0 + 2.0 * stats.paralysisBonus()));
+                    entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, 1));
+                    Vec3 kb = new Vec3(dir.x, 0.0, dir.z);
+                    if (kb.lengthSqr() > 1.0E-4) {
+                        kb = kb.normalize();
+                        entity.push(kb.x * (0.75 + stats.knockback() * 0.25), 0.22, kb.z * (0.75 + stats.knockback() * 0.25));
+                        entity.needsSync = true;
                     }
                     level.sendParticles(ParticleTypes.SONIC_BOOM, entity.getX(), entity.getY() + entity.getBbHeight() * 0.5, entity.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-                    turret.notifyTargetHit(level, entity, stats.damage());
+                    turret.notifyTargetHit(level, entity, dmg);
                     if (!entity.isAlive()) turret.onTurretKill(level, entity);
+                    if (firstHitPos == null) {
+                        firstHitPos = entity.getBoundingBox().getCenter();
+                    }
                     hits++;
                 }
+                entity.setInvulnerableTime(0);
             }
         }
+
+        // Lv2 signature (DCP3aJZProcedure): spawn a stationary residual Ball Lightning orb at primary impact!
+        if (lv2 && firstHitPos != null) {
+            double dmgMult = stats.damage() / Math.max(1.0, turret.getDefinition().baseDamage());
+            FieldOrbEntity.spawn(level, turret, FieldOrbEntity.KIND_STATIONARY_LIGHTNING,
+                    firstHitPos, Vec3.ZERO, (float) (3.0 * dmgMult), 2.0, 70, stats.paralysisBonus());
+        }
+
         // Dense high-energy dual-layer plasma beam (END_ROD core + ELECTRIC_SPARK shell)
-        int steps = Math.max(18, Math.min(48, (int) (beamLength * 2.2)));
+        int steps = Math.max(14, Math.min(48, (int) (beamLength * 2.2)));
         spawnBeamParticles(level, from, end, ParticleTypes.END_ROD, steps);
-        spawnBeamParticles(level, from, end, ParticleTypes.ELECTRIC_SPARK, Math.max(12, steps / 2));
+        spawnBeamParticles(level, from, end, ParticleTypes.ELECTRIC_SPARK, Math.max(10, steps / 2));
 
         SoundEvent railSound = ModContent.SOUND_PLASMA_RAIL != null
                 ? ModContent.SOUND_PLASMA_RAIL.get()
                 : SoundEvents.LIGHTNING_BOLT_IMPACT;
-        playTurretSound(level, turret.blockPosition(), railSound, 0.9F, turret.getDefinition().tier() >= 4 ? 0.9F : 1.05F);
+        playTurretSound(level, turret.blockPosition(), railSound, 0.9F, lv2 ? 0.9F : 1.05F);
         return true;
     }
 

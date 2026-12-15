@@ -339,8 +339,10 @@ public class BaseTurretEntity extends PathfinderMob {
             return;
         }
 
-        // Passive regeneration every 20 ticks (plus authentic 2.0 HP/s self-regen for Healing Pylon Lv4)
-        double passiveHeal = stats.healPerSecond() + (def.supportPylon() && def.tier() >= 4 ? 2.0 : 0.0);
+        // Passive regeneration every 20 ticks (plus Healing Pylon Lv4 2.0 HP/s & Black Hole Driving Core 3 synergy!)
+        double bhCoreHeal = (def.id().getPath().contains("black_hole") && stats.drivingCore3Count() > 0)
+                ? stats.drivingCore3Count() * 0.5 : 0.0;
+        double passiveHeal = stats.healPerSecond() + (def.supportPylon() && def.tier() >= 4 ? 2.0 : 0.0) + bhCoreHeal;
         if (TurretConfig.enablePassiveOutOfCombatRegen() && passiveHeal > 0.0 && this.getHealth() < this.getMaxHealth()) {
             passiveRegenTicks++;
             if (passiveRegenTicks >= 20) {
@@ -411,7 +413,11 @@ public class BaseTurretEntity extends PathfinderMob {
 
         TurretAttackBehavior behavior = TurretAttackBehaviors.get(def.attackBehaviorId());
         if (behavior.perform(serverLevel, this, lockedTarget, stats)) {
-            attackCooldown = stats.cooldownTicks();
+            int cd = stats.cooldownTicks();
+            if (spinUpHeat > 0.0 && def.id().getPath().equals("rapid_electro_turret_level2")) {
+                cd = Math.max(4, (int) Math.round(cd / (1.0 + spinUpHeat)));
+            }
+            attackCooldown = cd;
             if (stats.burstShots() > 1) {
                 burstRemaining = stats.burstShots() - 1;
                 burstDelayTicks = 3;

@@ -33,6 +33,7 @@ public final class TurretDefinitions {
     public static final Identifier BEHAVIOR_JAMMER = SilenceTurrets.id("jammer");
     public static final Identifier BEHAVIOR_RAPID_ELECTRO = SilenceTurrets.id("rapid_electro");
     public static final Identifier BEHAVIOR_BALL_LIGHTNING = SilenceTurrets.id("ball_lightning");
+    public static final Identifier BEHAVIOR_PLASMA_TURRET = SilenceTurrets.id("plasma_turret");
     public static final Identifier BEHAVIOR_PLASMA_RAIL = SilenceTurrets.id("plasma_rail");
     public static final Identifier BEHAVIOR_BLACK_HOLE = SilenceTurrets.id("black_hole");
     public static final Identifier BEHAVIOR_ACID_SPRAY = SilenceTurrets.id("acid_spray");
@@ -78,13 +79,13 @@ public final class TurretDefinitions {
     public static final TurretDefinition BIOLOGICAL_JAMMER = turret("biological_jamming_device", TurretFaction.DRIVING, 2, 30, 18, 0.0, 0.0, 80, 15, 0.0F, BEHAVIOR_JAMMER, "biological_jammer", "biological_jamming_device.png");
 
     // --- 2. ELECTRIC / PLASMA FACTION ---
-    public static final TurretDefinition RAPID_ELECTRO_LV1 = turret("rapid_electro_turret_level1", TurretFaction.ELECTRIC, 2, 30, 16, 3.6, 3.6, 16, 20, 3.2F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level1.png");
-    public static final TurretDefinition RAPID_ELECTRO_LV2 = turret("rapid_electro_turret_level2", TurretFaction.ELECTRIC, 3, 40, 18, 4.5, 4.5, 13, 20, 3.4F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level2.png");
+    public static final TurretDefinition RAPID_ELECTRO_LV1 = turret("rapid_electro_turret_level1", TurretFaction.ELECTRIC, 2, 30, 16, 3.6, 3.6, 16, 20, 2.0F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level1.png");
+    public static final TurretDefinition RAPID_ELECTRO_LV2 = turret("rapid_electro_turret_level2", TurretFaction.ELECTRIC, 3, 40, 18, 3.6, 3.6, 16, 20, 2.0F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level2.png");
     public static final TurretDefinition BALL_LIGHTNING_GEN = turret("ball_lightning_generator", TurretFaction.ELECTRIC, 3, 30, 18, 5.5, 5.5, 70, 18, 0.25F, BEHAVIOR_BALL_LIGHTNING, "ball_lightning_gen", "ball_lightning_generator.png");
-    public static final TurretDefinition PLASMA_TURRET = turret("plasma_turret", TurretFaction.ELECTRIC, 3, 40, 18, 12.0, 12.0, 36, 20, 3.6F, BEHAVIOR_RAPID_ELECTRO, "plasma_turret", "plasma_turret.png");
-    public static final TurretDefinition PLASMA_RAIL = turret("plasma_rail_turret", TurretFaction.ELECTRIC, 3, 40, 18, 25.0, 25.0, 60, 30, 4.5F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
-    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 38.0, 38.0, 50, 34, 5.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret_2.png");
-    public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.16F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
+    public static final TurretDefinition PLASMA_TURRET = turret("plasma_turret", TurretFaction.ELECTRIC, 3, 40, 18, 12.0, 12.0, 80, 20, 1.6F, BEHAVIOR_PLASMA_TURRET, "plasma_turret", "plasma_turret.png");
+    public static final TurretDefinition PLASMA_RAIL = turret("plasma_rail_turret", TurretFaction.ELECTRIC, 3, 40, 18, 25.0, 25.0, 70, 30, 2.5F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
+    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 25.0, 25.0, 30, 30, 4.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret_2.png");
+    public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.18F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
 
     // --- 3. ACID FACTION ---
     public static final TurretDefinition ACID_EATER_LV1 = turret("acid_eater_level1", TurretFaction.ACID, 1, 32, 10, 2.0, 2.0, 70, 16, 1.6F, BEHAVIOR_ACID_SPRAY, "acid_eater", "acid_eater_level1.png");

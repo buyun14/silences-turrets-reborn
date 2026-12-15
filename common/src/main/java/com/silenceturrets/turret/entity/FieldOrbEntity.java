@@ -1,6 +1,7 @@
 package com.silenceturrets.turret.entity;
 
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.TempZeroGravity;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,9 +10,11 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -21,21 +24,28 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Unified drifting energy field entity replacing Black Hole & Ball Lightning PathfinderMob hacks.
- * - BLACK_HOLE (0): pulls nearby enemies inward every 5 ticks + deals continuous magic damage.
- * - BALL_LIGHTNING (1): drifts slowly zapping all nearby enemies with electric arcs + Paralysis.
+ * Unified drifting/stationary energy field entity replacing Black Hole & Ball Lightning PathfinderMob hacks.
+ * - BLACK_HOLE (0): safe temporary zero-gravity inward pull every 5t, i-frame-bypassing magic damage every 10t,
+ *   and authentic load-accelerated collapse (more pulled enemies drain lifetime faster).
+ * - BALL_LIGHTNING (1): slow drifting electric orb (148t life, 2.0 radius) zapping every 8t with Boss-scaled
+ *   Paralysis + Weakness I + aggro pull + arc beams.
+ * - STATIONARY_LIGHTNING (2): stationary residual ball lightning spawned by Plasma Rail Lv2 on impact (70t).
  */
 public class FieldOrbEntity extends Entity {
     public static final int KIND_BLACK_HOLE = 0;
     public static final int KIND_BALL_LIGHTNING = 1;
+    public static final int KIND_STATIONARY_LIGHTNING = 2;
 
     private static final EntityDataAccessor<Integer> DATA_KIND =
             SynchedEntityData.defineId(FieldOrbEntity.class, EntityDataSerializers.INT);
 
     private Vec3 driftVelocity = Vec3.ZERO;
     private float pulseDamage = 3.0F;
-    private double pullRadius = 4.5;
-    private int maxLifetimeTicks = 90;
+    private double pullRadius = 3.0;
+    private double paralysisBonus = 0.0;
+    private int lifeConsumed = 0;
+    private int maxLifetimeTicks = 148;
+    private int lastPulledCount = 0;
     @Nullable
     private UUID shooterUuid;
 
@@ -45,18 +55,29 @@ public class FieldOrbEntity extends Entity {
     }
 
     public static FieldOrbEntity spawn(ServerLevel level, BaseTurretEntity shooter, int kind,
-                                       Vec3 origin, Vec3 direction, float damage, double radius, int lifeTicks) {
+                                       Vec3 origin, Vec3 direction, float damage, double radius, int lifeTicks,
+                                       double paralysisBonus) {
         FieldOrbEntity orb = new FieldOrbEntity(ModContent.FIELD_ORB_ENTITY.get(), level);
         orb.setPos(origin.x, origin.y, origin.z);
         orb.setKind(kind);
-        double speed = kind == KIND_BLACK_HOLE ? 0.16 : 0.24;
-        orb.driftVelocity = direction.normalize().scale(speed);
+        if (kind == KIND_STATIONARY_LIGHTNING || direction.lengthSqr() < 1.0E-4) {
+            orb.driftVelocity = Vec3.ZERO;
+        } else {
+            double speed = kind == KIND_BLACK_HOLE ? 0.18 : 0.25;
+            orb.driftVelocity = direction.normalize().scale(speed);
+        }
         orb.pulseDamage = damage;
         orb.pullRadius = radius;
         orb.maxLifetimeTicks = lifeTicks;
+        orb.paralysisBonus = paralysisBonus;
         orb.shooterUuid = shooter.getUUID();
         level.addFreshEntity(orb);
         return orb;
+    }
+
+    public static FieldOrbEntity spawn(ServerLevel level, BaseTurretEntity shooter, int kind,
+                                       Vec3 origin, Vec3 direction, float damage, double radius, int lifeTicks) {
+        return spawn(level, shooter, kind, origin, direction, damage, radius, lifeTicks, 0.0);
     }
 
     @Override
@@ -75,67 +96,141 @@ public class FieldOrbEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        this.setPos(this.getX() + driftVelocity.x, this.getY() + driftVelocity.y, this.getZ() + driftVelocity.z);
+        if (driftVelocity.lengthSqr() > 0.0) {
+            this.setPos(this.getX() + driftVelocity.x, this.getY() + driftVelocity.y, this.getZ() + driftVelocity.z);
+        }
+
+        int kind = getKind();
+        if (this.level().isClientSide()) {
+            // Zero-server-cost rich client particles for Black Hole & Ball Lightning
+            if (kind == KIND_BLACK_HOLE) {
+                for (int i = 0; i < 3; i++) {
+                    double ox = (this.random.nextDouble() - 0.5) * 2.6;
+                    double oy = (this.random.nextDouble() - 0.5) * 2.6;
+                    double oz = (this.random.nextDouble() - 0.5) * 2.6;
+                    this.level().addParticle(ParticleTypes.PORTAL,
+                            this.getX() + ox, this.getY() + oy, this.getZ() + oz,
+                            -ox * 0.25, -oy * 0.25, -oz * 0.25);
+                }
+                if (this.tickCount % 2 == 0) {
+                    this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY(), this.getZ(), 0.0, 0.02, 0.0);
+                }
+            } else {
+                for (int i = 0; i < 2; i++) {
+                    double ox = (this.random.nextDouble() - 0.5) * 0.9;
+                    double oy = (this.random.nextDouble() - 0.5) * 0.9;
+                    double oz = (this.random.nextDouble() - 0.5) * 0.9;
+                    this.level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                            this.getX() + ox, this.getY() + oy, this.getZ() + oz, 0.0, 0.0, 0.0);
+                }
+                if (this.tickCount % 2 == 0) {
+                    this.level().addParticle(ParticleTypes.END_ROD, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
+                }
+            }
+            return;
+        }
 
         if (!(this.level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (this.tickCount >= maxLifetimeTicks) {
-            this.discard();
-            return;
-        }
 
-        int kind = getKind();
         if (kind == KIND_BLACK_HOLE) {
-            serverLevel.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY(), this.getZ(), 6, 0.8, 0.8, 0.8, 0.2);
-            serverLevel.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY(), this.getZ(), 2, 0.2, 0.2, 0.2, 0.01);
+            // Load-accelerated collapse from HDtzwFFFFFFFFFProcedure: empty lasts full lifetime, crowded drains faster!
+            lifeConsumed += 1 + Math.min(12, lastPulledCount * 2);
+            if (lifeConsumed >= maxLifetimeTicks) {
+                serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL, this.getX(), this.getY(), this.getZ(), 18, 0.5, 0.5, 0.5, 0.15);
+                this.discard();
+                return;
+            }
             if (this.tickCount % 5 == 0) {
-                pulseBlackHole(serverLevel);
+                pulseBlackHole(serverLevel, this.tickCount % 10 == 0);
             }
         } else {
-            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(), this.getZ(), 5, 0.5, 0.5, 0.5, 0.08);
-            if (this.tickCount % 8 == 0) {
+            lifeConsumed++;
+            if (lifeConsumed >= maxLifetimeTicks) {
+                this.discard();
+                return;
+            }
+            int interval = (kind == KIND_STATIONARY_LIGHTNING) ? 10 : 8;
+            if (this.tickCount % interval == 0) {
                 pulseBallLightning(serverLevel);
             }
         }
     }
 
-    private void pulseBlackHole(ServerLevel level) {
+    private void pulseBlackHole(ServerLevel level, boolean dealDamage) {
         BaseTurretEntity shooter = resolveShooter(level);
+        int count = 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(pullRadius))) {
             if (!isHostileTarget(target)) {
                 continue;
             }
-            // Faithful 0.3 * delta inward gravitational vortex pull from HDtzwFFFFFFFFFProcedure
-            Vec3 pull = this.position().subtract(target.position().add(0.0, 0.8, 0.0)).scale(0.30);
+            count++;
+            TempZeroGravity.apply(level, target, 6);
+            Vec3 pull = this.position().subtract(target.position().add(0.0, 0.85, 0.0)).scale(0.30);
             target.setDeltaMovement(pull);
-            if (target.hurtServer(level, level.damageSources().magic(), pulseDamage)) {
-                if (!target.isAlive() && shooter != null) {
-                    shooter.onTurretKill(level, target);
+            target.needsSync = true;
+            if (dealDamage) {
+                target.setInvulnerableTime(0);
+                if (target.hurtServer(level, level.damageSources().magic(), pulseDamage)) {
+                    if (shooter != null) {
+                        if (target instanceof Mob mob) {
+                            mob.setTarget(shooter);
+                        }
+                        shooter.notifyTargetHit(level, target, pulseDamage);
+                        if (!target.isAlive()) {
+                            shooter.onTurretKill(level, target);
+                        }
+                    }
                 }
+                target.setInvulnerableTime(0);
             }
         }
+        this.lastPulledCount = count;
     }
 
     private void pulseBallLightning(ServerLevel level) {
         BaseTurretEntity shooter = resolveShooter(level);
+        Vec3 orbPos = this.position();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(pullRadius))) {
             if (!isHostileTarget(target)) {
                 continue;
             }
+            target.setInvulnerableTime(0);
             if (target.hurtServer(level, level.damageSources().lightningBolt(), pulseDamage)) {
-                if (ModContent.PARALYSIS != null) {
-                    target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 12, 0));
+                int paraTicks = (int) Math.round((pulseDamage * 2.4 - target.getMaxHealth() / 20.0) * (1.0 + paralysisBonus));
+                if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+                    target.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 0));
                 }
-                if (!target.isAlive() && shooter != null) {
-                    shooter.onTurretKill(level, target);
+                int weakTicks = (int) Math.round(15.0 * (1.0 + 2.0 * paralysisBonus));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, 0));
+                if (shooter != null) {
+                    if (target instanceof Mob mob) {
+                        mob.setTarget(shooter);
+                    }
+                    shooter.notifyTargetHit(level, target, pulseDamage);
+                    if (!target.isAlive()) {
+                        shooter.onTurretKill(level, target);
+                    }
+                }
+                Vec3 dst = target.getBoundingBox().getCenter();
+                for (int s = 1; s <= 4; s++) {
+                    Vec3 p = orbPos.lerp(dst, s / 4.0);
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.06, 0.06, 0.06, 0.01);
                 }
             }
+            target.setInvulnerableTime(0);
         }
     }
 
     private static boolean isHostileTarget(LivingEntity entity) {
-        return entity.isAlive() && !(entity instanceof BaseTurretEntity) && !(entity instanceof Player) && entity instanceof Enemy;
+        if (!entity.isAlive() || entity instanceof Player) {
+            return false;
+        }
+        if (entity instanceof BaseTurretEntity turret) {
+            return turret.getDefinition().hostile() || turret.getDefinition().trainingDummy();
+        }
+        return entity instanceof Enemy;
     }
 
     @Nullable
@@ -156,8 +251,8 @@ public class FieldOrbEntity extends Entity {
     protected void readAdditionalSaveData(ValueInput input) {
         setKind(input.getIntOr("OrbKind", KIND_BLACK_HOLE));
         this.pulseDamage = input.getFloatOr("PulseDamage", 3.0F);
-        this.pullRadius = input.getDoubleOr("PullRadius", 4.5);
-        this.maxLifetimeTicks = input.getIntOr("MaxLife", 90);
+        this.pullRadius = input.getDoubleOr("PullRadius", 3.0);
+        this.maxLifetimeTicks = input.getIntOr("MaxLife", 148);
     }
 
     @Override

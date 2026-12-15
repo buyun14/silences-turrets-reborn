@@ -88,6 +88,12 @@ public class TurretProjectileEntity extends AbstractArrow {
     private float sentryBlastDamage = 0.0F;
     private int sentryAirburstTick = -1;
     private boolean sentryHostileShieldBlock = false;
+    private double plasmaBlastRadius = 0.0;
+    private double electricParaBonus = 0.0;
+    private int lightningChainCount = 0;
+    private double electricMaxHpDivisor = 15.0;
+    private int electricWeakTicks = 0;
+    private int electricWeakAmp = 0;
     private boolean candyPop = false;
     private boolean cloudLift = false;
 
@@ -216,6 +222,27 @@ public class TurretProjectileEntity extends AbstractArrow {
         this.sentryBlastDamage = blastDamage;
         this.sentryAirburstTick = airburstTick;
         this.sentryHostileShieldBlock = shieldBlockable;
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setElectricProfile(double paraBonus, int chainCount, double maxHpDivisor,
+                                                     int weakTicks, int weakAmp) {
+        this.electricParaBonus = paraBonus;
+        this.lightningChainCount = Math.max(0, chainCount);
+        this.electricMaxHpDivisor = Math.max(1.0, maxHpDivisor);
+        this.electricWeakTicks = weakTicks;
+        this.electricWeakAmp = weakAmp;
+        this.damageKind = DamageKind.LIGHTNING;
+        this.setNoGravity(true);
+        return this;
+    }
+
+    public TurretProjectileEntity setPlasmaBlast(double radius, double paraBonus, int chainCount) {
+        this.plasmaBlastRadius = radius;
+        this.electricParaBonus = paraBonus;
+        this.lightningChainCount = Math.max(0, chainCount);
+        this.damageKind = DamageKind.LIGHTNING;
         this.setNoGravity(true);
         return this;
     }
@@ -424,6 +451,16 @@ public class TurretProjectileEntity extends AbstractArrow {
                 hoverSawTickCounter = 10; // Trigger first slice immediately
                 this.setDeltaMovement(Vec3.ZERO);
                 this.needsSync = true;
+            }
+            return;
+        }
+
+        if (plasmaBlastRadius > 0.0) {
+            detonatePlasmaBlast(serverLevel, result.getLocation(), living);
+            if (this.pierceRemaining > 0) {
+                this.pierceRemaining--;
+            } else {
+                this.discard();
             }
             return;
         }
@@ -640,6 +677,84 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
     }
 
+    private void detonatePlasmaBlast(ServerLevel serverLevel, Vec3 impactPos, @Nullable LivingEntity directTarget) {
+        Entity owner = this.getOwner();
+        AABB area = new AABB(impactPos, impactPos).inflate(plasmaBlastRadius);
+        for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (!mob.isAlive() || !canDamageTarget(mob)) {
+                continue;
+            }
+            boolean isDirect = (mob == directTarget);
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), turretDamage)) {
+                double paraBase = turretDamage * (isDirect ? 2.7 : 2.0) - mob.getMaxHealth() / 6.0;
+                int paraTicks = (int) Math.round(paraBase * (1.0 + electricParaBonus));
+                if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                }
+                int weakTicks = (int) Math.round((isDirect ? 32.0 : 20.0) * (1.0 + (isDirect ? 1.0 : 2.0) * electricParaBonus));
+                mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, weakTicks, isDirect ? 1 : 0));
+                if (owner instanceof BaseTurretEntity turret) {
+                    if (mob instanceof net.minecraft.world.entity.Mob m) {
+                        m.setTarget(turret);
+                    }
+                    if (isDirect && lifesteal > 0.0 && turret.isAlive()) {
+                        turret.heal((float) lifesteal);
+                    }
+                    turret.notifyTargetHit(serverLevel, mob, turretDamage);
+                    if (!mob.isAlive()) {
+                        turret.onTurretKill(serverLevel, mob);
+                    }
+                }
+            }
+            mob.setInvulnerableTime(0);
+        }
+        if (lightningChainCount > 0 && directTarget != null) {
+            triggerLightningChain(serverLevel, directTarget, owner, lightningChainCount, turretDamage * 0.5F, electricParaBonus);
+        }
+        serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, impactPos.x, impactPos.y + 0.25, impactPos.z,
+                22, plasmaBlastRadius * 0.45, 0.5, plasmaBlastRadius * 0.45, 0.14);
+        serverLevel.sendParticles(ParticleTypes.END_ROD, impactPos.x, impactPos.y + 0.25, impactPos.z,
+                8, plasmaBlastRadius * 0.3, 0.35, plasmaBlastRadius * 0.3, 0.08);
+        if (!TurretConfig.muteTurretSounds()) {
+            serverLevel.playSound(null, this.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 0.55F, 1.35F);
+        }
+    }
+
+    private void triggerLightningChain(ServerLevel serverLevel, LivingEntity originTarget, @Nullable Entity owner,
+                                       int maxChains, float chainDmg, double paraBonus) {
+        Vec3 from = originTarget.getBoundingBox().getCenter();
+        List<LivingEntity> nearby = serverLevel.getEntitiesOfClass(LivingEntity.class,
+                        originTarget.getBoundingBox().inflate(4.5),
+                        e -> e != originTarget && e.isAlive() && canDamageTarget(e))
+                .stream()
+                .sorted(Comparator.comparingDouble(originTarget::distanceToSqr))
+                .limit(maxChains)
+                .toList();
+        for (LivingEntity next : nearby) {
+            next.setInvulnerableTime(0);
+            if (next.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), chainDmg)) {
+                int paraTicks = (int) Math.round((chainDmg * 2.5 - next.getMaxHealth() / 15.0) * (1.0 + paraBonus));
+                if (paraTicks > 0 && ModContent.PARALYSIS != null) {
+                    next.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
+                }
+                next.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, (int) Math.round(12.0 * (1.0 + 2.0 * paraBonus)), 0));
+                if (owner instanceof BaseTurretEntity turret) {
+                    turret.notifyTargetHit(serverLevel, next, chainDmg);
+                    if (!next.isAlive()) {
+                        turret.onTurretKill(serverLevel, next);
+                    }
+                }
+            }
+            next.setInvulnerableTime(0);
+            Vec3 to = next.getBoundingBox().getCenter();
+            for (int step = 1; step <= 5; step++) {
+                Vec3 pt = from.lerp(to, step / 5.0);
+                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
+            }
+        }
+    }
+
     private void detonateSentryShell(ServerLevel serverLevel, Vec3 impactPos, @Nullable LivingEntity directTarget) {
         Entity owner = this.getOwner();
         if (directTarget != null && turretDamage > 0.0F) {
@@ -763,6 +878,19 @@ public class TurretProjectileEntity extends AbstractArrow {
         }
         if (paralysisTicks > 0 && ModContent.PARALYSIS != null) {
             living.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paralysisTicks, 0));
+        }
+        if (this.damageKind == DamageKind.LIGHTNING && (electricWeakTicks > 0 || electricMaxHpDivisor > 0.0)) {
+            int dynPara = (int) Math.round((turretDamage * 3.5 - living.getMaxHealth() / electricMaxHpDivisor) * (1.0 + electricParaBonus));
+            if (dynPara > 0 && ModContent.PARALYSIS != null) {
+                living.addEffect(new MobEffectInstance(ModContent.PARALYSIS, dynPara, 5));
+            }
+            if (electricWeakTicks > 0) {
+                int wTicks = (int) Math.round(electricWeakTicks * (1.0 + 2.0 * electricParaBonus));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, wTicks, electricWeakAmp));
+            }
+        }
+        if (lightningChainCount > 0) {
+            triggerLightningChain(serverLevel, living, owner, lightningChainCount, turretDamage * 0.5F, electricParaBonus);
         }
         if (soulBurningLevel > 0 && ModContent.SOUL_BURNING != null) {
             living.addEffect(new MobEffectInstance(ModContent.SOUL_BURNING, 140, soulBurningLevel));
@@ -996,6 +1124,11 @@ public class TurretProjectileEntity extends AbstractArrow {
                     this.setDeltaMovement(Vec3.ZERO);
                     this.needsSync = true;
                 }
+                return;
+            }
+            if (plasmaBlastRadius > 0.0) {
+                detonatePlasmaBlast(serverLevel, result.getLocation(), null);
+                this.discard();
                 return;
             }
             if (sentryBlastRadius > 0.0) {

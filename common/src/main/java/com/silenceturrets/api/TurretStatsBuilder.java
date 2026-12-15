@@ -33,6 +33,12 @@ public final class TurretStatsBuilder {
     public int killMultiplier = 0;
     public double techDropMultiplier = 1.0;
     public double largeFireworksBonus = 0.0;
+    public double paralysisBonus = 0.0;
+    public int lightningChainCount = 0;
+    public double acidRampBonus = 0.0;
+    public double acidCapBonus = 0.0;
+    public int plagueLevel = 0;
+    public int drivingCore3Count = 0;
 
     public TurretStatsSnapshot build(TurretDefinition def, TurretTechSavedData tech) {
         double techDamageMult = tech.damageMultiplier();
@@ -82,7 +88,13 @@ public final class TurretStatsBuilder {
                 energyShield,
                 Math.max(0, killMultiplier),
                 Math.max(1.0, techDropMultiplier),
-                Math.max(0.0, largeFireworksBonus)
+                Math.max(0.0, largeFireworksBonus),
+                Math.max(0.0, paralysisBonus),
+                Math.max(0, lightningChainCount),
+                Math.max(0.0, acidRampBonus),
+                Math.max(0.0, acidCapBonus),
+                Math.max(0, plagueLevel),
+                Math.max(0, drivingCore3Count)
         );
     }
 }
