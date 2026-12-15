@@ -1,0 +1,54 @@
+site_name: Silence's Turrets Reborn Wiki
+site_url: https://buyun14.github.io/silences-turrets-reborn/
+repo_url: https://github.com/buyun14/silences-turrets-reborn
+repo_name: buyun14/silences-turrets-reborn
+
+theme:
+  name: material
+  language: zh
+  palette:
+    - scheme: slate
+      primary: deep orange
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: 切换为浅色模式
+    - scheme: default
+      primary: deep orange
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: 切换为深色模式
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - 首页: index.md
+  - 新增机制与协同: new_mechanics_and_synergies.md
+  - 自动生成图鉴:
+      - 全炮台数值与配方: reference/turrets.md
+      - 配件、护甲与功能方块: reference/modules_and_blocks.md
+      - 服务端同步配置: reference/config.md
+  - 配置与数据包: datapacks_and_config.md
+  - 逆向工程档案:
+      - 总览与架构: reverse_engineering/00_overview_and_architecture.md
+      - 实体与弹射物审计: reverse_engineering/01_turrets_and_entities.md
+      - 方块物品与工作站: reverse_engineering/02_blocks_items_and_progression.md
+      - 核心公式与机制: reverse_engineering/03_core_mechanics_and_systems.md
+      - 贴图模型与资源清单: reverse_engineering/04_assets_and_resources_manifest.md

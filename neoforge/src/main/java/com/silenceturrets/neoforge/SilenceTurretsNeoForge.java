@@ -26,6 +26,7 @@ import com.silenceturrets.effect.ParasitismMobEffect;
 import com.silenceturrets.effect.PlagueMobEffect;
 import com.silenceturrets.effect.SoulBurningMobEffect;
 import com.silenceturrets.effect.StickyBombMobEffect;
+import com.silenceturrets.item.CatalystBlockItem;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
 import com.silenceturrets.item.TurretModuleItem;
@@ -176,10 +177,10 @@ public final class SilenceTurretsNeoForge {
         ITEMS.registerSimpleBlockItem("variety_store", varietyStore);
         ITEMS.registerSimpleBlockItem("research_table", researchTable);
         ITEMS.registerSimpleBlockItem("laboratory", laboratory);
-        ITEMS.registerSimpleBlockItem("blaze_catalyst", blazeCatalyst);
-        ITEMS.registerSimpleBlockItem("soul_catalyst", soulCatalyst);
-        ITEMS.registerSimpleBlockItem("volt_catalyst", voltCatalyst);
-        ITEMS.registerSimpleBlockItem("frost_catalyst", frostCatalyst);
+        ITEMS.registerItem("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst.get(), p.useBlockDescriptionPrefix()));
+        ITEMS.registerItem("frost_catalyst", p -> new CatalystBlockItem(frostCatalyst.get(), p.useBlockDescriptionPrefix()));
 
         // Block Entities
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TurretBaseBlockEntity>> baseBe = BLOCK_ENTITIES.register(

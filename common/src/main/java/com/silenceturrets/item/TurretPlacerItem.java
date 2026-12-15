@@ -3,7 +3,10 @@ package com.silenceturrets.item;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
+import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +14,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -32,6 +37,44 @@ public class TurretPlacerItem extends Item {
 
     public boolean isBroken(ItemStack stack) {
         return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage() - 1;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
+        TurretDefinition live = TurretDefinitions.getOrDefault(definition.id());
+        if (isBroken(stack)) {
+            tooltip.accept(Component.translatable("tooltip.silence_turrets.broken_tag").withStyle(ChatFormatting.RED));
+        }
+        String factionKey = "tooltip.silence_turrets.faction." + live.faction().getSerializedName();
+        tooltip.accept(Component.translatable(factionKey)
+                .append(Component.literal(" · T" + live.tier()))
+                .withStyle(ChatFormatting.GOLD));
+
+        if (live.trainingDummy()) {
+            tooltip.accept(Component.translatable("tooltip.silence_turrets.behavior.test_robot").withStyle(ChatFormatting.AQUA));
+            return;
+        }
+        String statsLine;
+        if (live.supportPylon() && live.healTransferBase() > 0.0) {
+            statsLine = String.format("HP: %.0f | ARM: %.0f | Pool: %.0f (x%.1f) | R: %.0f",
+                    live.baseHealth(), live.baseArmor(), live.healTransferBase(), live.healTransferMultiplier(), live.baseRange());
+        } else if (live.maxDamage() > live.baseDamage()) {
+            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f-%.1f | R: %.0f",
+                    live.baseHealth(), live.baseArmor(), live.baseDamage(), live.maxDamage(), live.baseRange());
+        } else if (live.baseDamage() > 0.0) {
+            double rate = 20.0 / Math.max(1, live.baseCooldownTicks());
+            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f (%.1f/s) | R: %.0f",
+                    live.baseHealth(), live.baseArmor(), live.baseDamage(), rate, live.baseRange());
+        } else {
+            statsLine = String.format("HP: %.0f | ARM: %.0f | R: %.0f",
+                    live.baseHealth(), live.baseArmor(), live.baseRange());
+        }
+        tooltip.accept(Component.literal(statsLine).withStyle(ChatFormatting.AQUA));
+
+        String behaviorKey = "tooltip.silence_turrets.behavior." + live.attackBehaviorId().getPath();
+        tooltip.accept(Component.translatable(behaviorKey).withStyle(ChatFormatting.GRAY));
     }
 
     @Override
