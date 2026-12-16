@@ -9,11 +9,11 @@
 
 | MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.2.0-beta+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc26.3) |
-| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.2.0-beta+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.21.1) |
-| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.2.0-beta+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.20.1) |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.3.0-beta+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.3) |
+| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.3.0-beta+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.21.1) |
+| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.3.0-beta+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.20.1) |
 
-- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.2.0-beta+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.3.0-beta+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
 - 所有版本均保持 **1:1 全量内容对等**（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
 
 ---
