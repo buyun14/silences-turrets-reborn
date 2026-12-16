@@ -1,7 +1,7 @@
 {
-  "parent": "silence_turrets:custom/cloudfz",
+  "parent": "silence_turrets:custom/cloud_cannon_3d",
   "textures": {
-    "3": "silence_turrets:block/cloudfz2",
-    "particle": "silence_turrets:item/cloudfz"
+    "0": "silence_turrets:block/cloud_cannon_item",
+    "particle": "silence_turrets:block/cloud_cannon_item"
   }
 }

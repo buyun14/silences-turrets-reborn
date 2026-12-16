@@ -12,13 +12,18 @@ import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
+import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.registry.ModContent;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
@@ -27,6 +32,15 @@ public final class SilenceTurretsNeoForgeClient {
         modBus.addListener(this::onRegisterScreens);
         modBus.addListener(this::onRegisterRenderers);
         modBus.addListener(this::onRegisterLayerDefinitions);
+        modBus.addListener(this::onRegisterGuiLayers);
+    }
+
+    private void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(SilenceTurrets.id("tactical_hud"), TurretTacticalHud::render);
+    }
+
+    public static void openTerminal(int initialTab, BlockPos pos) {
+        Minecraft.getInstance().setScreen(new WorkstationTerminalScreen(initialTab, pos));
     }
 
     private void onRegisterScreens(RegisterMenuScreensEvent event) {

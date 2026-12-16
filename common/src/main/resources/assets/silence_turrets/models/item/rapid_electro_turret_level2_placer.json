@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/rapid_electro_level2_3d",
   "textures": {
-    "layer0": "silence_turrets:item/rapid_electro_turret_level2_placer"
+    "0": "silence_turrets:block/rapid_electro_level2_item",
+    "particle": "silence_turrets:block/rapid_electro_level2_item"
   }
 }

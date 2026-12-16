@@ -34,14 +34,21 @@ import com.silenceturrets.item.TacticalTrapBlockItem;
 import com.silenceturrets.item.TargetDesignatorItem;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
+import com.silenceturrets.item.TurretConfigPreset;
+import com.silenceturrets.item.TurretLoadoutData;
 import com.silenceturrets.item.TurretModuleItem;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.neoforge.client.SilenceTurretsNeoForgeClient;
 import com.silenceturrets.neoforge.config.NeoForgeTurretConfig;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.Services;
+import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
@@ -57,6 +64,7 @@ import com.silenceturrets.turret.entity.RollingLogEntity;
 import com.silenceturrets.turret.entity.SpikePileEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.turret.entity.TurretSubmarineEntity;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -82,6 +90,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -105,6 +114,8 @@ public final class SilenceTurretsNeoForge {
             DeferredRegister.create(Registries.SOUND_EVENT, SilenceTurrets.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilenceTurrets.MOD_ID);
+    public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENTS =
+            DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, SilenceTurrets.MOD_ID);
 
     public SilenceTurretsNeoForge(IEventBus modBus, ModContainer modContainer) {
         SilenceTurrets.init();
@@ -120,6 +131,7 @@ public final class SilenceTurretsNeoForge {
         MENUS.register(modBus);
         SOUND_EVENTS.register(modBus);
         CREATIVE_TABS.register(modBus);
+        DATA_COMPONENTS.register(modBus);
 
         modBus.addListener(this::onRegisterAttributes);
         modBus.addListener(this::onRegisterPayloads);
@@ -128,6 +140,7 @@ public final class SilenceTurretsNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
     }
 
     private void registerContent() {
@@ -449,6 +462,21 @@ public final class SilenceTurretsNeoForge {
         ModContent.TECH_HEAL_SHARD = ITEMS.registerItem("tech_heal_shard", Item::new);
         ModContent.TECH_RANGE_SHARD = ITEMS.registerItem("tech_range_shard", Item::new);
 
+        // Data Components
+        DeferredHolder<DataComponentType<?>, DataComponentType<TurretLoadoutData>> loadoutHolder =
+                DATA_COMPONENTS.register("turret_loadout", () -> DataComponentType.<TurretLoadoutData>builder()
+                        .persistent(TurretLoadoutData.CODEC)
+                        .networkSynchronized(TurretLoadoutData.STREAM_CODEC)
+                        .build());
+        ModContent.DATA_TURRET_LOADOUT = loadoutHolder;
+
+        DeferredHolder<DataComponentType<?>, DataComponentType<TurretConfigPreset>> presetHolder =
+                DATA_COMPONENTS.register("turret_preset", () -> DataComponentType.<TurretConfigPreset>builder()
+                        .persistent(TurretConfigPreset.CODEC)
+                        .networkSynchronized(TurretConfigPreset.STREAM_CODEC)
+                        .build());
+        ModContent.DATA_TURRET_PRESET = presetHolder;
+
         // Creative Tab
         CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.silence_turrets.main"))
@@ -472,6 +500,21 @@ public final class SilenceTurretsNeoForge {
                 ctx.enqueueWork(() -> TurretActionPayload.handleServer(payload, serverPlayer));
             }
         });
+        registrar.playToServer(WorkstationActionPayload.TYPE, WorkstationActionPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> WorkstationActionPayload.handleServer(payload, serverPlayer));
+            }
+        });
+        registrar.playToClient(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC, (payload, ctx) ->
+                ctx.enqueueWork(() -> SyncTechPayload.handleClient(payload)));
+        registrar.playToClient(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC, (payload, ctx) ->
+                ctx.enqueueWork(() -> SilenceTurretsNeoForgeClient.openTerminal(payload.initialTab(), payload.blockPos())));
+    }
+
+    private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            TurretTechSavedData.syncToPlayer(serverPlayer);
+        }
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -487,6 +530,7 @@ public final class SilenceTurretsNeoForge {
             TempZeroGravity.tickLevel(serverLevel);
             com.silenceturrets.raid.LaserDesignatorTracker.tickLevel(serverLevel);
             com.silenceturrets.raid.DefenseRaidManager.tickLevel(serverLevel);
+            TurretTechSavedData.tickServerSync(serverLevel);
         }
     }
 

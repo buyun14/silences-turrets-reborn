@@ -11,12 +11,19 @@ import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
+import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
@@ -41,5 +48,12 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         EntityRendererRegistry.register(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         EntityRendererRegistry.register(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+
+        HudRenderCallback.EVENT.register(TurretTacticalHud::render);
+        ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> SyncTechPayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> Minecraft.getInstance().setScreen(
+                        new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
     }
 }

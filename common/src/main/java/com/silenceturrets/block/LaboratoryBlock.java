@@ -1,5 +1,8 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import com.silenceturrets.registry.ModContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -54,5 +57,14 @@ public class LaboratoryBlock extends Block {
             player.displayClientMessage(Component.literal("Synthesized: ").append(result.getHoverName()), true);
         }
         return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_LABORATORY, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }

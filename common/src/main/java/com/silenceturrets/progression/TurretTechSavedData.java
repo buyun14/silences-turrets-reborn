@@ -46,6 +46,7 @@ public final class TurretTechSavedData extends SavedData {
     private int healHundredths;
     private int rangeBonus;
     private int revision;
+    private int lastSyncedRevision = -1;
 
     public TurretTechSavedData() {
         this(0L, 0, 0, 0, 0, 0);
@@ -81,6 +82,41 @@ public final class TurretTechSavedData extends SavedData {
         tag.putInt("heal_hundredths", this.healHundredths);
         tag.putInt("range_bonus", this.rangeBonus);
         return tag;
+    }
+
+    public static TurretTechSavedData fromClientSync(long killCount, int damageBonusPercent, int speedBonusPercent,
+                                                     int healthLevels, int healHundredths, int rangeBonus,
+                                                     int revision) {
+        TurretTechSavedData data = new TurretTechSavedData(
+                killCount, damageBonusPercent, speedBonusPercent,
+                healthLevels, healHundredths, rangeBonus
+        );
+        data.revision = revision;
+        return data;
+    }
+
+    public static void tickServerSync(ServerLevel level) {
+        if (level.dimension() != Level.OVERWORLD) {
+            return;
+        }
+        TurretTechSavedData data = get(level);
+        if (data.revision != data.lastSyncedRevision) {
+            data.lastSyncedRevision = data.revision;
+            com.silenceturrets.platform.Services.PLATFORM.sendToAllPlayers(
+                    level.getServer(),
+                    com.silenceturrets.network.SyncTechPayload.from(data)
+            );
+        }
+    }
+
+    public static void syncToPlayer(net.minecraft.server.level.ServerPlayer player) {
+        if (player.level() instanceof ServerLevel serverLevel) {
+            TurretTechSavedData data = get(serverLevel);
+            com.silenceturrets.platform.Services.PLATFORM.sendToPlayer(
+                    player,
+                    com.silenceturrets.network.SyncTechPayload.from(data)
+            );
+        }
     }
 
     public static TurretTechSavedData get(ServerLevel level) {

@@ -1,5 +1,8 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
 import java.util.List;
@@ -8,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -77,19 +79,11 @@ public class CoreUpgradeTableBlock extends Block {
     }
 
     @Override
+
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel serverLevel) {
-            TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
-            player.sendSystemMessage(Component.translatable(
-                    "message.silence_turrets.tech_summary",
-                    tech.killCount(),
-                    100 + tech.damageBonusPercent(),
-                    100 + tech.speedBonusPercent(),
-                    (int) tech.healthBonus(),
-                    String.format("%.2f", tech.healPerSecond()),
-                    tech.rangeBonus()
-            ));
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_CORE, pos);
         }
         return InteractionResult.SUCCESS;
     }

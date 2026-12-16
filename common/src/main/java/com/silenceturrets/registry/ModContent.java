@@ -11,7 +11,10 @@ import com.silenceturrets.block.TurretBaseBlock;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
+import com.silenceturrets.item.TurretConfigPreset;
+import com.silenceturrets.item.TurretLoadoutData;
 import com.silenceturrets.menu.TurretMenu;
+import net.minecraft.core.component.DataComponentType;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
@@ -80,6 +83,10 @@ public final class ModContent {
 
     // Menus
     public static Supplier<MenuType<TurretMenu>> TURRET_MENU;
+
+    // Data Components (Lossless Loadout + Gloves Config Preset)
+    public static Supplier<DataComponentType<TurretLoadoutData>> DATA_TURRET_LOADOUT;
+    public static Supplier<DataComponentType<TurretConfigPreset>> DATA_TURRET_PRESET;
 
     // Custom Sounds (ported from original mod)
     public static Supplier<SoundEvent> SOUND_PLASMA_RAIL;

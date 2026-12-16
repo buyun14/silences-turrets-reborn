@@ -1,5 +1,8 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
@@ -82,5 +85,14 @@ public class ResearchTableBlock extends Block {
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_RESEARCH, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }

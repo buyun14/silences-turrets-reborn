@@ -1,5 +1,8 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import com.silenceturrets.registry.ModContent;
 import java.util.List;
 import java.util.function.Supplier;
@@ -46,5 +49,14 @@ public class VarietyStoreBlock extends Block {
             return ItemInteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_SHOP, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }

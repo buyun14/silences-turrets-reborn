@@ -65,6 +65,9 @@ public final class FabricTurretConfig {
         boolean enablePassiveOutOfCombatRegen = getBoolean(json, "enablePassiveOutOfCombatRegen", true);
         double techShardDropChance = getDouble(json, "techShardDropChance", 0.20);
         double soulDropChance = getDouble(json, "soulDropChance", 0.25);
+        boolean enableTacticalHud = getBoolean(json, "enableTacticalHud", true);
+        boolean enableRangeOverlay = getBoolean(json, "enableRangeOverlay", true);
+        boolean enableGuiAnimations = getBoolean(json, "enableGuiAnimations", true);
 
         // Rewrite the file so every supported key is discoverable.
         try {
@@ -86,6 +89,9 @@ public final class FabricTurretConfig {
             out.addProperty("enablePassiveOutOfCombatRegen", enablePassiveOutOfCombatRegen);
             out.addProperty("techShardDropChance", techShardDropChance);
             out.addProperty("soulDropChance", soulDropChance);
+            out.addProperty("enableTacticalHud", enableTacticalHud);
+            out.addProperty("enableRangeOverlay", enableRangeOverlay);
+            out.addProperty("enableGuiAnimations", enableGuiAnimations);
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(out, writer);
             }
@@ -111,6 +117,7 @@ public final class FabricTurretConfig {
                 techShardDropChance,
                 soulDropChance
         );
+        TurretConfig.updateDisplayPreferences(enableTacticalHud, enableRangeOverlay, enableGuiAnimations);
         SilenceTurrets.LOGGER.debug("Synced Silence's Turrets Fabric config (revision {}).", TurretConfig.revision());
     }
 

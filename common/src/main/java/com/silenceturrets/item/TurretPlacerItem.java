@@ -1,10 +1,13 @@
 package com.silenceturrets.item;
 
+import com.silenceturrets.api.TargetMode;
+import com.silenceturrets.api.TargetPriority;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.util.TacticalNotice;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -46,33 +49,62 @@ public class TurretPlacerItem extends Item {
             tooltip.add(Component.translatable("tooltip.silence_turrets.broken_tag").withStyle(ChatFormatting.RED));
         }
         String factionKey = "tooltip.silence_turrets.faction." + live.faction().getSerializedName();
-        tooltip.add(Component.translatable(factionKey)
-                .append(Component.literal(" · T" + live.tier()))
+        tooltip.add(Component.literal("\u25C6 ")
+                .append(Component.translatable(factionKey))
+                .append(Component.literal(" \u00B7 T" + live.tier()))
                 .withStyle(ChatFormatting.GOLD));
 
         if (live.trainingDummy()) {
             tooltip.add(Component.translatable("tooltip.silence_turrets.behavior.test_robot").withStyle(ChatFormatting.AQUA));
             return;
         }
-        String statsLine;
         if (live.supportPylon() && live.healTransferBase() > 0.0) {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | Pool: %.0f (x%.1f) | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.healTransferBase(), live.healTransferMultiplier(), live.baseRange());
+            tooltip.add(Component.translatable("tooltip.silence_turrets.stats.pylon",
+                    String.format("%.0f", live.baseHealth()),
+                    String.format("%.0f", live.baseArmor()),
+                    String.format("%.0f", live.healTransferBase()),
+                    String.format("%.1f", live.healTransferMultiplier()),
+                    String.format("%.0f", live.baseRange())).withStyle(ChatFormatting.AQUA));
         } else if (live.maxDamage() > live.baseDamage()) {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f-%.1f | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseDamage(), live.maxDamage(), live.baseRange());
+            tooltip.add(Component.translatable("tooltip.silence_turrets.stats.inferno",
+                    String.format("%.0f", live.baseHealth()),
+                    String.format("%.0f", live.baseArmor()),
+                    String.format("%.1f", live.baseDamage()),
+                    String.format("%.1f", live.maxDamage()),
+                    String.format("%.0f", live.baseRange())).withStyle(ChatFormatting.AQUA));
         } else if (live.baseDamage() > 0.0) {
             double rate = 20.0 / Math.max(1, live.baseCooldownTicks());
-            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f (%.1f/s) | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseDamage(), rate, live.baseRange());
+            tooltip.add(Component.translatable("tooltip.silence_turrets.stats.combat",
+                    String.format("%.0f", live.baseHealth()),
+                    String.format("%.0f", live.baseArmor()),
+                    String.format("%.1f", live.baseDamage()),
+                    String.format("%.1f", rate),
+                    String.format("%.0f", live.baseRange())).withStyle(ChatFormatting.AQUA));
         } else {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseRange());
+            tooltip.add(Component.translatable("tooltip.silence_turrets.stats.basic",
+                    String.format("%.0f", live.baseHealth()),
+                    String.format("%.0f", live.baseArmor()),
+                    String.format("%.0f", live.baseRange())).withStyle(ChatFormatting.AQUA));
         }
-        tooltip.add(Component.literal(statsLine).withStyle(ChatFormatting.AQUA));
 
         String behaviorKey = "tooltip.silence_turrets.behavior." + live.attackBehaviorId().getPath();
         tooltip.add(Component.translatable(behaviorKey).withStyle(ChatFormatting.GRAY));
+
+        // Display packed lossless loadout if present
+        TurretLoadoutData loadout = ModContent.DATA_TURRET_LOADOUT != null
+                ? stack.get(ModContent.DATA_TURRET_LOADOUT.get())
+                : null;
+        if (loadout != null && loadout.hasAnyData()) {
+            List<ItemStack> mods = loadout.copyInstalledModules();
+            tooltip.add(Component.translatable("tooltip.silence_turrets.loadout.header", mods.size(), BaseTurretEntity.INVENTORY_SIZE)
+                    .withStyle(ChatFormatting.GREEN));
+            for (ItemStack m : mods) {
+                tooltip.add(Component.literal("  \u00B7 ").append(m.getHoverName()).withStyle(ChatFormatting.AQUA));
+            }
+            tooltip.add(Component.translatable("tooltip.silence_turrets.loadout.config",
+                    TargetMode.byId(loadout.targetMode()).displayName(),
+                    TargetPriority.byId(loadout.targetPriority()).displayName()).withStyle(ChatFormatting.YELLOW));
+        }
     }
 
     @Override
@@ -82,7 +114,8 @@ public class TurretPlacerItem extends Item {
 
         if (isBroken(stack)) {
             if (context.getPlayer() != null && !level.isClientSide()) {
-                context.getPlayer().displayClientMessage(Component.translatable("message.silence_turrets.turret_broken"), true);
+                TacticalNotice.send(context.getPlayer(), TacticalNotice.Kind.DENY,
+                        Component.translatable("message.silence_turrets.turret_broken"));
             }
             return InteractionResult.FAIL;
         }
@@ -96,7 +129,8 @@ public class TurretPlacerItem extends Item {
                     if (!level.getBlockState(cell).canBeReplaced()
                             || level.getBlockState(cell.below()).getCollisionShape(level, cell.below()).isEmpty()) {
                         if (context.getPlayer() != null && !level.isClientSide()) {
-                            context.getPlayer().displayClientMessage(Component.translatable("message.silence_turrets.eagle_needs_3x3"), true);
+                            TacticalNotice.send(context.getPlayer(), TacticalNotice.Kind.WARN,
+                                    Component.translatable("message.silence_turrets.eagle_needs_3x3"));
                         }
                         return InteractionResult.FAIL;
                     }
@@ -129,6 +163,14 @@ public class TurretPlacerItem extends Item {
                 turret.setYRot(facingYaw);
                 turret.setYHeadRot(facingYaw);
                 turret.yBodyRot = facingYaw;
+            }
+
+            // Restore lossless packed loadout (4 module/armor slots + tactical mode/priority + special modes)
+            TurretLoadoutData loadout = ModContent.DATA_TURRET_LOADOUT != null
+                    ? stack.get(ModContent.DATA_TURRET_LOADOUT.get())
+                    : null;
+            if (loadout != null) {
+                loadout.restoreTo(turret);
             }
 
             // Restore HP proportional to remaining item durability

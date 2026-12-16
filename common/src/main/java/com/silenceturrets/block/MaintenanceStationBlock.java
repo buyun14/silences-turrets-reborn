@@ -1,5 +1,8 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.item.TurretPlacerItem;
 import net.minecraft.core.BlockPos;
@@ -55,5 +58,14 @@ public class MaintenanceStationBlock extends Block {
             }
         }
         return -1;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_MAINTENANCE, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }
