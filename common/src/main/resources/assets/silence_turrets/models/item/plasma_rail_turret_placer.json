@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/plasma_rail_3d",
   "textures": {
-    "layer0": "silence_turrets:item/plasma_rail_turret_placer"
+    "0": "silence_turrets:block/plasma_rail_item",
+    "particle": "silence_turrets:block/plasma_rail_item"
   }
 }

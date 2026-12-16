@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/sticky_bomb_3d",
   "textures": {
-    "layer0": "silence_turrets:item/sticky_bomb_battery_placer"
+    "0": "silence_turrets:block/sticky_bomb_item",
+    "particle": "silence_turrets:block/sticky_bomb_item"
   }
 }
