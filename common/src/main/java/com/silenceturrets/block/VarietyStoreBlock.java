@@ -1,11 +1,14 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.util.TacticalNotice;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -41,10 +44,20 @@ public class VarietyStoreBlock extends Block {
                 Item rolled = pool.get(serverLevel.getRandom().nextInt(pool.size())).get();
                 ItemStack reward = new ItemStack(rolled);
                 if (!player.getInventory().add(reward)) player.spawnAtLocation(serverLevel, reward);
-                player.sendOverlayMessage(Component.literal("Purchased: ").append(reward.getHoverName()));
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.purchased_item", reward.getHoverName()));
             }
             return InteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_SHOP, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }

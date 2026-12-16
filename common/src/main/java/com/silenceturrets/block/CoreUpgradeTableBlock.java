@@ -1,12 +1,15 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.util.TacticalNotice;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -52,11 +55,13 @@ public class CoreUpgradeTableBlock extends Block {
                     TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
                     if (!player.getAbilities().instabuild) {
                         if (countItem(player, rule.material()) < rule.materialCount()) {
-                            player.sendOverlayMessage(Component.translatable("message.silence_turrets.core_upgrade_need_materials", rule.materialCount()));
+                            TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                                    Component.translatable("message.silence_turrets.core_upgrade_need_materials", rule.materialCount()));
                             return InteractionResult.FAIL;
                         }
                         if (tech.killCount() < rule.killsRequired()) {
-                            player.sendOverlayMessage(Component.literal("Requires " + rule.killsRequired() + " turret kills (current: " + tech.killCount() + ")"));
+                            TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                                    Component.translatable("message.silence_turrets.need_turret_kills", rule.killsRequired(), tech.killCount()));
                             return InteractionResult.FAIL;
                         }
                         consumeItem(player, rule.material(), rule.materialCount());
@@ -67,7 +72,8 @@ public class CoreUpgradeTableBlock extends Block {
                     if (!player.getInventory().add(upgraded)) {
                         player.spawnAtLocation(serverLevel, upgraded);
                     }
-                    player.sendOverlayMessage(Component.translatable("message.silence_turrets.core_upgraded", upgraded.getHoverName()));
+                    TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.core_upgraded", upgraded.getHoverName()));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -78,17 +84,8 @@ public class CoreUpgradeTableBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel serverLevel) {
-            TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
-            player.sendSystemMessage(Component.translatable(
-                    "message.silence_turrets.tech_summary",
-                    tech.killCount(),
-                    100 + tech.damageBonusPercent(),
-                    100 + tech.speedBonusPercent(),
-                    (int) tech.healthBonus(),
-                    String.format("%.2f", tech.healPerSecond()),
-                    tech.rangeBonus()
-            ));
+        if (player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_CORE, pos);
         }
         return InteractionResult.SUCCESS;
     }

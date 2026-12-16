@@ -2,8 +2,11 @@ package com.silenceturrets.block;
 
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.item.TurretPlacerItem;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.util.TacticalNotice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -31,21 +34,32 @@ public class MaintenanceStationBlock extends Block {
                 TurretFaction faction = placer.getDefinition().faction();
                 int slot = findIngot(player, faction.repairIngot());
                 if (!player.getAbilities().instabuild && slot < 0) {
-                    player.sendOverlayMessage(Component.translatable(
-                            "message.silence_turrets.need_repair_ingot",
-                            faction.repairIngot().getName(new ItemStack(faction.repairIngot()))
-                    ));
+                    TacticalNotice.send(player, TacticalNotice.Kind.WARN,
+                            Component.translatable(
+                                    "message.silence_turrets.need_repair_ingot",
+                                    faction.repairIngot().getName(new ItemStack(faction.repairIngot()))
+                            ));
                     return InteractionResult.FAIL;
                 }
                 if (!player.getAbilities().instabuild) {
                     player.getInventory().getItem(slot).shrink(1);
                 }
                 stack.setDamageValue(Math.max(0, stack.getDamageValue() - faction.repairValue()));
-                player.sendOverlayMessage(Component.translatable("message.silence_turrets.repaired_turret"));
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.repaired_turret"));
             }
             return InteractionResult.SUCCESS;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_MAINTENANCE, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     private static int findIngot(Player player, net.minecraft.world.item.Item ingot) {

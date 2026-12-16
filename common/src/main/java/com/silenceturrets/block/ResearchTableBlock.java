@@ -1,11 +1,14 @@
 package com.silenceturrets.block;
 
 import com.silenceturrets.api.ITurretModule;
+import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.util.TacticalNotice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -37,7 +40,8 @@ public class ResearchTableBlock extends Block {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 ItemStack out = new ItemStack(ModContent.PRECISION_COMPONENTS_1.get());
                 if (!player.getInventory().add(out)) player.spawnAtLocation(serverLevel, out);
-                player.sendOverlayMessage(Component.literal("Salvaged: ").append(out.getHoverName()));
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.salvaged_item", out.getHoverName()));
             }
             return InteractionResult.SUCCESS;
         }
@@ -65,22 +69,34 @@ public class ResearchTableBlock extends Block {
                 TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
                 if (!player.getAbilities().instabuild) {
                     if (stack.getCount() < matCost) {
-                        player.sendOverlayMessage(Component.literal("Need " + matCost + "x material to research!"));
+                        TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                                Component.translatable("message.silence_turrets.workstation_missing_item", stack.getHoverName(), matCost));
                         return InteractionResult.FAIL;
                     }
                     if (!tech.consumeKills(killCost)) {
-                        player.sendOverlayMessage(Component.literal("Need " + killCost + " turret kills (current: " + tech.killCount() + ")"));
+                        TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                                Component.translatable("message.silence_turrets.need_turret_kills", killCost, tech.killCount()));
                         return InteractionResult.FAIL;
                     }
                     stack.shrink(matCost);
                 }
                 ItemStack out = new ItemStack(shard, 4);
                 if (!player.getInventory().add(out)) player.spawnAtLocation(serverLevel, out);
-                player.sendOverlayMessage(Component.literal("Researched 4x ").append(out.getHoverName()));
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.researched_shards", out.getHoverName()));
             }
             return InteractionResult.SUCCESS;
         }
 
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_RESEARCH, pos);
+        }
+        return InteractionResult.SUCCESS;
     }
 }

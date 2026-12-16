@@ -33,4 +33,11 @@ public class TurretRenderState extends LivingEntityRenderState {
     public int eagleRecoilTicksAgo = 999;
     @Nullable
     public Vec3 eagleLockOffset = null;
+
+    // Tactical 3D ground range / aura / blind-zone ring projection
+    public boolean showRangeOverlay = false;
+    public float overlayOuterRadius = 0.0F;
+    public float overlayInnerRadius = 0.0F;
+    public int overlayOuterColor = 0xFF4EE2EC;
+    public int overlayInnerColor = 0xFFFF5C6A;
 }
