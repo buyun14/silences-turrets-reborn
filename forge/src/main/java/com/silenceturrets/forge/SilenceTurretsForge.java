@@ -42,7 +42,12 @@ import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.forge.config.ForgeTurretConfig;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
+import com.silenceturrets.progression.TurretTechSavedData;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.raid.DefenseRaidManager;
@@ -146,8 +151,40 @@ public final class SilenceTurretsForge {
                     ctx.get().setPacketHandled(true);
                 })
                 .add();
+        NETWORK.messageBuilder(WorkstationActionPayload.class, 1)
+                .encoder(WorkstationActionPayload::encode)
+                .decoder(WorkstationActionPayload::decode)
+                .consumerMainThread((msg, ctx) -> {
+                    ctx.get().enqueueWork(() -> WorkstationActionPayload.handleServer(msg, ctx.get().getSender()));
+                    ctx.get().setPacketHandled(true);
+                })
+                .add();
+        NETWORK.messageBuilder(SyncTechPayload.class, 2)
+                .encoder(SyncTechPayload::encode)
+                .decoder(SyncTechPayload::decode)
+                .consumerMainThread((msg, ctx) -> {
+                    ctx.get().enqueueWork(() -> SyncTechPayload.handleClient(msg));
+                    ctx.get().setPacketHandled(true);
+                })
+                .add();
+        NETWORK.messageBuilder(OpenTerminalPayload.class, 3)
+                .encoder(OpenTerminalPayload::encode)
+                .decoder(OpenTerminalPayload::decode)
+                .consumerMainThread((msg, ctx) -> {
+                    ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                            () -> () -> SilenceTurretsForgeClient.openTerminal(msg.initialTab(), msg.blockPos())));
+                    ctx.get().setPacketHandled(true);
+                })
+                .add();
+        MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onLevelTickPost);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SilenceTurretsForgeClient.register(modBus));
+    }
+
+    private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            TurretTechSavedData.syncToPlayer(serverPlayer);
+        }
     }
 
     private void registerContent() {
@@ -470,6 +507,9 @@ public final class SilenceTurretsForge {
     }
 
     private void onLevelTickPost(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel serverLevel) {
+            TurretTechSavedData.tickServerSync(serverLevel);
+        }
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel sl)) {
             return;
         }

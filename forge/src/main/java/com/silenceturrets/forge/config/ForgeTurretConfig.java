@@ -31,6 +31,10 @@ public final class ForgeTurretConfig {
     public static final ForgeConfigSpec.DoubleValue TECH_SHARD_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue SOUL_DROP_CHANCE;
 
+    public static final ForgeConfigSpec.BooleanValue ENABLE_TACTICAL_HUD;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_RANGE_OVERLAY;
+    public static final ForgeConfigSpec.BooleanValue ENABLE_GUI_ANIMATIONS;
+
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
@@ -78,6 +82,12 @@ public final class ForgeTurretConfig {
                 .defineInRange("soulDropChance", 0.25, 0.0, 1.0);
         b.pop();
 
+        b.comment("Client display preferences").push("display");
+        ENABLE_TACTICAL_HUD = b.comment("Enable the turret tactical HUD overlay").define("enableTacticalHud", true);
+        ENABLE_RANGE_OVERLAY = b.comment("Enable turret range overlay rendering").define("enableRangeOverlay", true);
+        ENABLE_GUI_ANIMATIONS = b.comment("Enable GUI animations").define("enableGuiAnimations", true);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -103,6 +113,10 @@ public final class ForgeTurretConfig {
                 TECH_SHARD_DROP_CHANCE.get(),
                 SOUL_DROP_CHANCE.get()
         );
+        TurretConfig.updateDisplayPreferences(
+                ENABLE_TACTICAL_HUD.get(),
+                ENABLE_RANGE_OVERLAY.get(),
+                ENABLE_GUI_ANIMATIONS.get());
         SilenceTurrets.LOGGER.debug("Synced Silence's Turrets server config (revision {}).", TurretConfig.revision());
     }
 }

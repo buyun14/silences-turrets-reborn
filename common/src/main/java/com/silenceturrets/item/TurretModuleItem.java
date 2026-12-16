@@ -56,9 +56,66 @@ public class TurretModuleItem extends Item implements ITurretModule {
         tooltip.add(Component.translatable(slotKind == SlotKind.COUNTER
                 ? "tooltip.silence_turrets.slot.counter"
                 : "tooltip.silence_turrets.slot.chip").withStyle(ChatFormatting.YELLOW));
-        for (String line : describeModifiers(probe)) {
-            tooltip.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
+        for (Component line : describeModifierComponents(probe)) {
+            tooltip.add(line);
         }
+    }
+
+    public static List<Component> describeModifierComponents(TurretStatsBuilder b) {
+        List<Component> lines = new ArrayList<>();
+        if (Math.abs(b.additiveDamage) > 1.0E-4) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.dmg", String.format("%+.0f%%", b.additiveDamage * 100.0))
+                    .withStyle(b.additiveDamage >= 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        }
+        if (Math.abs(b.multDamage - 1.0) > 1.0E-4) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.final_dmg", String.format("\u00D7%.2f", b.multDamage))
+                    .withStyle(b.multDamage >= 1.0 ? ChatFormatting.GOLD : ChatFormatting.RED));
+        }
+        if (Math.abs(b.additiveSpeed) > 1.0E-4) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.spd", String.format("%+.0f%%", b.additiveSpeed * 100.0))
+                    .withStyle(b.additiveSpeed >= 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        }
+        if (Math.abs(b.multSpeed - 1.0) > 1.0E-4) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.final_spd", String.format("\u00D7%.2f", b.multSpeed))
+                    .withStyle(b.multSpeed >= 1.0 ? ChatFormatting.GOLD : ChatFormatting.RED));
+        }
+        if (b.protectionPercent > 0.0) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.protection", String.format("+%.0f%%", b.protectionPercent * 100.0))
+                    .withStyle(ChatFormatting.GREEN));
+        }
+        if (b.bonusRange != 0.0) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.range", String.format("%+.1f", b.bonusRange))
+                    .withStyle(b.bonusRange > 0 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        }
+        if (b.bonusKnockback != 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.knockback", b.bonusKnockback).withStyle(ChatFormatting.AQUA));
+        if (b.pierce != 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.pierce", b.pierce).withStyle(ChatFormatting.AQUA));
+        if (b.burstShots > 1) lines.add(Component.translatable("tooltip.silence_turrets.mod.burst", b.burstShots - 1).withStyle(ChatFormatting.GOLD));
+        if (b.multishot) lines.add(Component.translatable("tooltip.silence_turrets.mod.multishot").withStyle(ChatFormatting.GOLD));
+        if (b.spreadDegrees > 0.0F) lines.add(Component.translatable("tooltip.silence_turrets.mod.spread", String.format("%.0f", b.spreadDegrees)).withStyle(ChatFormatting.GRAY));
+        if (b.lifesteal > 0.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.lifesteal", String.format("%.1f", b.lifesteal)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (b.explosiveRatio > 0.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.explosive", String.format("%.0f%%", b.explosiveRatio * 100.0)).withStyle(ChatFormatting.GOLD));
+        if (b.energyShield) lines.add(Component.translatable("tooltip.silence_turrets.mod.energy_shield").withStyle(ChatFormatting.AQUA));
+        if (b.cryoInferno) lines.add(Component.translatable("tooltip.silence_turrets.mod.cryo_inferno").withStyle(ChatFormatting.AQUA));
+        if (b.arcanePrism) lines.add(Component.translatable("tooltip.silence_turrets.mod.arcane_prism").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (b.thermalCore) lines.add(Component.translatable("tooltip.silence_turrets.mod.thermal_core").withStyle(ChatFormatting.GOLD));
+        if (b.swarmHive) lines.add(Component.translatable("tooltip.silence_turrets.mod.swarm_hive").withStyle(ChatFormatting.GREEN));
+        if (b.fireSeconds > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.fire", b.fireSeconds).withStyle(ChatFormatting.GOLD));
+        if (b.dryIceLevel > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.dry_ice", b.dryIceLevel).withStyle(ChatFormatting.AQUA));
+        if (b.lightningChainCount > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.lightning_chain", b.lightningChainCount).withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (b.paralysisBonus > 0.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.paralysis", String.format("%.0f%%", b.paralysisBonus * 100.0)).withStyle(ChatFormatting.YELLOW));
+        if (b.acidRampBonus > 0.0 || b.acidCapBonus > 0.0) {
+            lines.add(Component.translatable("tooltip.silence_turrets.mod.acid",
+                    String.format("%.0f%%", b.acidRampBonus * 100.0),
+                    String.format("%.0f%%", b.acidCapBonus * 100.0)).withStyle(ChatFormatting.GREEN));
+        }
+        if (b.plagueLevel > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.plague", b.plagueLevel).withStyle(ChatFormatting.GREEN));
+        if (b.largeFireworksBonus > 0.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.large_fireworks", String.format("%.1f", b.largeFireworksBonus)).withStyle(ChatFormatting.GOLD));
+        if (b.spikeDamage > 0.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.thorns", String.format("%.0f", b.spikeDamage)).withStyle(ChatFormatting.GOLD));
+        if (b.slimeKnockback > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.slime_kb", b.slimeKnockback).withStyle(ChatFormatting.GREEN));
+        if (b.killMultiplier > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.kill_counter", b.killMultiplier).withStyle(ChatFormatting.GOLD));
+        if (b.techDropMultiplier > 1.0) lines.add(Component.translatable("tooltip.silence_turrets.mod.tech_drop", String.format("%.1f", b.techDropMultiplier)).withStyle(ChatFormatting.AQUA));
+        if (b.drivingCore3Count > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.black_hole_synergy").withStyle(ChatFormatting.LIGHT_PURPLE));
+        return lines;
     }
 
     public static List<String> describeModifiers(TurretStatsBuilder b) {

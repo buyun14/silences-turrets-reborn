@@ -1,7 +1,10 @@
 package com.silenceturrets.fabric;
 
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.fabricmc.api.EnvType;
@@ -81,6 +84,37 @@ public final class FabricPlatformServices implements PlatformServices {
     }
 
     @Override
+    public void sendWorkstationAction(WorkstationActionPayload payload) {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT) {
+            return;
+        }
+        ClientBridge.sendWorkstationAction(payload);
+    }
+
+    @Override
+    public void sendTechSync(ServerPlayer player, SyncTechPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, SyncTechPayload.CHANNEL_ID, buf);
+    }
+
+    @Override
+    public void broadcastTechSync(MinecraftServer server, SyncTechPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(player, SyncTechPayload.CHANNEL_ID, buf);
+        }
+    }
+
+    @Override
+    public void sendOpenTerminal(ServerPlayer player, OpenTerminalPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, OpenTerminalPayload.CHANNEL_ID, buf);
+    }
+
+    @Override
     public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
         return new ExtendedScreenHandlerType<>(factory::create);
     }
@@ -88,6 +122,13 @@ public final class FabricPlatformServices implements PlatformServices {
     /** Lazily loaded so dedicated servers never touch client-only Fabric networking classes. */
     private static final class ClientBridge {
         private ClientBridge() {
+        }
+
+        static void sendWorkstationAction(WorkstationActionPayload payload) {
+            FriendlyByteBuf buf = PacketByteBufs.create();
+            payload.encode(buf);
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+                    .send(WorkstationActionPayload.CHANNEL_ID, buf);
         }
 
         static void send(TurretActionPayload payload) {

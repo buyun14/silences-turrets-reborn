@@ -56,25 +56,43 @@ public class TurretPlacerItem extends Item {
             tooltip.add(Component.translatable("tooltip.silence_turrets.behavior.test_robot").withStyle(ChatFormatting.AQUA));
             return;
         }
-        String statsLine;
+        String hp = String.format("%.0f", live.baseHealth());
+        String arm = String.format("%.0f", live.baseArmor());
+        String range = String.format("%.0f", live.baseRange());
+        Component statsLine;
         if (live.supportPylon() && live.healTransferBase() > 0.0) {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | Pool: %.0f (x%.1f) | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.healTransferBase(), live.healTransferMultiplier(), live.baseRange());
+            statsLine = Component.translatable("tooltip.silence_turrets.stats.pylon", hp, arm,
+                    String.format("%.0f", live.healTransferBase()),
+                    String.format("%.1f", live.healTransferMultiplier()), range);
         } else if (live.maxDamage() > live.baseDamage()) {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f-%.1f | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseDamage(), live.maxDamage(), live.baseRange());
+            statsLine = Component.translatable("tooltip.silence_turrets.stats.inferno", hp, arm,
+                    String.format("%.1f", live.baseDamage()), String.format("%.1f", live.maxDamage()), range);
         } else if (live.baseDamage() > 0.0) {
             double rate = 20.0 / Math.max(1, live.baseCooldownTicks());
-            statsLine = String.format("HP: %.0f | ARM: %.0f | DMG: %.1f (%.1f/s) | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseDamage(), rate, live.baseRange());
+            statsLine = Component.translatable("tooltip.silence_turrets.stats.combat", hp, arm,
+                    String.format("%.1f", live.baseDamage()), String.format("%.1f", rate), range);
         } else {
-            statsLine = String.format("HP: %.0f | ARM: %.0f | R: %.0f",
-                    live.baseHealth(), live.baseArmor(), live.baseRange());
+            statsLine = Component.translatable("tooltip.silence_turrets.stats.basic", hp, arm, range);
         }
-        tooltip.add(Component.literal(statsLine).withStyle(ChatFormatting.AQUA));
+        tooltip.add(statsLine.copy().withStyle(ChatFormatting.AQUA));
 
         String behaviorKey = "tooltip.silence_turrets.behavior." + live.attackBehaviorId().getPath();
         tooltip.add(Component.translatable(behaviorKey).withStyle(ChatFormatting.GRAY));
+
+        TurretLoadoutData loadout = TurretLoadoutData.readFromStack(stack);
+        if (loadout != null && loadout.hasAnyData()) {
+            tooltip.add(Component.translatable("tooltip.silence_turrets.loadout.header",
+                    loadout.installedModuleCount(), loadout.modules().size()).withStyle(ChatFormatting.GREEN));
+            for (ItemStack module : loadout.copyInstalledModules()) {
+                if (!module.isEmpty()) {
+                    tooltip.add(Component.literal(" • ").append(module.getHoverName()).withStyle(ChatFormatting.GRAY));
+                }
+            }
+            tooltip.add(Component.translatable("tooltip.silence_turrets.loadout.config",
+                    com.silenceturrets.api.TargetMode.byId(loadout.targetMode()).displayName(),
+                    com.silenceturrets.api.TargetPriority.byId(loadout.targetPriority()).displayName())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 
     @Override
@@ -134,6 +152,10 @@ public class TurretPlacerItem extends Item {
             }
 
             // Restore HP proportional to remaining item durability
+            TurretLoadoutData loadout = TurretLoadoutData.readFromStack(stack);
+            if (loadout != null) {
+                loadout.restoreTo(turret);
+            }
             turret.getStats();
             if (stack.isDamageableItem() && stack.getDamageValue() > 0) {
                 float healthRatio = 1.0F - (stack.getDamageValue() / (float) stack.getMaxDamage());

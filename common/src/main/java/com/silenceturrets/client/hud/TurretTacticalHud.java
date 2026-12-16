@@ -1,0 +1,258 @@
+package com.silenceturrets.client.hud;
+
+import com.silenceturrets.api.TurretStatsSnapshot;
+import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.DefenseRaidBeaconBlock;
+import com.silenceturrets.block.LaboratoryBlock;
+import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.ProjectileCatalystBlock;
+import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TeslaTowerBlock;
+import com.silenceturrets.block.VarietyStoreBlock;
+import com.silenceturrets.block.VendingMachineBlock;
+import com.silenceturrets.client.ui.TurretUiPrimitives;
+import com.silenceturrets.client.ui.TurretUiTheme;
+import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.turret.data.TurretDefinition;
+import com.silenceturrets.turret.entity.BaseTurretEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.Util;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+
+/**
+ * Lightweight crosshair tactical HUD overlay (shared 1:1 by NeoForge and Fabric).
+ * Displays a compact dark-slate tactical identification card when aiming at any turret
+ * (including live HP, DPS/Range, mode/priority, 4 real miniature module icons, and active buff pills),
+ * or a slim tactical readout when aiming at workstations or elemental catalyst pillars.
+ */
+public final class TurretTacticalHud {
+    private static int lastEntityId = -1;
+    private static long lastAimedMs = 0L;
+    private static long firstAimedMs = 0L;
+
+    private TurretTacticalHud() {
+    }
+
+    public static void render(GuiGraphics graphics, float partialTick) {
+        if (!TurretConfig.enableTacticalHud()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            return;
+        }
+
+        HitResult hit = mc.hitResult;
+        long now = Util.getMillis();
+
+        // 1. Turret entity crosshair readout
+        BaseTurretEntity target = null;
+        if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof BaseTurretEntity turret && turret.isAlive()) {
+            target = turret;
+            if (turret.getId() != lastEntityId) {
+                lastEntityId = turret.getId();
+                firstAimedMs = now;
+            }
+            lastAimedMs = now;
+        } else if (lastEntityId >= 0 && (now - lastAimedMs) < 160L) {
+            Entity cached = mc.level.getEntity(lastEntityId);
+            if (cached instanceof BaseTurretEntity turret && turret.isAlive()) {
+                target = turret;
+            }
+        }
+
+        if (target != null) {
+            float alpha = 1.0F;
+            if (TurretConfig.enableGuiAnimations()) {
+                if (now - lastAimedMs > 16L) {
+                    alpha = 1.0F - Mth.clamp((now - lastAimedMs) / 160.0F, 0.0F, 1.0F);
+                } else {
+                    alpha = TurretUiTheme.easeOutCubic(Mth.clamp((now - firstAimedMs) / 140.0F, 0.0F, 1.0F));
+                }
+            }
+            if (alpha > 0.04F) {
+                renderTurretCard(graphics, mc, target, alpha);
+            }
+            return;
+        }
+
+        // 2. Tactical block crosshair strip (Workstations / Elemental Catalysts / Raid Beacon / Tesla)
+        if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState state = mc.level.getBlockState(bhr.getBlockPos());
+            Block block = state.getBlock();
+            renderBlockCardIfRelevant(graphics, mc, block);
+        }
+    }
+
+    private static int topAnchorY(Minecraft mc) {
+        boolean bossActive = mc.gui.getBossOverlay().shouldPlayMusic()
+                || mc.gui.getBossOverlay().shouldDarkenScreen()
+                || mc.gui.getBossOverlay().shouldCreateWorldFog();
+        return bossActive ? 34 : 8;
+    }
+
+    private static void renderTurretCard(GuiGraphics g, Minecraft mc, BaseTurretEntity turret, float alpha) {
+        Font font = mc.font;
+        TurretDefinition def = turret.getDefinition();
+        TurretStatsSnapshot stats = turret.getStats();
+        int accent = def.hostile()
+                ? TurretUiTheme.ACCENT_RED
+                : TurretUiTheme.factionAccent(def.faction(), turret.isInfernoCryo());
+
+        int w = 220;
+        int h = def.hostile() ? 42 : 56;
+        int x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
+        int y = topAnchorY(mc);
+
+        TurretUiPrimitives.drawPanel(g, x, y, w, h, accent, alpha);
+
+        // Title + Tier bar + Faction tag
+        Component name = turret.getDisplayName();
+        String clippedName = font.plainSubstrByWidth(name.getString(), 118);
+        g.drawString(font, clippedName, x + 7, y + 5, TurretUiTheme.withAlpha(TurretUiTheme.TEXT_PRIMARY, alpha), false);
+
+        TurretUiPrimitives.drawTierBar(g, x + w - 34, y + 7, def.tier(), TurretUiTheme.withAlpha(accent, alpha));
+        Component factionTag = def.hostile()
+                ? Component.translatable("hud.silence_turrets.hostile")
+                : Component.translatable("tooltip.silence_turrets.faction." + def.faction().getSerializedName());
+        int ftw = font.width(factionTag);
+        g.drawString(font, factionTag, x + w - 38 - ftw, y + 5, TurretUiTheme.withAlpha(accent, alpha), false);
+
+        // Segmented HP bar + live readout
+        float hpRatio = turret.getMaxHealth() > 0.0F ? turret.getHealth() / turret.getMaxHealth() : 0.0F;
+        int hpColor = TurretUiTheme.withAlpha(TurretUiTheme.healthColor(hpRatio), alpha);
+        TurretUiPrimitives.drawSegmentedGauge(g, x + 7, y + 16, 122, 4, 24, hpRatio, hpColor,
+                TurretUiTheme.withAlpha(0x36425C, 0.45F * alpha));
+        String hpStr = String.format("%.0f/%.0f HP", turret.getHealth(), turret.getMaxHealth());
+        g.drawString(font, hpStr, x + 133, y + 14, hpColor, false);
+
+        // Combat summary line (Mode / Priority / DPS / Range)
+        String combatLine;
+        if (turret.isInfernoTower()) {
+            String modeStr = Component.translatable(turret.isInfernoMultiMode()
+                    ? "gui.silence_turrets.inferno.multi"
+                    : "gui.silence_turrets.inferno.single").getString();
+            combatLine = String.format("%s · %d%% · R%.0fm",
+                    modeStr, Math.round(turret.getInfernoHeat() * 100.0F), stats.range());
+        } else if (def.trainingDummy()) {
+            combatLine = Component.translatable("hud.silence_turrets.dummy_hint", turret.getArmorValue()).getString();
+        } else {
+            combatLine = String.format("%s · %s · %.1f DPS · R%.0fm",
+                    turret.getTargetMode().displayName().getString(),
+                    turret.getTargetPriority().displayName().getString(),
+                    stats.estimatedDps(),
+                    stats.range());
+        }
+        g.drawString(font, font.plainSubstrByWidth(combatLine, w - 14), x + 7, y + 24,
+                TurretUiTheme.withAlpha(TurretUiTheme.TEXT_SECONDARY, alpha), false);
+
+        if (def.hostile()) {
+            return;
+        }
+
+        // Bottom row: 4 miniature real installed item icons (left) + active buff pills / quick hint (right)
+        java.util.List<ItemStack> slots = turret.getDisplaySlotItems();
+        int sx = x + 7;
+        int sy = y + 35;
+        for (int i = 0; i < BaseTurretEntity.INVENTORY_SIZE; i++) {
+            ItemStack st = i < slots.size() ? slots.get(i) : ItemStack.EMPTY;
+            int bx = sx + i * 19;
+            g.fill(bx, sy, bx + 17, sy + 17, TurretUiTheme.scaleAlpha(TurretUiTheme.BG_SLOT, alpha));
+            TurretUiPrimitives.drawOutline(g, bx, sy, 17, 17,
+                    TurretUiTheme.withAlpha(st.isEmpty() ? TurretUiTheme.BORDER_SUBTLE : accent, 0.75F * alpha));
+            if (!st.isEmpty()) {
+                g.renderItem(st, bx + 1, sy + 1);
+            }
+        }
+
+        // Right side of bottom row: active buff tags or quick hint
+        int pillX = x + 88;
+        int pillY = y + 36;
+        int maxX = x + w - 6;
+        int beforeX = pillX;
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.isRedstoneSuppressed(), "gui.silence_turrets.badge.rs", TurretUiTheme.ACCENT_RED);
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasRadarOverclock(), "gui.silence_turrets.badge.oc", TurretUiTheme.ACCENT_GOLD);
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasAlchemistBrew(), "gui.silence_turrets.badge.brew", TurretUiTheme.ACCENT_VIOLET);
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasRadarAura(), "gui.silence_turrets.badge.rad", TurretUiTheme.ACCENT_CYAN);
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasHighGroundBonus(), "gui.silence_turrets.badge.hi", TurretUiTheme.ACCENT_GREEN);
+        pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.isInfernoCryo(), "gui.silence_turrets.badge.cryo", TurretUiTheme.ACCENT_CRYO);
+
+        if (pillX == beforeX) {
+            Component hint = Component.translatable("hud.silence_turrets.quick_hint");
+            g.drawString(font, font.plainSubstrByWidth(hint.getString(), maxX - pillX),
+                    pillX, y + 40, TurretUiTheme.withAlpha(TurretUiTheme.TEXT_MUTED, alpha), false);
+        }
+    }
+
+    private static int drawHudPill(GuiGraphics g, Font font, int bx, int by, int maxX,
+                                   boolean active, String key, int color) {
+        if (!active) {
+            return bx;
+        }
+        Component label = Component.translatable(key);
+        int est = font.width(label) + 6;
+        if (bx + est > maxX) {
+            return bx;
+        }
+        return bx + TurretUiPrimitives.drawBadge(g, font, bx, by, label, color, false) + 2;
+    }
+
+    private static void renderBlockCardIfRelevant(GuiGraphics g, Minecraft mc, Block block) {
+        Component subtitle = null;
+        int accent = TurretUiTheme.ACCENT_CYAN;
+
+        if (block instanceof CoreUpgradeTableBlock
+                || block instanceof ResearchTableBlock
+                || block instanceof LaboratoryBlock
+                || block instanceof VendingMachineBlock
+                || block instanceof VarietyStoreBlock
+                || block instanceof MaintenanceStationBlock) {
+            subtitle = Component.translatable("hud.silence_turrets.workstation_hint");
+            accent = TurretUiTheme.ACCENT_GOLD;
+        } else if (block instanceof ProjectileCatalystBlock catalyst) {
+            String key = switch (catalyst.kind()) {
+                case BLAZE -> "hud.silence_turrets.catalyst.blaze";
+                case SOUL -> "hud.silence_turrets.catalyst.soul";
+                case VOLT -> "hud.silence_turrets.catalyst.volt";
+                case FROST -> "hud.silence_turrets.catalyst.frost";
+            };
+            subtitle = Component.translatable(key);
+            accent = switch (catalyst.kind()) {
+                case BLAZE -> TurretUiTheme.ACCENT_ORANGE;
+                case SOUL -> TurretUiTheme.ACCENT_CYAN;
+                case VOLT -> TurretUiTheme.ACCENT_VIOLET;
+                case FROST -> TurretUiTheme.ACCENT_CRYO;
+            };
+        } else if (block instanceof DefenseRaidBeaconBlock) {
+            subtitle = Component.translatable("hud.silence_turrets.raid_beacon_hint");
+            accent = TurretUiTheme.ACCENT_RED;
+        } else if (block instanceof TeslaTowerBlock) {
+            subtitle = Component.translatable("hud.silence_turrets.tesla_hint");
+            accent = TurretUiTheme.ACCENT_VIOLET;
+        }
+
+        if (subtitle == null) {
+            return;
+        }
+        Font font = mc.font;
+        Component title = block.getName();
+        int w = Math.max(150, Math.min(250, Math.max(font.width(title), font.width(subtitle)) + 16));
+        int h = 28;
+        int x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
+        int y = topAnchorY(mc);
+
+        TurretUiPrimitives.drawPanel(g, x, y, w, h, accent, 0.94F);
+        g.drawString(font, title, x + 7, y + 5, TurretUiTheme.TEXT_PRIMARY, false);
+        g.drawString(font, font.plainSubstrByWidth(subtitle.getString(), w - 14), x + 7, y + 16, accent, false);
+    }
+}

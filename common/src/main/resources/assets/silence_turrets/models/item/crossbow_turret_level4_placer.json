@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/crossbow_level4_3d",
   "textures": {
-    "layer0": "silence_turrets:item/crossbow_turret_level4_placer"
+    "0": "silence_turrets:block/crossbow_level4_item",
+    "particle": "silence_turrets:block/crossbow_level4_item"
   }
 }

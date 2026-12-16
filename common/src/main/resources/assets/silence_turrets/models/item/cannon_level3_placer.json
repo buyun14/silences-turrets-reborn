@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/cannon_level3_3d",
   "textures": {
-    "layer0": "silence_turrets:item/cannon_level3_placer"
+    "0": "silence_turrets:block/cannon_level3_item",
+    "particle": "silence_turrets:block/cannon_level3_item"
   }
 }

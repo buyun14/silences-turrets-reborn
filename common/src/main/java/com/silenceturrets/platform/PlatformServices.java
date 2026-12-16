@@ -1,6 +1,10 @@
 package com.silenceturrets.platform;
 
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
+import net.minecraft.server.MinecraftServer;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,6 +25,14 @@ public interface PlatformServices {
     void openTurretMenu(ServerPlayer player, BaseTurretEntity turret);
 
     void sendToServer(TurretActionPayload payload);
+
+    void sendWorkstationAction(WorkstationActionPayload payload);
+
+    void sendTechSync(ServerPlayer player, SyncTechPayload payload);
+
+    void broadcastTechSync(MinecraftServer server, SyncTechPayload payload);
+
+    void sendOpenTerminal(ServerPlayer player, OpenTerminalPayload payload);
 
     <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory);
 

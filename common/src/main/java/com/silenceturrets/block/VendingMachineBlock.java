@@ -4,7 +4,9 @@ import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.registry.ModContent;
 import java.util.List;
 import java.util.function.Supplier;
+import com.silenceturrets.network.OpenTerminalPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -31,6 +33,12 @@ public class VendingMachineBlock extends Block {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_SHOP, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         ItemStack stack = player.getItemInHand(hand);
         if (ModContent.COIN == null) return InteractionResult.PASS;
 

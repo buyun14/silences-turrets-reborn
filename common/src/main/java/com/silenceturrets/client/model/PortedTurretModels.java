@@ -85,6 +85,7 @@ public final class PortedTurretModels {
         register("clockwork_guard", PortedTurretModels::buildClockworkGuard, List.of(), List.of());
         register("spike_pile", PortedTurretModels::buildSpikePile, List.of(), List.of());
         register("rolling_log", PortedTurretModels::buildRollingLog, List.of(), List.of());
+        SculptedTurretModels.registerAll(PortedTurretModels::register);
     }
 
     private PortedTurretModels() {

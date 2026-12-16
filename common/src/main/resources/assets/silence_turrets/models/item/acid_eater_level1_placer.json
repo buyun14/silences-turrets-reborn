@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/acid_eater_3d",
   "textures": {
-    "layer0": "silence_turrets:item/acid_eater_level1_placer"
+    "0": "silence_turrets:block/acid_eater_item",
+    "particle": "silence_turrets:block/acid_eater_item"
   }
 }

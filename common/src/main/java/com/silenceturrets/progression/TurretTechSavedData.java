@@ -2,6 +2,9 @@ package com.silenceturrets.progression;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.network.SyncTechPayload;
+import com.silenceturrets.platform.Services;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +31,7 @@ public final class TurretTechSavedData extends SavedData {
     private int healHundredths;
     private int rangeBonus;
     private int revision;
+    private int lastSyncedRevision = -1;
 
     public TurretTechSavedData() {
         this(0L, 0, 0, 0, 0, 0);
@@ -183,6 +187,37 @@ public final class TurretTechSavedData extends SavedData {
         this.rangeBonus = next;
         markChanged();
         return true;
+    }
+
+    public int lastSyncedRevision() {
+        return this.lastSyncedRevision;
+    }
+
+    public static TurretTechSavedData fromClientSync(long killCount, int damageBonusPercent, int speedBonusPercent,
+                                                     int healthLevels, int healHundredths, int rangeBonus, int revision) {
+        TurretTechSavedData data = new TurretTechSavedData(killCount, damageBonusPercent, speedBonusPercent,
+                healthLevels, healHundredths, rangeBonus);
+        data.revision = revision;
+        data.lastSyncedRevision = revision;
+        return data;
+    }
+
+    public static void tickServerSync(ServerLevel level) {
+        TurretTechSavedData data = get(level);
+        if (data.revision == data.lastSyncedRevision) {
+            return;
+        }
+        data.lastSyncedRevision = data.revision;
+        Services.PLATFORM.broadcastTechSync(level.getServer(), SyncTechPayload.from(data));
+    }
+
+    public static void syncToPlayer(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        TurretTechSavedData data = get(level);
+        data.lastSyncedRevision = data.revision;
+        Services.PLATFORM.sendTechSync(player, SyncTechPayload.from(data));
     }
 
     private void markChanged() {

@@ -63,6 +63,10 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
     private final ModelPart bannerPart;
     @Nullable
     private final ModelPart coilPart;
+    @Nullable
+    private final ModelPart fanPart;
+    @Nullable
+    private final ModelPart orbitPart;
 
     public DynamicTurretModel(ModelPart root, List<String> yawNames, List<String> pitchNames) {
         this.root = root;
@@ -79,7 +83,7 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
         this.isInfernoSpire = (infernoEye != null);
         this.alchemistVials = root.hasChild("VIALS") ? root.getChild("VIALS") : null;
         this.radarDish = root.hasChild("DISH") ? root.getChild("DISH") : null;
-        this.rotorPart = root.hasChild("ROTOR") ? root.getChild("ROTOR") : null;
+        this.rotorPart = findChildDeep(root, "ROTOR");
         this.wingsLeft = root.hasChild("WINGS_L") ? root.getChild("WINGS_L") : null;
         this.wingsRight = root.hasChild("WINGS_R") ? root.getChild("WINGS_R") : null;
         this.wingLeftOuter = (this.wingsLeft != null && this.wingsLeft.hasChild("WING_L_OUTER"))
@@ -94,8 +98,10 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
         this.eagleCrownHalo = (this.eagleReactor != null && this.eagleReactor.hasChild("CROWN_HALO"))
                 ? this.eagleReactor.getChild("CROWN_HALO") : null;
         this.isEagleMonument = (this.eagleHead != null && this.eagleBarrel != null);
-        this.bannerPart = root.hasChild("BANNER") ? root.getChild("BANNER") : null;
-        this.coilPart = root.hasChild("COIL") ? root.getChild("COIL") : null;
+        this.bannerPart = findChildDeep(root, "BANNER");
+        this.coilPart = findChildDeep(root, "COIL");
+        this.fanPart = findChildDeep(root, "FAN");
+        this.orbitPart = findChildDeep(root, "ORBIT");
     }
 
     private static List<ModelPart> resolveParts(ModelPart root, List<String> names) {
@@ -314,6 +320,13 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
             coilPart.yScale = pulse;
             coilPart.zScale = pulse;
         }
+        if (fanPart != null) {
+            fanPart.zRot = t * 0.28F;
+        }
+        if (orbitPart != null) {
+            orbitPart.yRot = t * 0.09F;
+            orbitPart.y += Mth.sin(t * 0.14F) * 0.45F;
+        }
         float yawRad = netHeadYaw * ((float) Math.PI / 180.0F);
         float pitchRad = headPitch * ((float) Math.PI / 180.0F);
         for (ModelPart part : yawParts) {
@@ -322,5 +335,18 @@ public class DynamicTurretModel extends EntityModel<BaseTurretEntity> {
         for (ModelPart part : pitchParts) {
             part.xRot = pitchRad;
         }
+    }
+
+    @Nullable
+    private static ModelPart findChildDeep(ModelPart part, String name) {
+        if (part.hasChild(name)) {
+            return part.getChild(name);
+        }
+        for (String c : new String[]{"T", "P", "D", "ALL"}) {
+            if (part.hasChild(c) && part.getChild(c).hasChild(name)) {
+                return part.getChild(c).getChild(name);
+            }
+        }
+        return null;
     }
 }

@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "silence_turrets:custom/sentry_gun_level2_3d",
   "textures": {
-    "layer0": "silence_turrets:item/sentry_gun_level2_placer"
+    "0": "silence_turrets:block/sentry_gun_level2_item",
+    "particle": "silence_turrets:block/sentry_gun_level2_item"
   }
 }

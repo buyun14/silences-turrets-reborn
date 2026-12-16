@@ -3,6 +3,13 @@ package com.silenceturrets.item;
 import com.silenceturrets.api.TargetMode;
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.util.TacticalNotice;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -49,11 +56,24 @@ public class TurretToolItem extends Item {
         return switch (kind) {
             case GLOVES -> {
                 if (player.isShiftKeyDown()) {
-                    TargetMode next = turret.getTargetMode().next();
-                    turret.setTargetMode(next);
-                    player.displayClientMessage(Component.translatable("message.silence_turrets.mode_changed", next.displayName()), true);
+                    TurretConfigPreset preset = TurretConfigPreset.readFromStack(stack);
+                    if (preset != null) {
+                        preset.applyTo(turret);
+                        TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                                Component.translatable("message.silence_turrets.gloves_preset_applied",
+                                        preset.modeEnum().displayName(), preset.priorityEnum().displayName()));
+                        serverLevel.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                                SoundSource.PLAYERS, 0.8F, 1.25F);
+                    } else {
+                        TargetMode next = turret.getTargetMode().next();
+                        turret.setTargetMode(next);
+                        TacticalNotice.send(player, TacticalNotice.Kind.TACTICAL,
+                                Component.translatable("message.silence_turrets.mode_changed", next.displayName()));
+                    }
                 } else {
                     turret.disassemble(serverLevel, false);
+                    TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.turret_packed"));
                 }
                 yield InteractionResult.SUCCESS;
             }
@@ -87,6 +107,14 @@ public class TurretToolItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (kind == Kind.GLOVES && player.isShiftKeyDown() && TurretConfigPreset.readFromStack(stack) != null) {
+            if (!level.isClientSide()) {
+                TurretConfigPreset.clearFromStack(stack);
+                TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.gloves_preset_cleared"));
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
         if (kind == Kind.WELDING_TORCH && hand == InteractionHand.MAIN_HAND) {
             ItemStack offhand = player.getOffhandItem();
             if (offhand.getItem() instanceof TurretPlacerItem placer && offhand.isDamaged()) {
@@ -105,6 +133,25 @@ public class TurretToolItem extends Item {
             }
         }
         return super.use(level, player, hand);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        switch (kind) {
+            case GLOVES -> {
+                tooltip.add(Component.translatable("tooltip.silence_turrets.tool.gloves.1").withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("tooltip.silence_turrets.tool.gloves.2").withStyle(ChatFormatting.GRAY));
+                TurretConfigPreset preset = TurretConfigPreset.readFromStack(stack);
+                if (preset != null) {
+                    tooltip.add(Component.translatable("tooltip.silence_turrets.tool.gloves.preset",
+                            preset.modeEnum().displayName(), preset.priorityEnum().displayName())
+                            .withStyle(ChatFormatting.AQUA));
+                }
+            }
+            case WELDING_TORCH -> tooltip.add(Component.translatable("tooltip.silence_turrets.tool.welding_torch").withStyle(ChatFormatting.GRAY));
+            case HAMMER -> tooltip.add(Component.translatable("tooltip.silence_turrets.tool.hammer").withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private int findIngotSlot(Player player, Item ingot) {

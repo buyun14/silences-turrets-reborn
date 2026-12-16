@@ -26,6 +26,10 @@ public final class TurretConfig {
     private static volatile double techShardDropChance = 0.20;
     private static volatile double soulDropChance = 0.25;
 
+    private static volatile boolean enableTacticalHud = true;
+    private static volatile boolean enableRangeOverlay = true;
+    private static volatile boolean enableGuiAnimations = true;
+
     private static volatile int revision = 0;
 
     private TurretConfig() {
@@ -70,6 +74,25 @@ public final class TurretConfig {
         soulDropChance = net.minecraft.util.Mth.clamp(soulChance, 0.0, 1.0);
 
         revision++;
+    }
+
+    public static void updateDisplayPreferences(boolean tacticalHud, boolean rangeOverlay, boolean guiAnimations) {
+        enableTacticalHud = tacticalHud;
+        enableRangeOverlay = rangeOverlay;
+        enableGuiAnimations = guiAnimations;
+        revision++;
+    }
+
+    public static boolean enableTacticalHud() {
+        return enableTacticalHud;
+    }
+
+    public static boolean enableRangeOverlay() {
+        return enableRangeOverlay;
+    }
+
+    public static boolean enableGuiAnimations() {
+        return enableGuiAnimations;
     }
 
     public static double globalDamageMultiplier() {

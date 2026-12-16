@@ -10,11 +10,16 @@ import com.silenceturrets.client.RollingLogRenderer;
 import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
+import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.registry.ModContent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.BlockPos;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -27,6 +32,16 @@ public final class SilenceTurretsForgeClient {
         modBus.addListener(SilenceTurretsForgeClient::onClientSetup);
         modBus.addListener(SilenceTurretsForgeClient::onRegisterRenderers);
         modBus.addListener(SilenceTurretsForgeClient::onRegisterLayerDefinitions);
+        modBus.addListener(SilenceTurretsForgeClient::onRegisterGuiOverlays);
+    }
+
+    public static void openTerminal(int tab, BlockPos pos) {
+        Minecraft.getInstance().setScreen(new WorkstationTerminalScreen(tab, pos));
+    }
+
+    private static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("tactical_hud",
+                (gui, guiGraphics, partialTick, w, h) -> TurretTacticalHud.render(guiGraphics, partialTick));
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {

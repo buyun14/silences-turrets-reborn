@@ -1,7 +1,9 @@
 package com.silenceturrets.block;
 
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.network.OpenTerminalPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -26,6 +28,12 @@ public class LaboratoryBlock extends Block {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_LABORATORY, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         ItemStack stack = player.getItemInHand(hand);
         ItemStack offhand = player.getOffhandItem();
         if (ModContent.IRON_ARMOR_1 != null && stack.is(ModContent.IRON_ARMOR_1.get())) {

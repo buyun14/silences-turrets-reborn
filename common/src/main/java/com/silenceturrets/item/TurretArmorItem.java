@@ -51,8 +51,8 @@ public class TurretArmorItem extends Item implements ITurretArmor {
         TurretStatsBuilder probe = new TurretStatsBuilder();
         applyModifiers(stack, probe);
         tooltip.add(Component.translatable("tooltip.silence_turrets.slot.armor").withStyle(ChatFormatting.YELLOW));
-        for (String line : TurretModuleItem.describeModifiers(probe)) {
-            tooltip.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
+        for (Component line : TurretModuleItem.describeModifierComponents(probe)) {
+            tooltip.add(line);
         }
     }
 }

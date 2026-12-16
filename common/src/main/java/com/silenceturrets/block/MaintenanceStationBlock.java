@@ -2,7 +2,9 @@ package com.silenceturrets.block;
 
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.item.TurretPlacerItem;
+import com.silenceturrets.network.OpenTerminalPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -26,6 +28,12 @@ public class MaintenanceStationBlock extends Block {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_MAINTENANCE, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         ItemStack stack = player.getItemInHand(hand);
         if (stack.getItem() instanceof TurretPlacerItem placer && stack.isDamaged()) {
             if (!level.isClientSide()) {

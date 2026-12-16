@@ -101,6 +101,10 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> DATA_EAGLE_RECOIL_TICK =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_SLOT_SUMMARY =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Float> DATA_SUGAR_BOOST =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.FLOAT);
 
     public static final int EAGLE_STATE_DORMANT = 0;
     public static final int EAGLE_STATE_AWAKENING = 1;
@@ -123,6 +127,7 @@ public class BaseTurretEntity extends PathfinderMob {
         public void setChanged() {
             super.setChanged();
             BaseTurretEntity.this.statsDirty = true;
+            BaseTurretEntity.this.syncSlotSummary();
         }
     };
 
@@ -217,6 +222,8 @@ public class BaseTurretEntity extends PathfinderMob {
         this.entityData.define(DATA_EAGLE_ALWAYS_ALERT, false);
         this.entityData.define(DATA_EAGLE_LOCK_POS, "");
         this.entityData.define(DATA_EAGLE_RECOIL_TICK, -100);
+        this.entityData.define(DATA_SLOT_SUMMARY, ",,,");
+        this.entityData.define(DATA_SUGAR_BOOST, 0.0F);
     }
 
     @Override
@@ -232,6 +239,9 @@ public class BaseTurretEntity extends PathfinderMob {
         super.onSyncedDataUpdated(key);
         if (DATA_DEFINITION_ID.equals(key)) {
             this.refreshDimensions();
+            this.statsDirty = true;
+        } else if (DATA_BUFF_FLAGS.equals(key) || DATA_SLOT_SUMMARY.equals(key) || DATA_SUGAR_BOOST.equals(key)) {
+            this.statsDirty = true;
         }
     }
 
@@ -571,6 +581,67 @@ public class BaseTurretEntity extends PathfinderMob {
         this.entityData.set(DATA_TARGET_PRIORITY, priority.id());
     }
 
+    public double getCandySugarBoost() {
+        return this.level() != null && this.level().isClientSide()
+                ? this.entityData.get(DATA_SUGAR_BOOST) : this.candySugarBoost;
+    }
+
+    public void setCandySugarBoost(double boost) {
+        this.candySugarBoost = Mth.clamp(boost, 0.0, 0.55);
+        this.entityData.set(DATA_SUGAR_BOOST, (float) this.candySugarBoost);
+        this.statsDirty = true;
+    }
+
+    public void toggleEagleAlwaysAlert(@Nullable ServerPlayer actor) {
+        boolean next = !isEagleAlwaysAlert();
+        setEagleAlwaysAlert(next);
+        if (actor != null) {
+            com.silenceturrets.util.TacticalNotice.send(actor, com.silenceturrets.util.TacticalNotice.Kind.TACTICAL,
+                    Component.translatable(next
+                            ? "message.silence_turrets.eagle_mode_always"
+                            : "message.silence_turrets.eagle_mode_threat"));
+            if (!TurretConfig.muteTurretSounds()) {
+                actor.serverLevel().playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                        SoundSource.BLOCKS, 0.75F, next ? 1.35F : 0.9F);
+            }
+        }
+    }
+
+    public void syncSlotSummary() {
+        StringBuilder sb = new StringBuilder();
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            if (slot > 0) {
+                sb.append(',');
+            }
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty()) {
+                sb.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            }
+        }
+        String encoded = sb.toString();
+        if (!encoded.equals(this.entityData.get(DATA_SLOT_SUMMARY))) {
+            this.entityData.set(DATA_SLOT_SUMMARY, encoded);
+        }
+    }
+
+    public List<ItemStack> getDisplaySlotItems() {
+        List<ItemStack> items = new ArrayList<>(INVENTORY_SIZE);
+        String csv = this.entityData.get(DATA_SLOT_SUMMARY);
+        String[] parts = csv.split(",", -1);
+        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+            String id = slot < parts.length ? parts[slot] : "";
+            Item item = null;
+            if (!id.isEmpty()) {
+                ResourceLocation rl = ResourceLocation.tryParse(id);
+                if (rl != null) {
+                    item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
+                }
+            }
+            items.add(item == null ? ItemStack.EMPTY : new ItemStack(item));
+        }
+        return items;
+    }
+
     public TurretStatsSnapshot getStats() {
         if (this.level() instanceof ServerLevel serverLevel) {
             TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
@@ -578,7 +649,7 @@ public class BaseTurretEntity extends PathfinderMob {
                 recalculateStats(tech);
             }
         } else if (statsDirty || TurretConfig.revision() != lastConfigRevision) {
-            recalculateStats(TurretTechSavedData.DEFAULT_CLIENT);
+            recalculateStats(com.silenceturrets.progression.ClientTechCache.snapshot());
         }
         return cachedStats;
     }
@@ -587,8 +658,8 @@ public class BaseTurretEntity extends PathfinderMob {
         TurretDefinition def = getDefinition();
         TurretStatsBuilder builder = new TurretStatsBuilder();
 
-        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
-            ItemStack stack = inventory.getItem(slot);
+        boolean client = this.level() != null && this.level().isClientSide();
+        for (ItemStack stack : getDisplaySlotItems()) {
             if (stack.isEmpty()) {
                 continue;
             }
@@ -599,24 +670,29 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
-        if (candySugarBoost > 0.0) {
-            builder.additiveSpeed += candySugarBoost;
+        double sugarBoost = getCandySugarBoost();
+        if (sugarBoost > 0.0) {
+            builder.additiveSpeed += sugarBoost;
         }
-        if (alchemistBuffTicks > 0) {
+        boolean alchemistActive = client ? hasAlchemistBrew() : alchemistBuffTicks > 0;
+        boolean radarAuraActive = client ? hasRadarAura() : radarAuraTicks > 0;
+        boolean radarOverclockActive = client ? hasRadarOverclock() : radarOverclockTicks > 0;
+        boolean highGround = client ? hasHighGroundBonus() : highGroundActive;
+        if (alchemistActive) {
             builder.additiveDamage += 0.25;
             builder.additiveSpeed += 0.20;
             builder.bonusRange += 2.0;
             builder.frailtyPercent = Math.max(builder.frailtyPercent, 15);
         }
-        if (radarAuraTicks > 0) {
+        if (radarAuraActive) {
             builder.bonusRange += 3.0;
             builder.additiveSpeed += 0.10;
         }
-        if (radarOverclockTicks > 0) {
+        if (radarOverclockActive) {
             builder.additiveSpeed += 0.45;
             builder.additiveDamage += 0.15;
         }
-        if (highGroundActive) {
+        if (highGround) {
             builder.additiveDamage += 0.12;
             builder.bonusRange += def.baseRange() * 0.15;
         }
@@ -1661,14 +1737,23 @@ public class BaseTurretEntity extends PathfinderMob {
                 placer.setDamageValue(Math.min(placer.getMaxDamage() - 1, Math.round(placer.getMaxDamage() * missingRatio)));
             }
         }
-        this.spawnAtLocation(placer);
-
-        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
-            ItemStack stack = inventory.removeItemNoUpdate(slot);
-            if (!stack.isEmpty()) {
-                this.spawnAtLocation(stack);
+        if (!destroyed) {
+            com.silenceturrets.item.TurretLoadoutData loadout = com.silenceturrets.item.TurretLoadoutData.capture(this);
+            if (loadout.hasAnyData()) {
+                loadout.writeToStack(placer);
+            }
+            for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+                inventory.removeItemNoUpdate(slot);
+            }
+        } else {
+            for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+                ItemStack stack = inventory.removeItemNoUpdate(slot);
+                if (!stack.isEmpty()) {
+                    this.spawnAtLocation(stack);
+                }
             }
         }
+        this.spawnAtLocation(placer);
 
         // Discard first so TurretBaseBlock removal hooks do not re-enter
         this.discard();
@@ -1802,8 +1887,7 @@ public class BaseTurretEntity extends PathfinderMob {
                         this.heal(isHoney ? 6.0F : 1.5F);
                     }
                     if (boosted) {
-                        this.candySugarBoost = Math.min(0.55, this.candySugarBoost + (isHoney ? 0.06 : 0.02));
-                        this.statsDirty = true;
+                        setCandySugarBoost(this.candySugarBoost + (isHoney ? 0.06 : 0.02));
                     }
                     if (!player.getAbilities().instabuild) {
                         held.shrink(1);
@@ -1832,15 +1916,7 @@ public class BaseTurretEntity extends PathfinderMob {
         // Quick-toggle Eagle Artillery Threat-Wake <-> Always-Alert via Shift + Empty-Hand Right-Click!
         if (isEagleArtillery() && player.isShiftKeyDown() && held.isEmpty()) {
             if (player instanceof ServerPlayer sp) {
-                boolean next = !isEagleAlwaysAlert();
-                setEagleAlwaysAlert(next);
-                sp.displayClientMessage(Component.translatable(next
-                        ? "message.silence_turrets.eagle_mode_always"
-                        : "message.silence_turrets.eagle_mode_threat"), true);
-                if (!TurretConfig.muteTurretSounds()) {
-                    sp.serverLevel().playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
-                            SoundSource.BLOCKS, 0.75F, next ? 1.35F : 0.9F);
-                }
+                toggleEagleAlwaysAlert(sp);
             }
             return InteractionResult.SUCCESS;
         }
@@ -1899,6 +1975,7 @@ public class BaseTurretEntity extends PathfinderMob {
         tag.putInt("TargetPriority", getTargetPriority().id());
         tag.putBoolean("InfernoMultiMode", isInfernoMultiMode());
         tag.putBoolean("EagleAlwaysAlert", isEagleAlwaysAlert());
+        tag.putDouble("CandySugarBoost", this.candySugarBoost);
         if (this.barracksRallyPos != null) {
             tag.putLong("BarracksRallyPos", this.barracksRallyPos.asLong());
         }
@@ -1924,6 +2001,7 @@ public class BaseTurretEntity extends PathfinderMob {
         setTargetPriority(TargetPriority.byId(tag.contains("TargetPriority") ? tag.getInt("TargetPriority") : TargetPriority.CLOSEST.id()));
         setInfernoMultiMode(tag.contains("InfernoMultiMode") ? tag.getBoolean("InfernoMultiMode") : false);
         setEagleAlwaysAlert(tag.contains("EagleAlwaysAlert") ? tag.getBoolean("EagleAlwaysAlert") : false);
+        this.candySugarBoost = tag.contains("CandySugarBoost") ? tag.getDouble("CandySugarBoost") : 0.0;
         long savedRally = tag.contains("BarracksRallyPos") ? tag.getLong("BarracksRallyPos") : Long.MIN_VALUE;
         this.barracksRallyPos = savedRally != Long.MIN_VALUE ? BlockPos.of(savedRally) : null;
         long savedBase = tag.contains("BasePos") ? tag.getLong("BasePos") : Long.MIN_VALUE;
@@ -1938,6 +2016,8 @@ public class BaseTurretEntity extends PathfinderMob {
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             inventory.setItem(i, items.get(i));
         }
+        this.entityData.set(DATA_SUGAR_BOOST, (float) this.candySugarBoost);
         this.statsDirty = true;
+        syncSlotSummary();
     }
 }

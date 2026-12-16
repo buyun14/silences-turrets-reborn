@@ -3,7 +3,9 @@ package com.silenceturrets.block;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.network.OpenTerminalPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -30,6 +32,12 @@ public class ResearchTableBlock extends Block {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (player.getItemInHand(hand).isEmpty()) {
+            if (player instanceof ServerPlayer sp) {
+                OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_RESEARCH, pos);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         ItemStack stack = player.getItemInHand(hand);
         // Salvage any chip into Precision Components (Small)
         if (stack.getItem() instanceof ITurretModule m && m.slotKind() == ITurretModule.SlotKind.CHIP

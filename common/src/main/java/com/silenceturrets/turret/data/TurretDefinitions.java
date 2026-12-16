@@ -62,32 +62,32 @@ public final class TurretDefinitions {
     // --- 1. DRIVING / MECHANICAL FACTION ---
     public static final TurretDefinition CANNON_LV1 = turret("cannon_level1", TurretFaction.DRIVING, 1, 20, 10, 4.0, 4.0, 44, 16, 1.7F, BEHAVIOR_CANNON, "cannon_level1", "cannon_level1.png");
     public static final TurretDefinition CANNON_LV2 = turret("cannon_level2", TurretFaction.DRIVING, 2, 26, 15, 7.0, 7.0, 44, 16, 1.7F, BEHAVIOR_CANNON, "cannon_level2", "cannon_level2.png");
-    public static final TurretDefinition CANNON_LV3 = turret("cannon_level3", TurretFaction.DRIVING, 3, 32, 20, 9.0, 9.0, 44, 17, 1.81F, BEHAVIOR_CANNON, "cannon_level2", "cannon_level2.png");
-    public static final TurretDefinition CANNON_LV4 = turret("cannon_level4", TurretFaction.DRIVING, 4, 40, 24, 11.0, 11.0, 44, 18, 1.91F, BEHAVIOR_CANNON, "cannon_level2", "cannon_level2.png");
+    public static final TurretDefinition CANNON_LV3 = turret("cannon_level3", TurretFaction.DRIVING, 3, 32, 20, 9.0, 9.0, 44, 17, 1.81F, BEHAVIOR_CANNON, "cannon_level3", "cannon_level3.png");
+    public static final TurretDefinition CANNON_LV4 = turret("cannon_level4", TurretFaction.DRIVING, 4, 40, 24, 11.0, 11.0, 44, 18, 1.91F, BEHAVIOR_CANNON, "cannon_level4", "cannon_level4.png");
 
     public static final TurretDefinition CROSSBOW_LV1 = turret("crossbow_turret_level1", TurretFaction.DRIVING, 1, 16, 10, 2.0, 2.0, 20, 18, 2.2F, BEHAVIOR_CROSSBOW, "crossbow_level1", "crossbow_turret_level1.png");
     public static final TurretDefinition CROSSBOW_LV2 = turret("crossbow_turret_level2", TurretFaction.DRIVING, 2, 20, 14, 3.0, 3.0, 20, 20, 2.44F, BEHAVIOR_CROSSBOW, "crossbow_level2", "crossbow_turret_level2.png");
     public static final TurretDefinition CROSSBOW_LV3 = turret("crossbow_turret_level3", TurretFaction.DRIVING, 3, 30, 20, 3.3, 3.3, 30, 20, 2.44F, BEHAVIOR_CROSSBOW, "crossbow_level2", "crossbow_turret_level3.png");
-    public static final TurretDefinition CROSSBOW_LV4 = turret("crossbow_turret_level4", TurretFaction.DRIVING, 4, 40, 22, 5.0, 5.0, 30, 22, 2.69F, BEHAVIOR_CROSSBOW, "crossbow_level2", "crossbow_turret_level3.png");
-    public static final TurretDefinition SUPER_CROSSBOW = turret("super_crossbow_turret", TurretFaction.DRIVING, 5, 100, 30, 3.5, 3.5, 10, 30, 3.0F, BEHAVIOR_SUPER_CROSSBOW, "crossbow_level2", "super_crossbow_turret.png");
+    public static final TurretDefinition CROSSBOW_LV4 = turret("crossbow_turret_level4", TurretFaction.DRIVING, 4, 40, 22, 5.0, 5.0, 30, 22, 2.69F, BEHAVIOR_CROSSBOW, "crossbow_level4", "crossbow_turret_level4.png");
+    public static final TurretDefinition SUPER_CROSSBOW = turret("super_crossbow_turret", TurretFaction.DRIVING, 5, 100, 30, 3.5, 3.5, 10, 30, 3.0F, BEHAVIOR_SUPER_CROSSBOW, "super_crossbow_turret", "super_crossbow_turret.png");
 
     public static final TurretDefinition HEAVY_CROSSBOW = turret("heavy_crossbow_turret", TurretFaction.DRIVING, 3, 80, 18, 35.0, 35.0, 90, 22, 2.2F, BEHAVIOR_HEAVY_CROSSBOW, "heavy_crossbow", "heavy_crossbow_turret.png");
     public static final TurretDefinition HURRICANE_LV1 = turret("hurricane_ballista_level1", TurretFaction.DRIVING, 2, 30, 15, 3.0, 12.0, 30, 20, 1.0F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level1.png");
-    public static final TurretDefinition HURRICANE_LV2 = turret("hurricane_ballista_level2", TurretFaction.DRIVING, 3, 40, 17, 4.5, 18.0, 30, 24, 1.2F, BEHAVIOR_HURRICANE, "hurricane_level1", "hurricane_ballista_level2.png");
+    public static final TurretDefinition HURRICANE_LV2 = turret("hurricane_ballista_level2", TurretFaction.DRIVING, 3, 40, 17, 4.5, 18.0, 30, 24, 1.2F, BEHAVIOR_HURRICANE, "hurricane_level2", "hurricane_ballista_level2.png");
 
     public static final TurretDefinition ICE_CANNON_LV1 = turret("ice_cannon_level1", TurretFaction.DRIVING, 1, 26, 14, 5.0, 5.0, 50, 16, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level1", "ice_cannon_level1.png");
     public static final TurretDefinition ICE_CANNON_LV2 = turret("ice_cannon_level2", TurretFaction.DRIVING, 2, 30, 18, 5.5, 5.5, 48, 17, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level2.png");
-    public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 46, 18, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level2", "ice_cannon_level3.png");
+    public static final TurretDefinition ICE_CANNON_LV3 = turret("ice_cannon_level3", TurretFaction.DRIVING, 3, 40, 20, 7.5, 7.5, 46, 18, 1.2F, BEHAVIOR_ICE_CANNON, "ice_cannon_level3", "ice_cannon_level3.png");
 
     public static final TurretDefinition DART_LV1 = turret("dart_launcher_level1", TurretFaction.DRIVING, 1, 20, 8, 1.5, 1.5, 40, 15, 1.1F, BEHAVIOR_DART_BURST, "dart_level1", "dart_launcher_level1.png");
     public static final TurretDefinition GIANT_DART_LV1 = turret("giant_dart_launcher_level1", TurretFaction.DRIVING, 2, 36, 16, 2.0, 12.0, 80, 16, 1.2F, BEHAVIOR_GIANT_DART, "giant_dart_level1", "giant_dart_launcher_level1.png");
     public static final TurretDefinition GIANT_DART_LV2 = turret("giant_dart_launcher_level2", TurretFaction.ELECTRIC, 3, 40, 16, 3.6, 10.5, 18, 20, 2.0F, BEHAVIOR_GIANT_DART, "giant_dart_level2", "giant_dart_launcher_level2.png");
 
     public static final TurretDefinition SENTRY_LV1 = turret("sentry_gun_level1", TurretFaction.DRIVING, 2, 28, 20, 3.0, 5.0, 30, 17, 1.0F, BEHAVIOR_SENTRY_GUN, "sentry_gun", "sentry_gun_level1.png");
-    public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 7.0, 30, 18, 1.0F, BEHAVIOR_SENTRY_GUN, "sentry_gun", "sentry_gun_level1.png");
+    public static final TurretDefinition SENTRY_LV2 = turret("sentry_gun_level2", TurretFaction.DRIVING, 3, 36, 20, 4.0, 7.0, 30, 18, 1.0F, BEHAVIOR_SENTRY_GUN, "sentry_gun_level2", "sentry_gun_level2.png");
 
     public static final TurretDefinition CANDY_LV1 = turret("candy_turret_level1", TurretFaction.DRIVING, 2, 24, 17, 9.0, 9.0, 44, 17, 1.9F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
-    public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_CANDY, "candy_turret", "candy_turret_level1.png");
+    public static final TurretDefinition CANDY_LV2 = turret("candy_turret_level2", TurretFaction.DRIVING, 3, 34, 22, 13.0, 13.0, 44, 17, 2.0F, BEHAVIOR_CANDY, "candy_turret_level2", "candy_turret_level2.png");
     public static final TurretDefinition FIREWORK_LAUNCHER = turret("firework_launcher", TurretFaction.DRIVING, 3, 40, 18, 6.0, 6.0, 55, 18, 1.8F, BEHAVIOR_FIREWORK_AOE, "firework_launcher", "firework_launcher.png");
     public static final TurretDefinition BIOLOGICAL_JAMMER = turret("biological_jamming_device", TurretFaction.DRIVING, 2, 30, 18, 0.0, 0.0, 80, 15, 0.0F, BEHAVIOR_JAMMER, "biological_jammer", "biological_jamming_device.png");
     public static final TurretDefinition CLOCKWORK_BARRACKS = register(new TurretDefinition(
@@ -124,11 +124,11 @@ public final class TurretDefinitions {
 
     // --- 2. ELECTRIC / PLASMA FACTION ---
     public static final TurretDefinition RAPID_ELECTRO_LV1 = turret("rapid_electro_turret_level1", TurretFaction.ELECTRIC, 2, 30, 16, 3.6, 3.6, 16, 20, 2.0F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level1.png");
-    public static final TurretDefinition RAPID_ELECTRO_LV2 = turret("rapid_electro_turret_level2", TurretFaction.ELECTRIC, 3, 40, 18, 3.6, 3.6, 16, 20, 2.0F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro", "rapid_electro_turret_level2.png");
+    public static final TurretDefinition RAPID_ELECTRO_LV2 = turret("rapid_electro_turret_level2", TurretFaction.ELECTRIC, 3, 40, 18, 3.6, 3.6, 16, 20, 2.0F, BEHAVIOR_RAPID_ELECTRO, "rapid_electro_level2", "rapid_electro_turret_level2.png");
     public static final TurretDefinition BALL_LIGHTNING_GEN = turret("ball_lightning_generator", TurretFaction.ELECTRIC, 3, 30, 18, 5.5, 5.5, 70, 18, 0.25F, BEHAVIOR_BALL_LIGHTNING, "ball_lightning_gen", "ball_lightning_generator.png");
     public static final TurretDefinition PLASMA_TURRET = turret("plasma_turret", TurretFaction.ELECTRIC, 3, 40, 18, 12.0, 12.0, 80, 20, 1.6F, BEHAVIOR_PLASMA_TURRET, "plasma_turret", "plasma_turret.png");
     public static final TurretDefinition PLASMA_RAIL = turret("plasma_rail_turret", TurretFaction.ELECTRIC, 3, 40, 18, 25.0, 25.0, 70, 30, 2.5F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret.png");
-    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 25.0, 25.0, 30, 30, 4.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail", "plasma_rail_turret_2.png");
+    public static final TurretDefinition PLASMA_RAIL_2 = turret("plasma_rail_turret_2", TurretFaction.ELECTRIC, 4, 100, 30, 25.0, 25.0, 30, 30, 4.0F, BEHAVIOR_PLASMA_RAIL, "plasma_rail_2", "plasma_rail_turret_2.png");
     public static final TurretDefinition BLACK_HOLE_GEN = turret("black_hole_generator", TurretFaction.ELECTRIC, 4, 36, 16, 3.0, 3.0, 120, 18, 0.18F, BEHAVIOR_BLACK_HOLE, "black_hole_gen", "black_hole_generator.png");
     public static final TurretDefinition SPARKY_CANNON = turret("sparky_cannon", TurretFaction.ELECTRIC, 4, 60, 20, 48.0, 48.0, 90, 18, 0.9F, BEHAVIOR_SPARKY_CANNON, "sparky_cannon", "sparky_cannon.png");
     public static final TurretDefinition MAGNETIC_DISARMER = register(new TurretDefinition(
@@ -141,11 +141,11 @@ public final class TurretDefinitions {
 
     // --- 3. ACID FACTION ---
     public static final TurretDefinition ACID_EATER_LV1 = turret("acid_eater_level1", TurretFaction.ACID, 1, 32, 10, 1.0, 1.0, 80, 16, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
-    public static final TurretDefinition ACID_EATER_LV2 = turret("acid_eater_level2", TurretFaction.ACID, 2, 48, 10, 1.0, 1.0, 80, 17, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
-    public static final TurretDefinition ACID_EATER_LV3 = turret("acid_eater_level3", TurretFaction.ACID, 3, 64, 14, 1.0, 1.0, 80, 18, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater", "acid_eater_level1.png");
+    public static final TurretDefinition ACID_EATER_LV2 = turret("acid_eater_level2", TurretFaction.ACID, 2, 48, 10, 1.0, 1.0, 80, 17, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater_level2", "acid_eater_level2.png");
+    public static final TurretDefinition ACID_EATER_LV3 = turret("acid_eater_level3", TurretFaction.ACID, 3, 64, 14, 1.0, 1.0, 80, 18, 0.45F, BEHAVIOR_ACID_EATER, "acid_eater_level3", "acid_eater_level3.png");
     public static final TurretDefinition DART_LV2 = turret("dart_launcher_level2", TurretFaction.ACID, 2, 26, 12, 2.0, 2.0, 40, 15, 2.2F, BEHAVIOR_DART_BURST, "dart_level2", "dart_launcher_level2.png");
     public static final TurretDefinition ACID_CROSSBOW_LV1 = turret("acid_crossbow_turret_level1", TurretFaction.ACID, 1, 30, 16, 1.5, 1.5, 30, 18, 2.0F, BEHAVIOR_ACID_CROSSBOW, "acid_crossbow", "acid_crossbow_turret_level1.png");
-    public static final TurretDefinition ACID_CROSSBOW_LV2 = turret("acid_crossbow_turret_level2", TurretFaction.ACID, 2, 32, 20, 3.0, 3.0, 30, 18, 2.0F, BEHAVIOR_ACID_CROSSBOW, "acid_crossbow", "acid_crossbow_turret_level1.png");
+    public static final TurretDefinition ACID_CROSSBOW_LV2 = turret("acid_crossbow_turret_level2", TurretFaction.ACID, 2, 32, 20, 3.0, 3.0, 30, 18, 2.0F, BEHAVIOR_ACID_CROSSBOW, "acid_crossbow_level2", "acid_crossbow_turret_level2.png");
     public static final TurretDefinition ACID_MORTAR_LV1 = turret("acid_mortar_level1", TurretFaction.ACID, 2, 40, 10, 2.0, 2.0, 80, 24, 1.4F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level1", "acid_mortar_level1.png");
     public static final TurretDefinition ACID_MORTAR_LV2 = turret("acid_mortar_level2", TurretFaction.ACID, 3, 50, 14, 2.0, 2.0, 80, 24, 1.5F, BEHAVIOR_ACID_MORTAR, "acid_mortar_level2", "acid_mortar_level2.png");
 

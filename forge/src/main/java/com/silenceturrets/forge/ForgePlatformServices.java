@@ -1,7 +1,10 @@
 package com.silenceturrets.forge;
 
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.minecraft.server.MinecraftServer;
@@ -53,6 +56,26 @@ public final class ForgePlatformServices implements PlatformServices {
 
     public void sendToAllPlayers(MinecraftServer server, TurretActionPayload payload) {
         SilenceTurretsForge.NETWORK.send(PacketDistributor.ALL.noArg(), payload);
+    }
+
+    @Override
+    public void sendWorkstationAction(WorkstationActionPayload payload) {
+        SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    @Override
+    public void sendTechSync(ServerPlayer player, SyncTechPayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
+    }
+
+    @Override
+    public void broadcastTechSync(MinecraftServer server, SyncTechPayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.ALL.noArg(), payload);
+    }
+
+    @Override
+    public void sendOpenTerminal(ServerPlayer player, OpenTerminalPayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
     }
 
     @Override
