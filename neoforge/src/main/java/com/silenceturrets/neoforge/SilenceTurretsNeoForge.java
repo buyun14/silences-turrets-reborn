@@ -2,18 +2,16 @@ package com.silenceturrets.neoforge;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
-import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.ArmoryLogisticsBlock;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
-import com.silenceturrets.block.LaboratoryBlock;
-import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
-import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
-import com.silenceturrets.block.VarietyStoreBlock;
-import com.silenceturrets.block.VendingMachineBlock;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
@@ -147,22 +145,14 @@ public final class SilenceTurretsNeoForge {
         // Blocks
         DeferredBlock<TurretBaseBlock> turretBase = BLOCKS.registerBlock("turret_base", TurretBaseBlock::new,
                 BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
-        DeferredBlock<CoreUpgradeTableBlock> coreTable = BLOCKS.registerBlock("core_upgrade_table", CoreUpgradeTableBlock::new,
-                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
-        DeferredBlock<MaintenanceStationBlock> maintStation = BLOCKS.registerBlock("maintenance_station", MaintenanceStationBlock::new,
-                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
+        DeferredBlock<TacticalTerminalBlock> tacticalTerminal = BLOCKS.registerBlock("tactical_terminal", TacticalTerminalBlock::new,
+                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 9));
+        DeferredBlock<ArmoryLogisticsBlock> armoryLogistics = BLOCKS.registerBlock("armory_logistics_bench", ArmoryLogisticsBlock::new,
+                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 7));
         DeferredBlock<TeslaTowerBlock> teslaTower = BLOCKS.registerBlock("tesla_electric_tower", TeslaTowerBlock::new,
                 BlockBehaviour.Properties.of().strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8));
         DeferredBlock<TrapCopperBulbBlock> trapBulb = BLOCKS.registerBlock("trap_copper_bulb", TrapCopperBulbBlock::new,
                 BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
-        DeferredBlock<VendingMachineBlock> vendingMachine = BLOCKS.registerBlock("vending_machine", VendingMachineBlock::new,
-                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
-        DeferredBlock<VarietyStoreBlock> varietyStore = BLOCKS.registerBlock("variety_store", VarietyStoreBlock::new,
-                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.WOOD));
-        DeferredBlock<ResearchTableBlock> researchTable = BLOCKS.registerBlock("research_table", ResearchTableBlock::new,
-                BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL));
-        DeferredBlock<LaboratoryBlock> laboratory = BLOCKS.registerBlock("laboratory", LaboratoryBlock::new,
-                BlockBehaviour.Properties.of().strength(4.0F, 6.0F).sound(SoundType.METAL));
         DeferredBlock<ProjectileCatalystBlock> blazeCatalyst = BLOCKS.registerBlock("blaze_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, p),
                 BlockBehaviour.Properties.of().strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14));
@@ -186,14 +176,10 @@ public final class SilenceTurretsNeoForge {
                 BlockBehaviour.Properties.of().strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
-        ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
-        ModContent.MAINTENANCE_STATION_BLOCK = maintStation;
+        ModContent.TACTICAL_TERMINAL_BLOCK = tacticalTerminal;
+        ModContent.ARMORY_LOGISTICS_BLOCK = armoryLogistics;
         ModContent.TESLA_TOWER_BLOCK = teslaTower;
         ModContent.TRAP_COPPER_BULB_BLOCK = trapBulb;
-        ModContent.VENDING_MACHINE_BLOCK = () -> vendingMachine.get();
-        ModContent.VARIETY_STORE_BLOCK = () -> varietyStore.get();
-        ModContent.RESEARCH_TABLE_BLOCK = () -> researchTable.get();
-        ModContent.LABORATORY_BLOCK = () -> laboratory.get();
         ModContent.BLAZE_CATALYST_BLOCK = () -> blazeCatalyst.get();
         ModContent.SOUL_CATALYST_BLOCK = () -> soulCatalyst.get();
         ModContent.VOLT_CATALYST_BLOCK = () -> voltCatalyst.get();
@@ -203,14 +189,10 @@ public final class SilenceTurretsNeoForge {
         ModContent.DEFENSE_RAID_BEACON_BLOCK = raidBeacon;
 
         ITEMS.register("turret_base", () -> new BlockItem(turretBase.get(), new Item.Properties()));
-        ITEMS.register("core_upgrade_table", () -> new BlockItem(coreTable.get(), new Item.Properties()));
-        ITEMS.register("maintenance_station", () -> new BlockItem(maintStation.get(), new Item.Properties()));
+        ITEMS.register("tactical_terminal", () -> new BlockItem(tacticalTerminal.get(), new Item.Properties()));
+        ITEMS.register("armory_logistics_bench", () -> new BlockItem(armoryLogistics.get(), new Item.Properties()));
         ITEMS.register("tesla_electric_tower", () -> new BlockItem(teslaTower.get(), new Item.Properties()));
         ITEMS.register("trap_copper_bulb", () -> new BlockItem(trapBulb.get(), new Item.Properties()));
-        ITEMS.register("vending_machine", () -> new BlockItem(vendingMachine.get(), new Item.Properties()));
-        ITEMS.register("variety_store", () -> new BlockItem(varietyStore.get(), new Item.Properties()));
-        ITEMS.register("research_table", () -> new BlockItem(researchTable.get(), new Item.Properties()));
-        ITEMS.register("laboratory", () -> new BlockItem(laboratory.get(), new Item.Properties()));
         ITEMS.registerItem("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst.get(), p));
         ITEMS.registerItem("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst.get(), p));
         ITEMS.registerItem("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst.get(), p));
@@ -226,7 +208,14 @@ public final class SilenceTurretsNeoForge {
                 "tesla_electric_tower", () -> BlockEntityType.Builder.of(TeslaTowerBlockEntity::new, teslaTower.get()).build(null));
         DeferredHolder<BlockEntityType<?>, BlockEntityType<TrapCopperBulbBlockEntity>> trapBe = BLOCK_ENTITIES.register(
                 "trap_copper_bulb", () -> BlockEntityType.Builder.of(TrapCopperBulbBlockEntity::new, trapBulb.get()).build(null));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmoryLogisticsBlockEntity>> armoryBe = BLOCK_ENTITIES.register(
+                "armory_logistics_bench", () -> BlockEntityType.Builder.of(ArmoryLogisticsBlockEntity::new, armoryLogistics.get()).build(null));
+        DeferredHolder<BlockEntityType<?>, BlockEntityType<CatalystFieldBlockEntity>> catalystBe = BLOCK_ENTITIES.register(
+                "catalyst_field", () -> BlockEntityType.Builder.of(CatalystFieldBlockEntity::new,
+                        blazeCatalyst.get(), soulCatalyst.get(), voltCatalyst.get(), frostCatalyst.get()).build(null));
         ModContent.TURRET_BASE_BE = baseBe;
+        ModContent.ARMORY_LOGISTICS_BE = armoryBe;
+        ModContent.CATALYST_FIELD_BE = catalystBe;
         ModContent.TESLA_TOWER_BE = teslaBe;
         ModContent.TRAP_COPPER_BULB_BE = trapBe;
 
@@ -424,6 +413,10 @@ public final class SilenceTurretsNeoForge {
             b.thermalCore = true;
             b.additiveDamage += 0.15;
             b.fireSeconds += 4;
+        }, false, p));
+        ModContent.SCAVENGER_CHIP = ITEMS.registerItem("scavenger_chip", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.lootSiphon = true;
+            b.techDropMultiplier *= 1.15;
         }, false, p));
         ModContent.SWARM_HIVE_CHIP = ITEMS.registerItem("swarm_hive_chip", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.swarmHive = true;

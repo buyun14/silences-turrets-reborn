@@ -29,6 +29,7 @@ public record TurretActionPayload(int entityId, int actionId, String data) imple
     public static final int ACTION_TOGGLE_EAGLE_ALERT = 4;
     public static final int ACTION_APPLY_CONFIG = 5;
     public static final int ACTION_WRITE_GLOVES_PRESET = 6;
+    public static final int ACTION_COLLECT_LOOT = 7;
 
     public static final Type<TurretActionPayload> TYPE = new Type<>(SilenceTurrets.id("turret_action"));
 
@@ -87,6 +88,16 @@ public record TurretActionPayload(int entityId, int actionId, String data) imple
                         Component.translatable("message.silence_turrets.gloves_preset_saved"));
                 serverLevel.playSound(null, turret.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                         SoundSource.PLAYERS, 0.7F, 1.4F);
+            }
+            case ACTION_COLLECT_LOOT -> {
+                int collected = turret.collectAllLootToPlayer(player);
+                if (collected > 0) {
+                    TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.loot_collected", collected));
+                } else {
+                    TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                            Component.translatable("message.silence_turrets.loot_empty"));
+                }
             }
             default -> {
             }

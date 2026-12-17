@@ -1,0 +1,29 @@
+{
+  "parent": "silence_turrets:root",
+  "display": {
+    "icon": {
+      "id": "silence_turrets:tactical_terminal"
+    },
+    "title": {
+      "translate": "advancement.silence_turrets.tactical_terminal.title"
+    },
+    "description": {
+      "translate": "advancement.silence_turrets.tactical_terminal.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_terminal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "silence_turrets:tactical_terminal"
+          }
+        ]
+      }
+    }
+  }
+}

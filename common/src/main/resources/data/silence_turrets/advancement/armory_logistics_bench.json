@@ -1,0 +1,29 @@
+{
+  "parent": "silence_turrets:tactical_terminal",
+  "display": {
+    "icon": {
+      "id": "silence_turrets:armory_logistics_bench"
+    },
+    "title": {
+      "translate": "advancement.silence_turrets.armory_logistics_bench.title"
+    },
+    "description": {
+      "translate": "advancement.silence_turrets.armory_logistics_bench.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "has_bench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "silence_turrets:armory_logistics_bench"
+          }
+        ]
+      }
+    }
+  }
+}

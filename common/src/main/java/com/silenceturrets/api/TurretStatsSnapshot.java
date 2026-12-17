@@ -36,7 +36,8 @@ public record TurretStatsSnapshot(
         boolean cryoInferno,
         boolean arcanePrism,
         boolean thermalCore,
-        boolean swarmHive
+        boolean swarmHive,
+        boolean lootSiphon
 ) {
     public double estimatedDps() {
         double shotsPerCycle = burstShots * (multishot ? 3.0 : 1.0);

@@ -1,6 +1,9 @@
 {
   "variants": {
-    "": {
+    "dome_only=false": {
+      "model": "silence_turrets:block/blaze_catalyst"
+    },
+    "dome_only=true": {
       "model": "silence_turrets:block/blaze_catalyst"
     }
   }

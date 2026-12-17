@@ -94,6 +94,7 @@ public class WorkstationTerminalScreen extends Screen {
 
         // Content action buttons per active tab
         switch (activeTab) {
+            case OpenTerminalPayload.TAB_TECH -> buildTechWidgets(x, y);
             case OpenTerminalPayload.TAB_CORE -> buildCoreWidgets(x, y);
             case OpenTerminalPayload.TAB_RESEARCH -> buildResearchWidgets(x, y);
             case OpenTerminalPayload.TAB_LABORATORY -> buildLabWidgets(x, y);
@@ -102,6 +103,24 @@ public class WorkstationTerminalScreen extends Screen {
             default -> {
             }
         }
+    }
+
+    private void buildTechWidgets(int x, int y) {
+        TurretTechSavedData tech = ClientTechCache.snapshot();
+        this.addRenderableWidget(new TacticalButton(
+                x + 198, y + 186, 112, 16,
+                Component.translatable(tech.lootSiphonUnlocked()
+                        ? "gui.silence_turrets.terminal.btn.siphon_on"
+                        : "gui.silence_turrets.terminal.btn.siphon_unlock"),
+                () -> ClientTechCache.snapshot().lootSiphonUnlocked()
+                        ? TurretUiTheme.ACCENT_GREEN
+                        : (canUnlockSiphon() ? TurretUiTheme.ACCENT_CYAN : TurretUiTheme.TEXT_MUTED),
+                () -> false,
+                () -> {
+                    sendWorkstationAction(WorkstationActionPayload.CAT_RESEARCH, 5);
+                    rebuildTabWidgets();
+                }
+        ));
     }
 
     private void buildCoreWidgets(int x, int y) {
@@ -148,11 +167,11 @@ public class WorkstationTerminalScreen extends Screen {
     }
 
     private void buildLabWidgets(int x, int y) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             final int idx = i;
-            int cy = y + 50 + i * 50;
+            int cy = y + 46 + i * 40;
             this.addRenderableWidget(new TacticalButton(
-                    x + 242, cy + 14, 66, 18,
+                    x + 242, cy + 10, 66, 16,
                     Component.translatable("gui.silence_turrets.terminal.btn.synthesize"),
                     () -> canSynthesize(idx) ? TurretUiTheme.ACCENT_VIOLET : TurretUiTheme.TEXT_MUTED,
                     () -> false,
@@ -203,7 +222,7 @@ public class WorkstationTerminalScreen extends Screen {
                     rebuildTabWidgets();
                 }
         ));
-        int show = Math.min(4, damaged.size());
+        int show = Math.min(3, damaged.size());
         for (int i = 0; i < show; i++) {
             DamagedEntry e = damaged.get(i);
             int cy = y + 66 + i * 34;
@@ -218,6 +237,21 @@ public class WorkstationTerminalScreen extends Screen {
                     }
             ));
         }
+        // Bottom Logistics Hub action bar (32-block turret loot harvest + vault drain)
+        this.addRenderableWidget(new TacticalButton(
+                x + 12, y + 184, 146, 18,
+                Component.translatable("gui.silence_turrets.terminal.btn.harvest_turrets"),
+                () -> TurretUiTheme.ACCENT_CYAN,
+                () -> false,
+                () -> sendWorkstationAction(WorkstationActionPayload.CAT_LOGISTICS, 0)
+        ));
+        this.addRenderableWidget(new TacticalButton(
+                x + 166, y + 184, 146, 18,
+                Component.translatable("gui.silence_turrets.terminal.btn.drain_vault"),
+                () -> TurretUiTheme.ACCENT_GOLD,
+                () -> false,
+                () -> sendWorkstationAction(WorkstationActionPayload.CAT_LOGISTICS, 1)
+        ));
     }
 
     private void sendWorkstationAction(int cat, int index) {
@@ -397,30 +431,40 @@ public class WorkstationTerminalScreen extends Screen {
     }
 
     private void renderLabTab(GuiGraphics g, int x, int y) {
-        Item[] base = {ModContent.IRON_ARMOR_1.get(), ModContent.IRON_ARMOR_1.get(), ModContent.DIAMOND_ARMOR_1.get()};
-        Item[] cat = {Items.DIAMOND, Items.SLIME_BALL, Items.NETHERITE_INGOT};
-        int[] catNeed = {2, 8, 1};
-        Item[] out = {ModContent.THORN_ARMOR_1.get(), ModContent.SLIME_ARMOR_1.get(), ModContent.NETHERITE_ARMOR_1.get()};
+        Item[] base = {
+                ModContent.IRON_ARMOR_1.get(),
+                ModContent.IRON_ARMOR_1.get(),
+                ModContent.DIAMOND_ARMOR_1.get(),
+                ModContent.PRECISION_COMPONENTS_1.get()
+        };
+        Item[] cat = {Items.DIAMOND, Items.SLIME_BALL, Items.NETHERITE_INGOT, Items.HOPPER};
+        int[] catNeed = {2, 8, 1, 1};
+        Item[] out = {
+                ModContent.THORN_ARMOR_1.get(),
+                ModContent.SLIME_ARMOR_1.get(),
+                ModContent.NETHERITE_ARMOR_1.get(),
+                ModContent.SCAVENGER_CHIP.get()
+        };
 
-        for (int i = 0; i < 3; i++) {
-            int cy = y + 50 + i * 50;
+        for (int i = 0; i < 4; i++) {
+            int cy = y + 46 + i * 40;
             boolean ok = canSynthesize(i);
-            TurretUiPrimitives.drawInsetCard(g, x + 10, cy, 304, 44,
+            TurretUiPrimitives.drawInsetCard(g, x + 10, cy, 304, 36,
                     ok ? TurretUiTheme.withAlpha(TurretUiTheme.ACCENT_VIOLET, 0.75F) : TurretUiTheme.BORDER_SUBTLE);
-            g.renderItem(new ItemStack(base[i]), x + 18, cy + 14);
-            g.drawString(this.font, "+", x + 38, cy + 18, TurretUiTheme.TEXT_MUTED, false);
-            g.renderItem(new ItemStack(cat[i], catNeed[i]), x + 48, cy + 14);
-            g.drawString(this.font, "→", x + 68, cy + 18, TurretUiTheme.ACCENT_VIOLET, false);
+            g.renderItem(new ItemStack(base[i]), x + 18, cy + 10);
+            g.drawString(this.font, "+", x + 38, cy + 14, TurretUiTheme.TEXT_MUTED, false);
+            g.renderItem(new ItemStack(cat[i], catNeed[i]), x + 48, cy + 10);
+            g.drawString(this.font, "→", x + 68, cy + 14, TurretUiTheme.ACCENT_VIOLET, false);
             ItemStack res = new ItemStack(out[i]);
-            g.renderItem(res, x + 80, cy + 14);
+            g.renderItem(res, x + 80, cy + 10);
 
-            g.drawString(this.font, res.getHoverName(), x + 104, cy + 10, TurretUiTheme.TEXT_PRIMARY, false);
+            g.drawString(this.font, res.getHoverName(), x + 104, cy + 7, TurretUiTheme.TEXT_PRIMARY, false);
             int hBase = countPlayerItem(base[i]);
             int hCat = countPlayerItem(cat[i]);
             String req = String.format("%s %d/1  ·  %s %d/%d",
                     new ItemStack(base[i]).getHoverName().getString(), hBase,
                     new ItemStack(cat[i]).getHoverName().getString(), hCat, catNeed[i]);
-            g.drawString(this.font, this.font.plainSubstrByWidth(req, 134), x + 104, cy + 24,
+            g.drawString(this.font, this.font.plainSubstrByWidth(req, 134), x + 104, cy + 20,
                     ok ? TurretUiTheme.ACCENT_GREEN : TurretUiTheme.TEXT_SECONDARY, false);
         }
     }
@@ -468,13 +512,13 @@ public class WorkstationTerminalScreen extends Screen {
                 x + 12, y + 48, TurretUiTheme.ACCENT_ORANGE, false);
 
         if (damaged.isEmpty()) {
-            TurretUiPrimitives.drawInsetCard(g, x + 10, y + 66, 304, 134, TurretUiTheme.BORDER_SUBTLE);
+            TurretUiPrimitives.drawInsetCard(g, x + 10, y + 66, 304, 110, TurretUiTheme.BORDER_SUBTLE);
             Component empty = Component.translatable("gui.silence_turrets.terminal.maint.empty");
             int ew = this.font.width(empty);
-            g.drawString(this.font, empty, x + (PANEL_W - ew) / 2, y + 128, TurretUiTheme.TEXT_SECONDARY, false);
+            g.drawString(this.font, empty, x + (PANEL_W - ew) / 2, y + 116, TurretUiTheme.TEXT_SECONDARY, false);
             return;
         }
-        int show = Math.min(4, damaged.size());
+        int show = Math.min(3, damaged.size());
         for (int i = 0; i < show; i++) {
             DamagedEntry e = damaged.get(i);
             int cy = y + 66 + i * 34;
@@ -561,12 +605,22 @@ public class WorkstationTerminalScreen extends Screen {
         };
     }
 
+    private boolean canUnlockSiphon() {
+        TurretTechSavedData tech = ClientTechCache.snapshot();
+        if (tech.lootSiphonUnlocked()) return false;
+        if (isCreative()) return true;
+        return tech.killCount() >= 40
+                && countPlayerItem(Items.ENDER_PEARL) >= 1
+                && countPlayerItem(Items.HOPPER) >= 1;
+    }
+
     private boolean canSynthesize(int idx) {
         if (isCreative()) return true;
         return switch (idx) {
             case 0 -> countPlayerItem(ModContent.IRON_ARMOR_1.get()) >= 1 && countPlayerItem(Items.DIAMOND) >= 2;
             case 1 -> countPlayerItem(ModContent.IRON_ARMOR_1.get()) >= 1 && countPlayerItem(Items.SLIME_BALL) >= 8;
             case 2 -> countPlayerItem(ModContent.DIAMOND_ARMOR_1.get()) >= 1 && countPlayerItem(Items.NETHERITE_INGOT) >= 1;
+            case 3 -> countPlayerItem(ModContent.PRECISION_COMPONENTS_1.get()) >= 1 && countPlayerItem(Items.HOPPER) >= 1;
             default -> false;
         };
     }

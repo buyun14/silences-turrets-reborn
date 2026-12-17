@@ -1,15 +1,12 @@
 package com.silenceturrets.client.hud;
 
 import com.silenceturrets.api.TurretStatsSnapshot;
-import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.ArmoryLogisticsBlock;
+import com.silenceturrets.block.CatalystFieldManager;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
-import com.silenceturrets.block.LaboratoryBlock;
-import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
-import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
-import com.silenceturrets.block.VarietyStoreBlock;
-import com.silenceturrets.block.VendingMachineBlock;
 import com.silenceturrets.client.ui.TurretUiPrimitives;
 import com.silenceturrets.client.ui.TurretUiTheme;
 import com.silenceturrets.config.TurretConfig;
@@ -91,7 +88,7 @@ public final class TurretTacticalHud {
         if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
             BlockState state = mc.level.getBlockState(bhr.getBlockPos());
             Block block = state.getBlock();
-            renderBlockCardIfRelevant(graphics, mc, block);
+            renderBlockCardIfRelevant(graphics, mc, bhr.getBlockPos(), state, block);
         }
     }
 
@@ -180,6 +177,14 @@ public final class TurretTacticalHud {
         int pillY = y + 36;
         int maxX = x + w - 6;
         int beforeX = pillX;
+        int lootCount = turret.getBufferedLootCount();
+        if (lootCount > 0) {
+            Component lootLabel = Component.translatable("hud.silence_turrets.loot_badge", lootCount);
+            int est = font.width(lootLabel) + 6;
+            if (pillX + est <= maxX) {
+                pillX += TurretUiPrimitives.drawBadge(g, font, pillX, pillY, lootLabel, TurretUiTheme.ACCENT_GOLD, false) + 2;
+            }
+        }
         pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.isRedstoneSuppressed(), "gui.silence_turrets.badge.rs", TurretUiTheme.ACCENT_RED);
         pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasRadarOverclock(), "gui.silence_turrets.badge.oc", TurretUiTheme.ACCENT_GOLD);
         pillX = drawHudPill(g, font, pillX, pillY, maxX, turret.hasAlchemistBrew(), "gui.silence_turrets.badge.brew", TurretUiTheme.ACCENT_VIOLET);
@@ -207,26 +212,27 @@ public final class TurretTacticalHud {
         return bx + TurretUiPrimitives.drawBadge(g, font, bx, by, label, color, false) + 2;
     }
 
-    private static void renderBlockCardIfRelevant(GuiGraphics g, Minecraft mc, Block block) {
+    private static void renderBlockCardIfRelevant(GuiGraphics g, Minecraft mc,
+                                                  net.minecraft.core.BlockPos pos, BlockState state, Block block) {
         Component subtitle = null;
         int accent = TurretUiTheme.ACCENT_CYAN;
 
-        if (block instanceof CoreUpgradeTableBlock
-                || block instanceof ResearchTableBlock
-                || block instanceof LaboratoryBlock
-                || block instanceof VendingMachineBlock
-                || block instanceof VarietyStoreBlock
-                || block instanceof MaintenanceStationBlock) {
-            subtitle = Component.translatable("hud.silence_turrets.workstation_hint");
+        if (block instanceof TacticalTerminalBlock) {
+            subtitle = Component.translatable("hud.silence_turrets.tactical_terminal_hint");
+            accent = TurretUiTheme.ACCENT_CYAN;
+        } else if (block instanceof ArmoryLogisticsBlock) {
+            subtitle = Component.translatable("hud.silence_turrets.armory_logistics_hint");
             accent = TurretUiTheme.ACCENT_GOLD;
         } else if (block instanceof ProjectileCatalystBlock catalyst) {
-            String key = switch (catalyst.kind()) {
-                case BLAZE -> "hud.silence_turrets.catalyst.blaze";
-                case SOUL -> "hud.silence_turrets.catalyst.soul";
-                case VOLT -> "hud.silence_turrets.catalyst.volt";
-                case FROST -> "hud.silence_turrets.catalyst.frost";
-            };
-            subtitle = Component.translatable(key);
+            java.util.List<net.minecraft.core.BlockPos> partners = mc.level != null
+                    ? CatalystFieldManager.getLinkedPartners(mc.level, pos, catalyst.kind())
+                    : java.util.Collections.emptyList();
+            if (!partners.isEmpty()) {
+                subtitle = Component.translatable("hud.silence_turrets.catalyst_curtain", partners.size());
+            } else {
+                subtitle = Component.translatable("hud.silence_turrets.catalyst_dome",
+                        String.format("%.1f", CatalystFieldManager.DOME_RADIUS));
+            }
             accent = switch (catalyst.kind()) {
                 case BLAZE -> TurretUiTheme.ACCENT_ORANGE;
                 case SOUL -> TurretUiTheme.ACCENT_CYAN;

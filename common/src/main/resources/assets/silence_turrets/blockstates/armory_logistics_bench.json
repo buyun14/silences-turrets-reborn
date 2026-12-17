@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "silence_turrets:block/armory_logistics_bench"
+    },
+    "facing=east": {
+      "model": "silence_turrets:block/armory_logistics_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "silence_turrets:block/armory_logistics_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "silence_turrets:block/armory_logistics_bench",
+      "y": 270
+    }
+  }
+}

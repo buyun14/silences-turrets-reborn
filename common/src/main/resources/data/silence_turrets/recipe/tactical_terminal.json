@@ -1,25 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "III",
-    "GDG",
-    "IRI"
+    "GGG",
+    "IRI",
+    "IMI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "G": {
       "item": "minecraft:glass_pane"
     },
-    "D": {
-      "item": "minecraft:dispenser"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "R": {
       "item": "minecraft:redstone_block"
+    },
+    "M": {
+      "item": "silence_turrets:pile_of_materials"
     }
   },
   "result": {
-    "id": "silence_turrets:vending_machine"
+    "id": "silence_turrets:tactical_terminal",
+    "count": 1
   }
 }

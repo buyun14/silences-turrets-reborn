@@ -2,6 +2,7 @@ package com.silenceturrets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -10,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -21,6 +24,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -172,6 +177,56 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, DynamicTur
             }
             submitRangeOverlayRings(poseStack, buffer, entity.tickCount + partialTick, outerColor, outerR, innerColor, innerR);
         }
+        renderMagnetHeldItem(entity, partialTick, poseStack, buffer);
+    }
+
+    /**
+     * Renders the Magnetic Disarmer's captured enemy equipment hovering & spinning rapidly above
+     * its horseshoe magnet tips, framed by a crackling purple-cyan electromagnetic containment ring!
+     */
+    private static void renderMagnetHeldItem(BaseTurretEntity entity, float partialTick, PoseStack poseStack,
+                                             MultiBufferSource buffer) {
+        ItemStack magnetItem = entity.getMagnetHeldItem();
+        if (magnetItem.isEmpty()) {
+            return;
+        }
+        float t = entity.tickCount + partialTick;
+        float bobY = 1.48F + 0.08F * Mth.sin(t * 0.22F);
+
+        // 1. 3D spinning captured helmet / weapon / crossbow / shield
+        poseStack.pushPose();
+        poseStack.translate(0.0F, bobY, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(t * 11.5F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(18.0F * Mth.sin(t * 0.17F)));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(14.0F * Mth.cos(t * 0.13F)));
+        poseStack.scale(1.25F, 1.25F, 1.25F);
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+                magnetItem,
+                ItemDisplayContext.GROUND,
+                LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY,
+                poseStack,
+                buffer,
+                entity.level(),
+                entity.getId()
+        );
+        poseStack.popPose();
+
+        // 2. Crackling purple-cyan electromagnetic containment halo around the trapped gear
+        poseStack.pushPose();
+        poseStack.translate(0.0F, bobY, 0.0F);
+        VertexConsumer consumer = buffer.getBuffer(RenderType.beaconBeam(INFERNO_BEAM_TEX, true));
+        PoseStack.Pose pose = poseStack.last();
+        int segs = 24;
+        float rot = t * 0.14F;
+        for (int i = 0; i < segs; i++) {
+            float a0 = rot + (i / (float) segs) * Mth.TWO_PI;
+            float a1 = rot + ((i + 1) / (float) segs) * Mth.TWO_PI;
+            boolean alt = (i & 1) == 0;
+            emitGroundRingQuad(pose, consumer, a0, a1, 0.36F, 0.44F, 0.0F,
+                    alt ? 196 : 78, alt ? 108 : 228, 255, 195);
+        }
+        poseStack.popPose();
     }
 
     private static float computeShadowRadius(BaseTurretEntity entity) {

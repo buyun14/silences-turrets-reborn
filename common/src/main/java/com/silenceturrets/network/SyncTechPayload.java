@@ -17,18 +17,30 @@ public record SyncTechPayload(
         int speedBonusPercent,
         int healthLevels,
         int healHundredths,
-        int rangeBonus
+        int rangeBonus,
+        boolean lootSiphonUnlocked
 ) implements CustomPacketPayload {
     public static final Type<SyncTechPayload> TYPE = new Type<>(SilenceTurrets.id("sync_tech"));
 
-    public static final StreamCodec<ByteBuf, SyncTechPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_LONG, SyncTechPayload::killCount,
-            ByteBufCodecs.VAR_INT, SyncTechPayload::damageBonusPercent,
-            ByteBufCodecs.VAR_INT, SyncTechPayload::speedBonusPercent,
-            ByteBufCodecs.VAR_INT, SyncTechPayload::healthLevels,
-            ByteBufCodecs.VAR_INT, SyncTechPayload::healHundredths,
-            ByteBufCodecs.VAR_INT, SyncTechPayload::rangeBonus,
-            SyncTechPayload::new
+    public static final StreamCodec<ByteBuf, SyncTechPayload> STREAM_CODEC = StreamCodec.of(
+            (buf, payload) -> {
+                ByteBufCodecs.VAR_LONG.encode(buf, payload.killCount());
+                ByteBufCodecs.VAR_INT.encode(buf, payload.damageBonusPercent());
+                ByteBufCodecs.VAR_INT.encode(buf, payload.speedBonusPercent());
+                ByteBufCodecs.VAR_INT.encode(buf, payload.healthLevels());
+                ByteBufCodecs.VAR_INT.encode(buf, payload.healHundredths());
+                ByteBufCodecs.VAR_INT.encode(buf, payload.rangeBonus());
+                ByteBufCodecs.BOOL.encode(buf, payload.lootSiphonUnlocked());
+            },
+            buf -> new SyncTechPayload(
+                    ByteBufCodecs.VAR_LONG.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.VAR_INT.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf)
+            )
     );
 
     public static SyncTechPayload from(TurretTechSavedData data) {
@@ -38,7 +50,8 @@ public record SyncTechPayload(
                 data.speedBonusPercent(),
                 data.healthLevels(),
                 data.healHundredths(),
-                data.rangeBonus()
+                data.rangeBonus(),
+                data.lootSiphonUnlocked()
         );
     }
 
@@ -54,7 +67,8 @@ public record SyncTechPayload(
                 payload.speedBonusPercent(),
                 payload.healthLevels(),
                 payload.healHundredths(),
-                payload.rangeBonus()
+                payload.rangeBonus(),
+                payload.lootSiphonUnlocked()
         );
     }
 }
