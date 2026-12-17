@@ -23,12 +23,54 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-      - name: Verify Docs-as-Code sync (drift guard)
-        run: python3 scripts/generate_docs.py --check
+      - name: Verify Docs-as-Code sync & coverage (drift guard)
+        run: python3 scripts/generate_docs.py --check --verify-coverage
       - name: Install MkDocs Material
-        run: pip install mkdocs-material
+        run: pip install mkdocs-material pillow
       - name: Build static Wiki site
         run: mkdocs build --strict
+      - name: Verify built Wiki has 0 broken links and 0 missing images
+        run: |
+          python3 - <<'EOF'
+          import re, sys
+          from pathlib import Path
+
+          site = Path("site")
+          broken_links = []
+          broken_imgs = []
+          html_files = list(site.rglob("*.html"))
+
+          for hf in html_files:
+              text = hf.read_text(encoding="utf-8", errors="ignore")
+              for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
+                  if src.startswith(("http://", "https://", "data:")):
+                      continue
+                  target = (hf.parent / src.split("#")[0].split("?")[0]).resolve()
+                  if not target.exists():
+                      broken_imgs.append((str(hf.relative_to(site)), src))
+              m = re.search(r'<article[^>]*>(.*?)</article>', text, re.S)
+              body = m.group(1) if m else text
+              for href in re.findall(r'<a[^>]+href="([^"]+)"', body):
+                  if href.startswith(("http://", "https://", "mailto:", "#", "javascript:")):
+                      continue
+                  clean = href.split("#")[0].split("?")[0]
+                  if not clean:
+                      continue
+                  target = (hf.parent / clean).resolve()
+                  if target.is_dir():
+                      if not (target / "index.html").exists():
+                          broken_links.append((str(hf.relative_to(site)), href))
+                  elif not target.exists():
+                      broken_links.append((str(hf.relative_to(site)), href))
+
+          print(f"Scanned {len(html_files)} HTML pages: {len(broken_imgs)} broken images, {len(broken_links)} broken links")
+          for item in broken_imgs[:20]:
+              print("  BROKEN IMG:", item)
+          for item in broken_links[:20]:
+              print("  BROKEN LINK:", item)
+          if broken_imgs or broken_links:
+              sys.exit(1)
+          EOF
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5

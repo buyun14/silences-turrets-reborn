@@ -1,0 +1,469 @@
+{
+  "schema": 1,
+  "modules": [
+    {
+      "id": "driving_core_3",
+      "name_zh": "驱动核心 (3级)",
+      "name_en": "Driving Core (Level 3)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "黑洞协同+1",
+      "recipe": []
+    },
+    {
+      "id": "counter_1",
+      "name_zh": "计数器 (击杀×1)",
+      "name_en": "Counter (Kills x1)",
+      "slot": "counter",
+      "energy_shield": false,
+      "summary_zh": "击杀计数+1",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "item": "minecraft:comparator",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "counter_2",
+      "name_zh": "超级计数器 (击杀×2 / 科技掉落×1.5)",
+      "name_en": "Super Counter (Kills x2 / Tech Drops x1.5)",
+      "slot": "counter",
+      "energy_shield": false,
+      "summary_zh": "击杀计数+2、科技掉落×1.5",
+      "recipe": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:counter_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "power_chip_1",
+      "name_zh": "力量芯片 (1级)",
+      "name_en": "Power Chip (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+25%",
+      "recipe": []
+    },
+    {
+      "id": "power_chip_2",
+      "name_zh": "力量芯片 (2级)",
+      "name_en": "Power Chip (Level 2)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+40%",
+      "recipe": []
+    },
+    {
+      "id": "quick_loading_1",
+      "name_zh": "快速装填 (1级)",
+      "name_en": "Quick Loading (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "攻速+20%",
+      "recipe": []
+    },
+    {
+      "id": "speed_force_1",
+      "name_zh": "神速力 (1级)",
+      "name_en": "Speed Force (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "最终攻速×1.4",
+      "recipe": []
+    },
+    {
+      "id": "fury_chip_1",
+      "name_zh": "狂暴芯片 (1级)",
+      "name_en": "Fury Chip (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+20%、攻速+20%、击退+1",
+      "recipe": []
+    },
+    {
+      "id": "tactical_chip_1",
+      "name_zh": "战术芯片 (1级)",
+      "name_en": "Tactical Chip (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "击退+2",
+      "recipe": []
+    },
+    {
+      "id": "multishot_1",
+      "name_zh": "配件：多重射击",
+      "name_en": "Module: Multishot",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害-30%、多重射击 (+2 散射 / 地狱塔多射线)",
+      "recipe": []
+    },
+    {
+      "id": "bursts_1",
+      "name_zh": "配件：连发",
+      "name_en": "Module: Bursts",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "攻速-40%、连发+1",
+      "recipe": []
+    },
+    {
+      "id": "strafing_1",
+      "name_zh": "扫射芯片",
+      "name_en": "Strafing Module",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "攻速+100%、散布+12°",
+      "recipe": []
+    },
+    {
+      "id": "rubber_band_1",
+      "name_zh": "橡皮筋 (1级)",
+      "name_en": "Rubber Band (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "击退+1、最终伤害×1.85、最终攻速×0.7",
+      "recipe": []
+    },
+    {
+      "id": "dry_ice_1",
+      "name_zh": "干冰 (1级)",
+      "name_en": "Dry Ice (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "干冰减速/冻伤 (可触发寒冰地狱塔)",
+      "recipe": []
+    },
+    {
+      "id": "explosives_1",
+      "name_zh": "易爆物 (1级)",
+      "name_en": "Explosives (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "爆裂溅射+25%",
+      "recipe": []
+    },
+    {
+      "id": "energy_shield",
+      "name_zh": "能量护盾",
+      "name_en": "Energy Shield",
+      "slot": "chip",
+      "energy_shield": true,
+      "summary_zh": "可充能能量护盾 (吸收伤害)",
+      "recipe": []
+    },
+    {
+      "id": "piercing_1",
+      "name_zh": "穿甲弹 (1级)",
+      "name_en": "Armor-Piercing Cartridge (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+15%、穿透+2",
+      "recipe": []
+    },
+    {
+      "id": "lightning_chain_1",
+      "name_zh": "闪电链 (1级)",
+      "name_en": "Lightning Chain (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "闪电链跳数+1",
+      "recipe": []
+    },
+    {
+      "id": "overload_1",
+      "name_zh": "过载芯片 (1级)",
+      "name_en": "Overload Module (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "麻痹增幅+100%",
+      "recipe": []
+    },
+    {
+      "id": "strong_acidity_1",
+      "name_zh": "强酸芯片 (1级)",
+      "name_en": "Strong Acidity (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "酸蚀叠伤增速+8%、酸蚀上限+40%",
+      "recipe": []
+    },
+    {
+      "id": "plague_chip_1",
+      "name_zh": "瘟疫芯片 (1级)",
+      "name_en": "Plague Module (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害-15%、瘟疫等级+1",
+      "recipe": []
+    },
+    {
+      "id": "soul_container_1",
+      "name_zh": "配件：灵魂容器 (1级)",
+      "name_en": "Soul Container (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "吸血+2",
+      "recipe": []
+    },
+    {
+      "id": "blood_magic_1",
+      "name_zh": "血魔法 (1级)",
+      "name_en": "Blood Magic (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+15%、吸血+2.5",
+      "recipe": []
+    },
+    {
+      "id": "large_fireworks_1",
+      "name_zh": "配件：大型烟花 (1级)",
+      "name_en": "Module: Large Fireworks (Level 1)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "大型烟花威力+2",
+      "recipe": [
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gunpowder",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:precision_components_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "large_fireworks_2",
+      "name_zh": "配件：大型烟花 (2级)",
+      "name_en": "Module: Large Fireworks (Level 2)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "大型烟花威力+3.2",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:large_fireworks_1",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:precision_components_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cryo_prism",
+      "name_zh": "配件：极寒棱镜（寒冰地狱塔转化 / 伤害+15%）",
+      "name_en": "Module: Cryo Prism (Cryo Inferno Conversion / +15% DMG)",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+15%、寒冰地狱塔 / 冰川天鹰完全转化、干冰减速/冻伤 (可触发寒冰地狱塔)",
+      "recipe": [
+        {
+          "item": "minecraft:blue_ice",
+          "count": 4
+        },
+        {
+          "item": "minecraft:amethyst_shard",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_1",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "arcane_prism",
+      "name_zh": "奥术畸变棱镜",
+      "name_en": "Arcane Distortion Prism",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+12%、攻速+15%、奥术畸变质变 (紫水晶炮变羊/7.5格回溯，通用12%微回溯)",
+      "recipe": [
+        {
+          "item": "minecraft:amethyst_block",
+          "count": 4
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:ender_eye",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "thermal_core",
+      "name_zh": "热熔过载核",
+      "name_en": "Thermal Overload Core",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "伤害+15%、热熔过载质变 (冰雪炮→蒸汽迫击炮，烟花→集束凝固汽油弹)、点燃+4s",
+      "recipe": [
+        {
+          "item": "minecraft:blaze_rod",
+          "count": 4
+        },
+        {
+          "item": "minecraft:magma_cream",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_1",
+          "count": 1
+        },
+        {
+          "item": "minecraft:copper_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "swarm_hive_chip",
+      "name_zh": "追踪蜂巢芯片",
+      "name_en": "Swarm Hive Chip",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "攻速+10%、射程+1.5、追踪蜂巢质变 (风之弩/飞镖→追踪蜂群，噬魂弩→双魂溅射)",
+      "recipe": [
+        {
+          "item": "minecraft:honey_bottle",
+          "count": 3
+        },
+        {
+          "item": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:breeze_rod",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "armors": [
+    {
+      "id": "bronze_armor_1",
+      "name_zh": "铜质护甲 (保护20%)",
+      "name_en": "Bronze Armor (20% Protection)",
+      "protection": 0.2,
+      "socket": false,
+      "summary_zh": "基础防护",
+      "recipe": [
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "iron_armor_1",
+      "name_zh": "铁质护甲 (保护32%)",
+      "name_en": "Iron Armor (32% Protection)",
+      "protection": 0.32,
+      "socket": false,
+      "summary_zh": "基础防护",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "diamond_armor_1",
+      "name_zh": "钻石护甲 (保护48%)",
+      "name_en": "Diamond Armor (48% Protection)",
+      "protection": 0.48,
+      "socket": false,
+      "summary_zh": "基础防护",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "thorn_armor_1",
+      "name_zh": "荆棘护甲 (保护40% / 反伤4)",
+      "name_en": "Thorn Armor (40% Protection / 4 Thorns)",
+      "protection": 0.4,
+      "socket": true,
+      "summary_zh": "近战反伤+4",
+      "recipe": []
+    },
+    {
+      "id": "slime_armor_1",
+      "name_zh": "史莱姆护甲 (保护40% / 击退2)",
+      "name_en": "Slime Armor (40% Protection / Knockback 2)",
+      "protection": 0.4,
+      "socket": true,
+      "summary_zh": "受击击退+2",
+      "recipe": []
+    },
+    {
+      "id": "netherite_armor_1",
+      "name_zh": "下界合金护甲 (保护56% / 攻速+20% / 攻击+20%)",
+      "name_en": "Netherite Armor (56% Prot / +20% DMG & SPD)",
+      "protection": 0.56,
+      "socket": true,
+      "summary_zh": "伤害+20%、攻速+20%",
+      "recipe": []
+    }
+  ]
+}

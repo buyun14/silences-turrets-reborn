@@ -1,19 +1,43 @@
-# Silence's Turrets Reborn Wiki
+<div class="hero" markdown>
 
-欢迎来到 **Silence's Turrets Reborn**（Minecraft `26.3` / `1.21.1` / `1.20.1` — NeoForge / Forge + Fabric MultiLoader）官方文档与图鉴站！
+# 🛡️ Silence's Turrets Reborn Wiki
 
-> **多版本发行版**：[`MC 26.3` (`master`)](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.3) · [`MC 1.21.1` (`mc/1.21.1`)](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.21.1) · [`MC 1.20.1` (`mc/1.20.1`)](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.20.1)
+**现代化 MultiLoader 炮台塔防模组** · Minecraft `26.4` / `26.3` / `1.21.1` / `1.20.1` · NeoForge / Forge + Fabric
+
+</div>
+
+> **多版本发行版**：[`MC 26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.4) · [`MC 26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.3) · [`MC 1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.21.1) · [`MC 1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.20.1)
 
 <!-- AUTO-GEN:STATS:START -->
-- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**111 份** MC 26.3 合成配方、**29 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**16 份**方块掉落表、**15 节点**进度树与 **550 项**完整中英双语本地化。
+- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**111 份**合成配方、**29 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**16 份**方块掉落表、**15 节点**进度树与 **550 项**完整中英双语本地化。
 <!-- AUTO-GEN:STATS:END -->
+
+## 选择你的路线
+
+<div class="path-grid">
+<div class="path-card"><b>🌱 新手：第一道防线</b><small>合成第一座炮台、放置、装配件、补给。</small><br><a href="getting-started/">开始入门 →</a></div>
+<div class="path-card"><b>🔍 图鉴：查数值与配方</b><small>70 座炮台独立页：属性卡、升级链、配方与并排对比。</small><br><a href="turrets/">浏览炮台图鉴 →</a></div>
+<div class="path-card"><b>⚙️ 进阶：机制与协同</b><small>元素增幅柱、元素反应、CoC 双模地狱塔、天鹰火炮。</small><br><a href="new_mechanics_and_synergies/">阅读机制指南 →</a></div>
+<div class="path-card"><b>🖥️ 服主：配置与数据包</b><small>服务端同步配置、<code>/reload</code> 热覆写、管理指令。</small><br><a href="datapacks_and_config/">查看服主指南 →</a></div>
+</div>
+
+## 五大阵营
+
+<div class="turret-grid">
+<a class="turret-card faction-driving" href="turrets/#driving"><img class="faction-home-icon" src="assets/icons/turrets/cannon_level4.png" alt=""><span>驱动 / 机械</span><small>加农炮 · 箭塔 · 天鹰火炮</small></a>
+<a class="turret-card faction-electric" href="turrets/#electric"><img class="faction-home-icon" src="assets/icons/turrets/plasma_rail_turret_2.png" alt=""><span>电弧 / 等离子</span><small>特斯拉 · 轨道炮 · 黑洞</small></a>
+<a class="turret-card faction-acid" href="turrets/#acid"><img class="faction-home-icon" src="assets/icons/turrets/acid_mortar_level2.png" alt=""><span>酸蚀</span><small>酸蚀弩 · 迫击炮 · 酸蚀塔</small></a>
+<a class="turret-card faction-nether" href="turrets/#nether"><img class="faction-home-icon" src="assets/icons/turrets/hellraiser_level4.png" alt=""><span>下界 / 灵魂</span><small>地狱塔 · 噬魂弩 · 紫水晶炮</small></a>
+<a class="turret-card faction-support" href="turrets/#support"><img class="faction-home-icon" src="assets/icons/turrets/alchemist_brew_tower.png" alt=""><span>支援 / 光环</span><small>治疗光塔 · 炼金 · 雷达</small></a>
+</div>
 
 ---
 
-## 快速导航
+## 全部入口
 
-- **[新增机制与协同指南](new_mechanics_and_synergies.md)** — 元素增幅柱、炼金/雷达支援塔、4 大跨派系元素反应、高地压制、红石底座与 CoC 双模/寒冰地狱塔
-- **[全炮台数值与配方图鉴](reference/turrets.md)** — 由源码自动生成的全 5 大阵营炮台数值与合成总表
-- **[配件、护甲与功能方块图鉴](reference/modules_and_blocks.md)** — 全部芯片、计数器、炮台护甲与增幅柱属性总表
-- **[服务端配置与数据包指南](datapacks_and_config.md)** — 服务端配置、`/reload` 数据包热覆写与管理指令
-- **[配置项自动参考](reference/config.md)** — 自动解析自 `NeoForgeTurretConfig.java` 的完整配置表
+- **[炮台图鉴](turrets/index.md)** — 70 座炮台独立页，支持筛选与多炮台并排对比
+- **[使用手册](manual/gui.md)** — [GUI 2.0](manual/gui.md) · [准星战术 HUD](manual/tactical-hud.md) · [3D 射程环](manual/range-rings.md) · [工作站终端](manual/workstation-terminal.md) · [无损收纳与手套](manual/loadout-and-gloves.md)
+- **[全炮台数值速查表](reference/turrets.md)** · **[配件、护甲与功能方块](reference/modules_and_blocks.md)**
+- **[新增机制与协同指南](new_mechanics_and_synergies.md)** — 含[布阵指南](guides/formation.md)、[元素反应](guides/elemental-reactions.md)、[地狱塔与寒冰改装](guides/inferno-and-cryo.md)、[天鹰火炮](guides/eagle-artillery.md)
+- **[安装与版本对照](install.md)** · **[更新日志](changelog.md)** · **[服务端配置与数据包](datapacks_and_config.md)** · **[配置项自动参考](reference/config.md)**
+- **[逆向工程档案](reverse_engineering/00_overview_and_architecture.md)** — 面向开发者的架构、实体、公式与资源清单
