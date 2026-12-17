@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
@@ -11,12 +12,19 @@ import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
+import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -49,6 +57,15 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         registerRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         registerRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         registerRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+
+        HudElementRegistry.addLast(SilenceTurrets.id("tactical_hud"),
+                graphics -> TurretTacticalHud.render(graphics, Minecraft.getInstance().getDeltaTracker()));
+
+        ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> SyncTechPayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->
+                context.client().execute(() -> Minecraft.getInstance().gui.setScreen(
+                        new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
     }
 
     private static <E extends Entity> void registerRenderer(EntityType<E> type, EntityRendererProvider<E> provider) {

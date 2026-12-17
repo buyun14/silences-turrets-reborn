@@ -1,5 +1,5 @@
 {
-  "parent": "silence_turrets:custom/ice_cannon_level2_3d",
+  "parent": "silence_turrets:custom/ice_cannon_level3_3d",
   "textures": {
     "0": "silence_turrets:block/ice_cannon_level3_item",
     "particle": "silence_turrets:block/ice_cannon_level3_item"

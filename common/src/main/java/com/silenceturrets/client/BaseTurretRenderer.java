@@ -4,10 +4,18 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
+import com.silenceturrets.client.ui.ClientTacticalState;
+import com.silenceturrets.client.ui.TurretUiTheme;
+import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.item.TargetDesignatorItem;
+import com.silenceturrets.item.TurretPlacerItem;
+import com.silenceturrets.item.TurretToolItem;
+import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -30,37 +38,70 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
     private static final Identifier INFERNO_BEAM_TEX = SilenceTurrets.id("textures/entity/projectile/inferno_beam.png");
 
     private static final Set<String> GLOWING_TEXTURES = Set.of(
-            "textures/entity/turret/ice_cannon_level3.png",
-            "textures/entity/turret/giant_dart_launcher_level2.png",
-            "textures/entity/turret/rapid_electro_turret_level1.png",
-            "textures/entity/turret/rapid_electro_turret_level2.png",
+            "textures/entity/turret/acid_crossbow_turret_level1.png",
+            "textures/entity/turret/acid_crossbow_turret_level2.png",
+            "textures/entity/turret/acid_eater_level1.png",
+            "textures/entity/turret/acid_eater_level2.png",
+            "textures/entity/turret/acid_eater_level3.png",
+            "textures/entity/turret/acid_mortar_level1.png",
+            "textures/entity/turret/acid_mortar_level2.png",
+            "textures/entity/turret/air_sweeper.png",
+            "textures/entity/turret/alchemist_brew_tower.png",
             "textures/entity/turret/ball_lightning_generator.png",
-            "textures/entity/turret/plasma_turret.png",
-            "textures/entity/turret/plasma_rail_turret.png",
-            "textures/entity/turret/plasma_rail_turret_2.png",
+            "textures/entity/turret/biological_jamming_device.png",
             "textures/entity/turret/black_hole_generator.png",
-            "textures/entity/turret/hellraiser_level1.png",
-            "textures/entity/turret/hellraiser_level2.png",
-            "textures/entity/turret/hellraiser_level3.png",
-            "textures/entity/turret/hellraiser_level4.png",
-            "textures/entity/turret/hellraiser_cryo_level1.png",
-            "textures/entity/turret/hellraiser_cryo_level2.png",
-            "textures/entity/turret/hellraiser_cryo_level3.png",
-            "textures/entity/turret/hellraiser_cryo_level4.png",
-            "textures/entity/turret/soul_ballista_level1.png",
-            "textures/entity/turret/soul_ballista_level2.png",
+            "textures/entity/turret/candy_turret_level1.png",
+            "textures/entity/turret/candy_turret_level2.png",
+            "textures/entity/turret/cannon_level2.png",
+            "textures/entity/turret/cannon_level3.png",
+            "textures/entity/turret/cannon_level4.png",
+            "textures/entity/turret/clockwork_barracks.png",
+            "textures/entity/turret/cloud_cannon.png",
+            "textures/entity/turret/crossbow_turret_level4.png",
+            "textures/entity/turret/dart_launcher_level2.png",
+            "textures/entity/turret/eagle_artillery.png",
+            "textures/entity/turret/eagle_artillery_level2.png",
+            "textures/entity/turret/firework_launcher.png",
+            "textures/entity/turret/giant_dart_launcher_level2.png",
+            "textures/entity/turret/glaive_ricochet_turret.png",
             "textures/entity/turret/healing_pylon_level1.png",
             "textures/entity/turret/healing_pylon_level2.png",
             "textures/entity/turret/healing_pylon_level3.png",
             "textures/entity/turret/healing_pylon_level4.png",
-            "textures/entity/turret/alchemist_brew_tower.png",
-            "textures/entity/turret/tactical_radar_tower.png",
-            "textures/entity/turret/eagle_artillery.png",
-            "textures/entity/turret/eagle_artillery_level2.png",
+            "textures/entity/turret/hellraiser_cryo_level1.png",
+            "textures/entity/turret/hellraiser_cryo_level2.png",
+            "textures/entity/turret/hellraiser_cryo_level3.png",
+            "textures/entity/turret/hellraiser_cryo_level4.png",
+            "textures/entity/turret/hellraiser_level1.png",
+            "textures/entity/turret/hellraiser_level2.png",
+            "textures/entity/turret/hellraiser_level3.png",
+            "textures/entity/turret/hellraiser_level4.png",
+            "textures/entity/turret/hurricane_ballista_level2.png",
+            "textures/entity/turret/ice_cannon_level1.png",
+            "textures/entity/turret/ice_cannon_level2.png",
+            "textures/entity/turret/ice_cannon_level3.png",
+            "textures/entity/turret/log_launcher.png",
+            "textures/entity/turret/magnetic_disarmer.png",
+            "textures/entity/turret/modified_firework_launcher.png",
+            "textures/entity/turret/modified_sentry_gun.png",
+            "textures/entity/turret/plasma_rail_turret.png",
+            "textures/entity/turret/plasma_rail_turret_2.png",
+            "textures/entity/turret/plasma_turret.png",
+            "textures/entity/turret/rapid_electro_turret_level1.png",
+            "textures/entity/turret/rapid_electro_turret_level2.png",
             "textures/entity/turret/scattershot_turret.png",
+            "textures/entity/turret/sentry_gun_level1.png",
+            "textures/entity/turret/sentry_gun_level2.png",
+            "textures/entity/turret/soul_ballista_level1.png",
+            "textures/entity/turret/soul_ballista_level2.png",
             "textures/entity/turret/sparky_cannon.png",
-            "textures/entity/turret/glaive_ricochet_turret.png",
-            "textures/entity/turret/magnetic_disarmer.png"
+            "textures/entity/turret/spike_factory.png",
+            "textures/entity/turret/sticky_bomb_battery.png",
+            "textures/entity/turret/super_crossbow_turret.png",
+            "textures/entity/turret/tactical_radar_tower.png",
+            "textures/entity/turret/test_robot.png",
+            "textures/entity/turret/tyrant_cannon_level1.png",
+            "textures/entity/turret/tyrant_cannon_level2.png"
     );
 
     private final Map<Identifier, DynamicTurretModel> models = new HashMap<>();
@@ -94,7 +135,27 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         if (super.shouldRender(entity, frustum, camX, camY, camZ, partialTick)) {
             return true;
         }
-        return entity.hasActiveInfernoBeams() || entity.hasActiveEagleReticle();
+        return entity.hasActiveInfernoBeams() || entity.hasActiveEagleReticle() || shouldShowRangeOverlay(entity);
+    }
+
+    private static boolean shouldShowRangeOverlay(BaseTurretEntity entity) {
+        if (!TurretConfig.enableRangeOverlay() || entity.getDefinition().hostile() || entity.getDefinition().trainingDummy()) {
+            return false;
+        }
+        if (ClientTacticalState.isRangePinned(entity.getId())) {
+            return true;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.isShiftKeyDown()) {
+            return false;
+        }
+        if (entity.distanceToSqr(mc.player) > 20.0 * 20.0) {
+            return false;
+        }
+        var main = mc.player.getMainHandItem().getItem();
+        var off = mc.player.getOffhandItem().getItem();
+        return main instanceof TurretToolItem || main instanceof TurretPlacerItem || main instanceof TargetDesignatorItem
+                || off instanceof TurretToolItem || off instanceof TurretPlacerItem || off instanceof TargetDesignatorItem;
     }
 
     @Override
@@ -158,6 +219,29 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         state.infernoCryo = cryo;
         state.infernoHeat = inferno ? entity.getInfernoHeat() : 0.0F;
         state.infernoTier = entity.getDefinition().tier();
+
+        // Extract tactical 3D ground range / support aura / blind-zone ring state
+        state.showRangeOverlay = shouldShowRangeOverlay(entity);
+        state.overlayOuterRadius = 0.0F;
+        state.overlayInnerRadius = 0.0F;
+        if (state.showRangeOverlay) {
+            var def = entity.getDefinition();
+            state.overlayOuterRadius = (float) Math.max(2.0, entity.getStats().range());
+            state.overlayOuterColor = TurretUiTheme.factionAccent(def.faction(), cryo);
+            if (eagle) {
+                state.overlayInnerRadius = 8.0F;
+                state.overlayInnerColor = TurretUiTheme.ACCENT_RED;
+            } else if (TurretDefinitions.BEHAVIOR_ALCHEMIST_BREW.equals(def.attackBehaviorId())) {
+                state.overlayInnerRadius = 8.0F;
+                state.overlayInnerColor = TurretUiTheme.ACCENT_VIOLET;
+            } else if (TurretDefinitions.BEHAVIOR_TACTICAL_RADAR.equals(def.attackBehaviorId())) {
+                state.overlayInnerRadius = 10.0F;
+                state.overlayInnerColor = TurretUiTheme.ACCENT_CYAN;
+            } else if (def.supportPylon()) {
+                state.overlayInnerRadius = (float) Math.min(12.0, state.overlayOuterRadius);
+                state.overlayInnerColor = TurretUiTheme.ACCENT_GOLD;
+            }
+        }
         state.infernoEyeHeight = entity.getInfernoEyeHeight();
         state.specialState = entity.getSpecialState();
         state.infernoBeamTargets.clear();
@@ -205,6 +289,65 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         if (state.eagleArtillery && state.eagleLockOffset != null) {
             submitEagleTargetingReticle(state, poseStack, collector);
         }
+        if (state.showRangeOverlay && state.overlayOuterRadius > 0.5F) {
+            submitRangeOverlayRings(state, poseStack, collector);
+        }
+    }
+
+    /**
+     * Renders shaderpack-safe translucent 3D tactical ground range rings (outer effective range +
+     * optional inner aura/blind-zone ring + 4 cardinal ticks).
+     */
+    private void submitRangeOverlayRings(TurretRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+        float t = state.ageInTicks;
+        float pulseAlpha = 0.55F + 0.22F * Mth.sin(t * 0.16F);
+        int outerAlpha = Math.clamp(Math.round(135.0F * pulseAlpha), 50, 190);
+        int oR = (state.overlayOuterColor >>> 16) & 0xFF;
+        int oG = (state.overlayOuterColor >>> 8) & 0xFF;
+        int oB = state.overlayOuterColor & 0xFF;
+        float outerR = state.overlayOuterRadius;
+        float innerR = state.overlayInnerRadius;
+        int iR = (state.overlayInnerColor >>> 16) & 0xFF;
+        int iG = (state.overlayInnerColor >>> 8) & 0xFF;
+        int iB = state.overlayInnerColor & 0xFF;
+
+        poseStack.pushPose();
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.beaconBeam(INFERNO_BEAM_TEX, true), (pose, consumer) -> {
+            int segs = 48;
+            float thick = Math.max(0.08F, Math.min(0.20F, outerR * 0.008F));
+            float rot = t * 0.012F;
+            for (int i = 0; i < segs; i++) {
+                // Crisp dashed cadence (leave subtle gap every 6th segment)
+                if (i % 6 == 0) {
+                    continue;
+                }
+                float a0 = rot + (i / (float) segs) * Mth.TWO_PI;
+                float a1 = rot + ((i + 1) / (float) segs) * Mth.TWO_PI;
+                emitGroundRingQuad(pose, consumer, a0, a1, outerR - thick, outerR + thick, 0.06F, oR, oG, oB, outerAlpha);
+            }
+            // Cardinal compass ticks pointing inward from outer ring
+            for (int c = 0; c < 4; c++) {
+                float ang = c * Mth.HALF_PI;
+                float dx = Mth.cos(ang), dz = Mth.sin(ang);
+                float px = -dz * 0.07F, pz = dx * 0.07F;
+                float r0 = Math.max(0.5F, outerR - 0.85F);
+                float r1 = outerR + 0.15F;
+                emitBeamVertex(pose, consumer, dx * r0 - px, 0.07F, dz * r0 - pz, 0.0F, 0.0F, oR, oG, oB, 210);
+                emitBeamVertex(pose, consumer, dx * r0 + px, 0.07F, dz * r0 + pz, 1.0F, 0.0F, oR, oG, oB, 210);
+                emitBeamVertex(pose, consumer, dx * r1 + px, 0.07F, dz * r1 + pz, 1.0F, 1.0F, oR, oG, oB, 210);
+                emitBeamVertex(pose, consumer, dx * r1 - px, 0.07F, dz * r1 - pz, 0.0F, 1.0F, oR, oG, oB, 210);
+            }
+            if (innerR > 0.5F) {
+                int innerSegs = 36;
+                float inThick = 0.08F;
+                for (int i = 0; i < innerSegs; i++) {
+                    float a0 = -rot * 1.4F + (i / (float) innerSegs) * Mth.TWO_PI;
+                    float a1 = -rot * 1.4F + ((i + 1) / (float) innerSegs) * Mth.TWO_PI;
+                    emitGroundRingQuad(pose, consumer, a0, a1, innerR - inThick, innerR + inThick, 0.08F, iR, iG, iB, outerAlpha + 25);
+                }
+            }
+        });
+        poseStack.popPose();
     }
 
     /**

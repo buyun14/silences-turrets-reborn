@@ -31,6 +31,10 @@ public final class NeoForgeTurretConfig {
     public static final ModConfigSpec.DoubleValue TECH_SHARD_DROP_CHANCE;
     public static final ModConfigSpec.DoubleValue SOUL_DROP_CHANCE;
 
+    public static final ModConfigSpec.BooleanValue ENABLE_TACTICAL_HUD;
+    public static final ModConfigSpec.BooleanValue ENABLE_RANGE_OVERLAY;
+    public static final ModConfigSpec.BooleanValue ENABLE_GUI_ANIMATIONS;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
@@ -78,6 +82,15 @@ public final class NeoForgeTurretConfig {
                 .defineInRange("soulDropChance", 0.25, 0.0, 1.0);
         b.pop();
 
+        b.comment("Tactical UI, HUD, and 3D overlay display controls").push("display");
+        ENABLE_TACTICAL_HUD = b.comment("Show compact crosshair tactical HUD card when aiming at turrets or workstations")
+                .define("enableTacticalHud", true);
+        ENABLE_RANGE_OVERLAY = b.comment("Render 3D ground range / support aura / blind-zone rings when pinned or sneaking with tools")
+                .define("enableRangeOverlay", true);
+        ENABLE_GUI_ANIMATIONS = b.comment("Enable smooth opening/fade transitions on tactical UI panels and HUD")
+                .define("enableGuiAnimations", true);
+        b.pop();
+
         SPEC = b.build();
     }
 
@@ -102,6 +115,11 @@ public final class NeoForgeTurretConfig {
                 ENABLE_PASSIVE_REGEN.get(),
                 TECH_SHARD_DROP_CHANCE.get(),
                 SOUL_DROP_CHANCE.get()
+        );
+        TurretConfig.updateDisplayPreferences(
+                ENABLE_TACTICAL_HUD.get(),
+                ENABLE_RANGE_OVERLAY.get(),
+                ENABLE_GUI_ANIMATIONS.get()
         );
         SilenceTurrets.LOGGER.debug("Synced Silence's Turrets server config (revision {}).", TurretConfig.revision());
     }

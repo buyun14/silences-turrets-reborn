@@ -34,13 +34,19 @@ import com.silenceturrets.item.TacticalTrapBlockItem;
 import com.silenceturrets.item.TargetDesignatorItem;
 import com.silenceturrets.item.TechUpgradeItem;
 import com.silenceturrets.item.TurretArmorItem;
+import com.silenceturrets.item.TurretConfigPreset;
+import com.silenceturrets.item.TurretLoadoutData;
 import com.silenceturrets.item.TurretModuleItem;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
+import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.Services;
+import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.DefenseRaidManager;
 import com.silenceturrets.raid.LaserDesignatorTracker;
 import com.silenceturrets.registry.ModContent;
@@ -66,6 +72,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -73,6 +80,7 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -430,6 +438,27 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.TECH_HEAL_SHARD = supplier(item("tech_heal_shard", Item::new));
         ModContent.TECH_RANGE_SHARD = supplier(item("tech_range_shard", Item::new));
 
+        // Data Components
+        DataComponentType<TurretLoadoutData> loadoutType = Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                SilenceTurrets.id("turret_loadout"),
+                DataComponentType.<TurretLoadoutData>builder()
+                        .persistent(TurretLoadoutData.CODEC)
+                        .networkSynchronized(TurretLoadoutData.STREAM_CODEC)
+                        .build()
+        );
+        ModContent.DATA_TURRET_LOADOUT = () -> loadoutType;
+
+        DataComponentType<TurretConfigPreset> presetType = Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                SilenceTurrets.id("turret_preset"),
+                DataComponentType.<TurretConfigPreset>builder()
+                        .persistent(TurretConfigPreset.CODEC)
+                        .networkSynchronized(TurretConfigPreset.STREAM_CODEC)
+                        .build()
+        );
+        ModContent.DATA_TURRET_PRESET = () -> presetType;
+
         // Creative Tab
         CreativeModeTab tab = FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.silence_turrets.main"))
@@ -443,9 +472,17 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     private void registerNetworking() {
         PayloadTypeRegistry.serverboundPlay().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(WorkstationActionPayload.TYPE, WorkstationActionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
+
         ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> TurretActionPayload.handleServer(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(WorkstationActionPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> WorkstationActionPayload.handleServer(payload, context.player())));
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                TurretTechSavedData.syncToPlayer(handler.player));
     }
 
     private void registerCommands() {
@@ -464,6 +501,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);
             DefenseRaidManager.tickLevel(serverLevel);
+            TurretTechSavedData.tickServerSync(serverLevel);
         });
     }
 

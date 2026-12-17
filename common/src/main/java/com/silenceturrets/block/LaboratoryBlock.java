@@ -1,9 +1,12 @@
 package com.silenceturrets.block;
 
+import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.util.TacticalNotice;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +54,17 @@ public class LaboratoryBlock extends Block {
             if (!player.getInventory().add(result)) {
                 player.spawnAtLocation(serverLevel, result);
             }
-            player.sendOverlayMessage(Component.literal("Synthesized: ").append(result.getHoverName()));
+            TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                    Component.translatable("message.silence_turrets.synthesized_item", result.getHoverName()));
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer sp) {
+            OpenTerminalPayload.send(sp, OpenTerminalPayload.TAB_LABORATORY, pos);
         }
         return InteractionResult.SUCCESS;
     }

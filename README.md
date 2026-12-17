@@ -9,12 +9,12 @@
 
 | MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`26.4`** *(本分支)* | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.2.0-beta+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc26.4) |
-| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.2.0-beta+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc26.3) |
-| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.2.0-beta+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.21.1) |
-| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.2.0-beta+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.2.0-beta%2Bmc1.20.1) |
+| **`26.4`** *(本分支)* | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.3.0-beta+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.4) |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.3.0-beta+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.3) |
+| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.3.0-beta+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.21.1) |
+| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.3.0-beta+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.20.1) |
 
-- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.2.0-beta+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.3.0-beta+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
 - 所有版本均保持 **1:1 全量内容对等**（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
 
 ---
@@ -74,7 +74,7 @@
   - **6 大生存工作站 + JEI 联动**：核心升级台、炮台维修站、自动售货机、下界杂货铺、科技研究台、高级实验室。
   - **野外挑战与工具**：3 座敌对改装炮台（掉落交易币/精密元件/核心/芯片）、测试机器人（可穿戴护甲测试真实税后单发伤害与 5 秒滑动 DPS）、水下防御潜艇（水中自动呼吸/夜视 + 二段制导鱼雷）。
 <!-- AUTO-GEN:STATS:START -->
-- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**111 份** MC 26.4 合成配方、**29 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**29 套** 3D 放置器模型、**16 份**方块掉落表、**15 节点**进度树与 **392 项**完整中英双语本地化。
+- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**111 份** MC 26.4 合成配方、**29 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**16 份**方块掉落表、**15 节点**进度树与 **550 项**完整中英双语本地化。
 <!-- AUTO-GEN:STATS:END -->
 
 ---
