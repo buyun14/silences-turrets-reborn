@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "silence_turrets:block/tactical_terminal"
+    },
+    "facing=east": {
+      "model": "silence_turrets:block/tactical_terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "silence_turrets:block/tactical_terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "silence_turrets:block/tactical_terminal",
+      "y": 270
+    }
+  }
+}

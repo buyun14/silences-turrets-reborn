@@ -492,7 +492,7 @@ def build_stats_badge_block(turrets, modules, armors, recipes, zh) -> str:
     adv_cnt = len(glob.glob(str(RES / "data/silence_turrets/advancement/**/*.json"), recursive=True))
     return (
         f"<!-- AUTO-GEN:STATS:START -->\n"
-        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**{len(recipes)} 份**合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
+        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**{len(recipes)} 份**合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
         f"<!-- AUTO-GEN:STATS:END -->"
     )
 

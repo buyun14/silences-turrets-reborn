@@ -57,6 +57,7 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
     private TacticalButton copyButton;
     private TacticalButton pasteButton;
     private TacticalButton disassembleButton;
+    private TacticalButton collectLootButton;
 
     private final List<HoverZone> hoverZones = new ArrayList<>();
     private long openedAtMs;
@@ -100,6 +101,16 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
                 this::isDisassembleArmed,
                 this::onDisassembleClicked
         ));
+
+        // Turret Loot Buffer quick-collect button (aligned neatly on right sidebar beside inventory)
+        this.collectLootButton = this.addRenderableWidget(new TacticalButton(
+                x + 212, y + 129, 36, 20,
+                collectLootLabel(),
+                () -> bufferedLootCount() > 0 ? TurretUiTheme.ACCENT_GOLD : TurretUiTheme.TEXT_MUTED,
+                () -> false,
+                () -> sendAction(TurretActionPayload.ACTION_COLLECT_LOOT)
+        ));
+        this.collectLootButton.active = bufferedLootCount() > 0;
 
         // Full-width tactical control bar at y + 105 (width 240: x+8..x+248)
         int cy = y + 105;
@@ -252,6 +263,18 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         return Component.literal("-");
     }
 
+    private int bufferedLootCount() {
+        BaseTurretEntity turret = this.menu.getTurret();
+        return turret != null ? turret.getBufferedLootCount() : 0;
+    }
+
+    private Component collectLootLabel() {
+        int count = bufferedLootCount();
+        return count > 0
+                ? Component.translatable("gui.silence_turrets.btn.loot_count", count)
+                : Component.translatable("gui.silence_turrets.btn.loot");
+    }
+
     private Component disassembleLabel() {
         return Component.translatable(isDisassembleArmed()
                 ? "gui.silence_turrets.disassemble_confirm"
@@ -265,6 +288,10 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
         if (priorityButton != null) priorityButton.setMessage(priorityLabel());
         if (specialButton != null) specialButton.setMessage(specialModeLabel());
         if (disassembleButton != null) disassembleButton.setMessage(disassembleLabel());
+        if (collectLootButton != null) {
+            collectLootButton.setMessage(collectLootLabel());
+            collectLootButton.active = bufferedLootCount() > 0;
+        }
         if (pasteButton != null) pasteButton.active = ClientTacticalState.copiedPreset() != null;
     }
 
@@ -499,27 +526,31 @@ public class TurretScreen extends AbstractContainerScreen<TurretMenu> {
 
     private List<Component> buildDamageBreakdown(TurretDefinition def, TurretStatsSnapshot s, TurretTechSavedData tech) {
         List<Component> lines = new ArrayList<>();
+        boolean friendly = !def.hostile() && !def.trainingDummy();
         lines.add(Component.translatable("tooltip.silence_turrets.gui.breakdown_damage").withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("tooltip.silence_turrets.gui.base_val", String.format("%.1f", def.baseDamage())).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.silence_turrets.gui.tech_val", "+" + tech.damageBonusPercent() + "%").withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("tooltip.silence_turrets.gui.tech_val", "+" + (friendly ? tech.damageBonusPercent() : 0) + "%").withStyle(ChatFormatting.AQUA));
         lines.add(Component.translatable("tooltip.silence_turrets.gui.final_dps", String.format("%.1f", s.estimatedDps())).withStyle(ChatFormatting.GREEN));
         return lines;
     }
 
     private List<Component> buildSpeedRangeBreakdown(TurretDefinition def, TurretStatsSnapshot s, TurretTechSavedData tech) {
         List<Component> lines = new ArrayList<>();
+        boolean friendly = !def.hostile() && !def.trainingDummy();
         lines.add(Component.translatable("tooltip.silence_turrets.gui.breakdown_speed_range").withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("tooltip.silence_turrets.gui.tech_speed_val", "+" + tech.speedBonusPercent() + "%").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.silence_turrets.gui.base_range_val", String.format("%.0f", def.baseRange()), tech.rangeBonus()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.silence_turrets.gui.tech_speed_val", "+" + (friendly ? tech.speedBonusPercent() : 0) + "%").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.silence_turrets.gui.base_range_val", String.format("%.0f", def.baseRange()), friendly ? tech.rangeBonus() : 0).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.silence_turrets.gui.final_range_val", String.format("%.1f", s.range())).withStyle(ChatFormatting.GREEN));
         return lines;
     }
 
     private List<Component> buildDefenseBreakdown(TurretDefinition def, TurretStatsSnapshot s, TurretTechSavedData tech) {
         List<Component> lines = new ArrayList<>();
+        boolean friendly = !def.hostile() && !def.trainingDummy();
         lines.add(Component.translatable("tooltip.silence_turrets.gui.breakdown_defense").withStyle(ChatFormatting.YELLOW));
         lines.add(Component.translatable("tooltip.silence_turrets.gui.tech_hp_val",
-                String.format("+%.0f", tech.healthBonus()), String.format("+%.2f/s", tech.healPerSecond())).withStyle(ChatFormatting.GRAY));
+                String.format("+%.0f", friendly ? tech.healthBonus() : 0.0),
+                String.format("+%.2f/s", friendly ? tech.healPerSecond() : 0.0)).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.silence_turrets.gui.armor_val",
                 String.format("%.0f%%", s.protectionPercent() * 100.0)).withStyle(ChatFormatting.GREEN));
         if (s.energyShield()) {

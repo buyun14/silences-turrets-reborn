@@ -365,6 +365,32 @@
       ]
     },
     {
+      "id": "scavenger_chip",
+      "name_zh": "战利品虹吸芯片",
+      "name_en": "Loot Siphon Chip",
+      "slot": "chip",
+      "energy_shield": false,
+      "summary_zh": "基础防护",
+      "recipe": [
+        {
+          "item": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:precision_components_1",
+          "count": 1
+        },
+        {
+          "item": "minecraft:hopper",
+          "count": 1
+        }
+      ]
+    },
+    {
       "id": "swarm_hive_chip",
       "name_zh": "追踪蜂巢芯片",
       "name_en": "Swarm Hive Chip",

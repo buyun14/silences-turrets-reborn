@@ -3,6 +3,7 @@ package com.silenceturrets.neoforge.client;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
+import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
@@ -65,6 +66,7 @@ public final class SilenceTurretsNeoForgeClient {
         event.registerEntityRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         event.registerEntityRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         event.registerEntityRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        event.registerBlockEntityRenderer(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
     }
 
     private void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {

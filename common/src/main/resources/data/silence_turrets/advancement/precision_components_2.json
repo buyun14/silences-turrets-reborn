@@ -32,5 +32,5 @@
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "silence_turrets:research_table"
+  "parent": "silence_turrets:tactical_terminal"
 }

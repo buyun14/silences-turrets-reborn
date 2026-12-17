@@ -2,7 +2,7 @@
 
 > 本文档由 `scripts/generate_docs.py` 直接解析 `SilenceTurretsNeoForge.java` 与 `recipe/*.json` 自动生成。
 
-## 1. 计数器与芯片模组（共 29 种）
+## 1. 计数器与芯片模组（共 30 种）
 
 | 名称 | ID | 槽位 | 实时属性加成 | 合成配方 / 获取方式 |
 | :--- | :--- | :-: | :--- | :--- |
@@ -34,6 +34,7 @@
 | <img class="ing-icon" src="../../assets/icons/items/cryo_prism.png" alt=""> **配件：极寒棱镜（寒冰地狱塔转化 / 伤害+15%）** | `cryo_prism` | 配件/弹性槽 | 伤害+15%、寒冰地狱塔 / 冰川天鹰完全转化、干冰减速/冻伤 (可触发寒冰地狱塔) | 蓝冰×4 + 紫水晶碎片×3 + 下界核心 (1级) + 钻石 |
 | <img class="ing-icon" src="../../assets/icons/items/arcane_prism.png" alt=""> **奥术畸变棱镜** | `arcane_prism` | 配件/弹性槽 | 伤害+12%、攻速+15%、奥术畸变质变 (紫水晶炮变羊/7.5格回溯，通用12%微回溯) | 紫水晶块×4 + 金锭×2 + 末影之眼 + 驱动核心 (2级) + 钻石 |
 | <img class="ing-icon" src="../../assets/icons/items/thermal_core.png" alt=""> **热熔过载核** | `thermal_core` | 配件/弹性槽 | 伤害+15%、热熔过载质变 (冰雪炮→蒸汽迫击炮，烟花→集束凝固汽油弹)、点燃+4s | 烈焰棒×4 + 岩浆膏×3 + 下界核心 (1级) + 铜块 |
+| <img class="ing-icon" src="../../assets/icons/items/scavenger_chip.png" alt=""> **战利品虹吸芯片** | `scavenger_chip` | 配件/弹性槽 | 基础防护 | 红石×2 + 末影珍珠 + 精密元件 (小) + 漏斗 |
 | <img class="ing-icon" src="../../assets/icons/items/swarm_hive_chip.png" alt=""> **追踪蜂巢芯片** | `swarm_hive_chip` | 配件/弹性槽 | 攻速+10%、射程+1.5、追踪蜂巢质变 (风之弩/飞镖→追踪蜂群，噬魂弩→双魂溅射) | 蜂蜜瓶×3 + 红石×2 + 金锭×2 + 旋风棒 + 驱动核心 (2级) |
 
 ## 2. 炮台护甲（共 6 种）

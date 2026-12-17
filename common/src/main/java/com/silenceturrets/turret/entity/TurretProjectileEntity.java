@@ -1,5 +1,6 @@
 package com.silenceturrets.turret.entity;
 
+import com.silenceturrets.block.CatalystFieldManager;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
@@ -571,76 +572,107 @@ public class TurretProjectileEntity extends AbstractArrow {
     }
 
     private void checkCatalystPassThrough(ServerLevel serverLevel) {
-        BlockPos pos = this.blockPosition();
-        ProjectileCatalystBlock cat = null;
-        if (serverLevel.getBlockState(pos).getBlock() instanceof ProjectileCatalystBlock c) {
-            cat = c;
-        } else if (serverLevel.getBlockState(pos.below()).getBlock() instanceof ProjectileCatalystBlock c) {
-            cat = c;
+        int mask = this.entityData.get(DATA_CATALYST_MASK);
+        Vec3 curr = this.position();
+        Vec3 prev = curr.subtract(this.getDeltaMovement());
+        CatalystFieldManager.CatalystHit hit = CatalystFieldManager.sampleSegment(serverLevel, prev, curr, mask);
+        if (hit == null) {
+            // Direct block fallback if somehow unregistered
+            BlockPos pos = this.blockPosition();
+            if (serverLevel.getBlockState(pos).getBlock() instanceof ProjectileCatalystBlock c) {
+                hit = new CatalystFieldManager.CatalystHit(c.kind(), curr, false);
+            } else if (serverLevel.getBlockState(pos.below()).getBlock() instanceof ProjectileCatalystBlock c) {
+                hit = new CatalystFieldManager.CatalystHit(c.kind(), curr, false);
+            }
         }
-        if (cat == null) {
+        if (hit == null) {
             return;
         }
-        ProjectileCatalystBlock.Kind kind = cat.kind();
-        int mask = this.entityData.get(DATA_CATALYST_MASK);
+        ProjectileCatalystBlock.Kind kind = hit.kind();
         if ((mask & kind.bitMask()) != 0) {
             return;
         }
         int nextMask = mask | kind.bitMask();
+        Vec3 fxPos = hit.hitPoint();
+        BlockPos soundPos = BlockPos.containing(fxPos);
+        float curtainBonus = hit.curtainSupercharge() ? 1.10F : 1.0F;
         boolean isFrostShot = this.dryIceLevel > 0 || this.iceFrostTier > 0 || this.damageKind == DamageKind.FREEZE;
 
         switch (kind) {
             case BLAZE -> {
                 if (isFrostShot) {
-                    // Ice shot passing through Blaze Torchwood converts into scalding Steam Bolt!
-                    this.turretDamage *= 1.35F;
+                    // Ice shot passing through Blaze field converts into scalding Steam Bolt!
+                    this.turretDamage *= 1.35F * curtainBonus;
                     this.turretKnockback += 2;
                     this.catalystSteam = true;
                     nextMask |= CATALYST_STEAM_BIT;
-                    serverLevel.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 8, 0.25, 0.25, 0.25, 0.05);
+                    spawnCatalystRipple(serverLevel, fxPos, ParticleTypes.CLOUD, hit.curtainSupercharge() ? 0.65 : 0.45);
                     if (!TurretConfig.muteTurretSounds()) {
-                        serverLevel.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.55F, 1.3F);
+                        serverLevel.playSound(null, soundPos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.55F, 1.3F);
                     }
                 } else {
-                    this.turretDamage *= 1.45F;
-                    this.fireSeconds = Math.max(this.fireSeconds, 5);
+                    this.turretDamage *= 1.45F * curtainBonus;
+                    this.fireSeconds = Math.max(this.fireSeconds, hit.curtainSupercharge() ? 7 : 5);
                     this.catalystBlazeSplash = true;
-                    serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(), this.getZ(), 6, 0.2, 0.2, 0.2, 0.04);
+                    spawnCatalystRipple(serverLevel, fxPos, ParticleTypes.FLAME, hit.curtainSupercharge() ? 0.65 : 0.45);
                     if (!TurretConfig.muteTurretSounds()) {
-                        serverLevel.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.45F, 1.35F);
+                        serverLevel.playSound(null, soundPos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.45F, 1.35F);
                     }
                 }
             }
             case SOUL -> {
-                this.turretDamage *= 1.75F;
-                this.soulBurningLevel = Math.max(this.soulBurningLevel, 6);
+                this.turretDamage *= 1.75F * curtainBonus;
+                this.soulBurningLevel = Math.max(this.soulBurningLevel, hit.curtainSupercharge() ? 8 : 6);
                 this.damageKind = DamageKind.MAGIC;
-                serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
+                spawnCatalystRipple(serverLevel, fxPos, ParticleTypes.SOUL_FIRE_FLAME, hit.curtainSupercharge() ? 0.68 : 0.48);
                 if (!TurretConfig.muteTurretSounds()) {
-                    serverLevel.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.65F, 1.35F);
+                    serverLevel.playSound(null, soundPos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 0.65F, 1.35F);
                 }
             }
             case VOLT -> {
-                this.turretDamage *= 1.25F;
-                this.lightningChainCount += 2;
-                this.paralysisTicks = Math.max(this.paralysisTicks, 35);
+                this.turretDamage *= 1.25F * curtainBonus;
+                this.lightningChainCount += hit.curtainSupercharge() ? 3 : 2;
+                this.paralysisTicks = Math.max(this.paralysisTicks, hit.curtainSupercharge() ? 45 : 35);
                 this.damageKind = DamageKind.LIGHTNING;
-                serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.06);
+                spawnCatalystRipple(serverLevel, fxPos, ParticleTypes.ELECTRIC_SPARK, hit.curtainSupercharge() ? 0.68 : 0.48);
                 if (!TurretConfig.muteTurretSounds()) {
-                    serverLevel.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.55F, 1.65F);
+                    serverLevel.playSound(null, soundPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.55F, 1.65F);
                 }
             }
             case FROST -> {
-                this.turretDamage *= 1.20F;
-                this.dryIceLevel = Math.max(this.dryIceLevel, 2);
+                this.turretDamage *= 1.20F * curtainBonus;
+                this.dryIceLevel = Math.max(this.dryIceLevel, hit.curtainSupercharge() ? 3 : 2);
                 this.hypothermiaLevel = Math.max(this.hypothermiaLevel, 1);
-                serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY(), this.getZ(), 8, 0.22, 0.22, 0.22, 0.04);
+                spawnCatalystRipple(serverLevel, fxPos, ParticleTypes.SNOWFLAKE, hit.curtainSupercharge() ? 0.65 : 0.45);
                 if (!TurretConfig.muteTurretSounds()) {
-                    serverLevel.playSound(null, pos, SoundEvents.POWDER_SNOW_PLACE, SoundSource.BLOCKS, 0.6F, 1.45F);
+                    serverLevel.playSound(null, soundPos, SoundEvents.POWDER_SNOW_PLACE, SoundSource.BLOCKS, 0.6F, 1.45F);
                 }
             }
         }
         this.entityData.set(DATA_CATALYST_MASK, nextMask);
+    }
+
+    /**
+     * Emits a crisp 3D circular ripple ring perpendicular to the projectile's flight vector
+     * right at the Dome/Curtain entry point so players see the exact moment a shot energizes!
+     */
+    private void spawnCatalystRipple(ServerLevel level, Vec3 center, net.minecraft.core.particles.ParticleOptions particle, double radius) {
+        Vec3 dir = this.getDeltaMovement();
+        if (dir.lengthSqr() < 1.0E-5) {
+            dir = new Vec3(0.0, 0.0, 1.0);
+        } else {
+            dir = dir.normalize();
+        }
+        Vec3 ref = Math.abs(dir.y) > 0.9 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+        Vec3 u = dir.cross(ref).normalize();
+        Vec3 v = dir.cross(u).normalize();
+        int points = 12;
+        for (int i = 0; i < points; i++) {
+            double ang = (i / (double) points) * Math.PI * 2.0;
+            Vec3 offset = u.scale(Math.cos(ang) * radius).add(v.scale(Math.sin(ang) * radius));
+            level.sendParticles(particle, center.x + offset.x, center.y + offset.y, center.z + offset.z,
+                    1, 0.02, 0.02, 0.02, 0.015);
+        }
     }
 
     private void steerTowardTarget(ServerLevel serverLevel) {

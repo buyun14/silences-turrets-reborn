@@ -32,5 +32,5 @@
     ]
   ],
   "sends_telemetry_event": false,
-  "parent": "silence_turrets:core_upgrade_table"
+  "parent": "silence_turrets:armory_logistics_bench"
 }

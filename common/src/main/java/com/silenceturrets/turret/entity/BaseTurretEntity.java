@@ -8,6 +8,7 @@ import com.silenceturrets.api.TargetPriority;
 import com.silenceturrets.api.TurretAttackBehavior;
 import com.silenceturrets.api.TurretStatsBuilder;
 import com.silenceturrets.api.TurretStatsSnapshot;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
@@ -20,7 +21,9 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -33,10 +36,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -53,6 +58,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -102,8 +108,11 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> DATA_SLOT_SUMMARY =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.STRING);
+    public static final int LOOT_BUFFER_SIZE = 9;
     private static final EntityDataAccessor<Float> DATA_SUGAR_BOOST =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_LOOT_COUNT =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
 
     public static final int EAGLE_STATE_DORMANT = 0;
     public static final int EAGLE_STATE_AWAKENING = 1;
@@ -129,6 +138,25 @@ public class BaseTurretEntity extends PathfinderMob {
             BaseTurretEntity.this.syncSlotSummary();
         }
     };
+
+    private final SimpleContainer lootBuffer = new SimpleContainer(LOOT_BUFFER_SIZE) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            BaseTurretEntity.this.syncLootCount();
+        }
+    };
+    private final List<PendingLootCapture> pendingLootCaptures = new ArrayList<>();
+
+    private static final class PendingLootCapture {
+        final Vec3 pos;
+        int ticksLeft;
+
+        PendingLootCapture(Vec3 pos, int ticksLeft) {
+            this.pos = pos;
+            this.ticksLeft = ticksLeft;
+        }
+    }
 
     private TurretDefinition cachedDefinition = TurretDefinitions.CANNON_LV1;
     private TurretStatsSnapshot cachedStats;
@@ -223,6 +251,7 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_EAGLE_RECOIL_TICK, -100);
         builder.define(DATA_SLOT_SUMMARY, ",,,");
         builder.define(DATA_SUGAR_BOOST, 0.0F);
+        builder.define(DATA_LOOT_COUNT, 0);
     }
 
     @Override
@@ -440,6 +469,9 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void applyAlchemistBrew(int ticks) {
+        if (getDefinition().hostile() || getDefinition().trainingDummy()) {
+            return;
+        }
         boolean wasActive = this.alchemistBuffTicks > 0;
         this.alchemistBuffTicks = Math.max(this.alchemistBuffTicks, ticks);
         if (!wasActive) {
@@ -448,6 +480,9 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void applyRadarAura(int ticks) {
+        if (getDefinition().hostile() || getDefinition().trainingDummy()) {
+            return;
+        }
         boolean wasActive = this.radarAuraTicks > 0;
         this.radarAuraTicks = Math.max(this.radarAuraTicks, ticks);
         if (!wasActive) {
@@ -456,6 +491,9 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void applyRadarOverclock(int ticks) {
+        if (getDefinition().hostile() || getDefinition().trainingDummy()) {
+            return;
+        }
         boolean wasActive = this.radarOverclockTicks > 0;
         this.radarOverclockTicks = Math.max(this.radarOverclockTicks, ticks);
         if (!wasActive) {
@@ -693,26 +731,27 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
-        double effectiveSugar = getCandySugarBoost();
+        boolean friendlyTurret = !def.hostile() && !def.trainingDummy();
+        double effectiveSugar = friendlyTurret ? getCandySugarBoost() : 0.0;
         if (effectiveSugar > 0.0) {
             builder.additiveSpeed += effectiveSugar;
         }
         boolean client = this.level().isClientSide();
-        if (client ? hasAlchemistBrew() : alchemistBuffTicks > 0) {
+        if (friendlyTurret && (client ? hasAlchemistBrew() : alchemistBuffTicks > 0)) {
             builder.additiveDamage += 0.25;
             builder.additiveSpeed += 0.20;
             builder.bonusRange += 2.0;
             builder.frailtyPercent = Math.max(builder.frailtyPercent, 15);
         }
-        if (client ? hasRadarAura() : radarAuraTicks > 0) {
+        if (friendlyTurret && (client ? hasRadarAura() : radarAuraTicks > 0)) {
             builder.bonusRange += 3.0;
             builder.additiveSpeed += 0.10;
         }
-        if (client ? hasRadarOverclock() : radarOverclockTicks > 0) {
+        if (friendlyTurret && (client ? hasRadarOverclock() : radarOverclockTicks > 0)) {
             builder.additiveSpeed += 0.45;
             builder.additiveDamage += 0.15;
         }
-        if (client ? hasHighGroundBonus() : highGroundActive) {
+        if (friendlyTurret && (client ? hasHighGroundBonus() : highGroundActive)) {
             builder.additiveDamage += 0.12;
             builder.bonusRange += def.baseRange() * 0.15;
         }
@@ -879,16 +918,19 @@ public class BaseTurretEntity extends PathfinderMob {
             return;
         }
 
-        // Passive regeneration every 20 ticks (plus Healing Pylon Lv4 2.0 HP/s & Black Hole Driving Core 3 synergy!)
-        double bhCoreHeal = (def.id().getPath().contains("black_hole") && stats.drivingCore3Count() > 0)
-                ? stats.drivingCore3Count() * 0.5 : 0.0;
-        double passiveHeal = stats.healPerSecond() + (def.supportPylon() && def.tier() >= 4 ? 2.0 : 0.0) + bhCoreHeal;
-        if (TurretConfig.enablePassiveOutOfCombatRegen() && passiveHeal > 0.0 && this.getHealth() < this.getMaxHealth()) {
-            passiveRegenTicks++;
-            if (passiveRegenTicks >= 20) {
-                passiveRegenTicks = 0;
-                this.heal((float) passiveHeal);
+        // Passive regeneration every 20 ticks (strictly friendly turrets only — hostile turrets NEVER regen from global tech!)
+        if (!def.hostile()) {
+            double bhCoreHeal = (def.id().getPath().contains("black_hole") && stats.drivingCore3Count() > 0)
+                    ? stats.drivingCore3Count() * 0.5 : 0.0;
+            double passiveHeal = stats.healPerSecond() + (def.supportPylon() && def.tier() >= 4 ? 2.0 : 0.0) + bhCoreHeal;
+            if (TurretConfig.enablePassiveOutOfCombatRegen() && passiveHeal > 0.0 && this.getHealth() < this.getMaxHealth()) {
+                passiveRegenTicks++;
+                if (passiveRegenTicks >= 20) {
+                    passiveRegenTicks = 0;
+                    this.heal((float) passiveHeal);
+                }
             }
+            tickLootLogistics(serverLevel);
         }
 
         // Tick module & armor periodic hooks
@@ -1709,12 +1751,12 @@ public class BaseTurretEntity extends PathfinderMob {
         if (stats.killMultiplier() > 0) {
             tech.addKills(stats.killMultiplier());
         }
-        // Configurable base reward chance (default 20%, 30% with Super Counter) dropping a random small tech shard
+        // Configurable base reward chance (default 20%, 30% with Super Counter) stored in Turret Loot Buffer / Logistics!
         double dropChance = TurretConfig.techShardDropChance() * stats.techDropMultiplier();
         if (this.random.nextDouble() < dropChance) {
             Item shard = pickRandomTechShard();
             if (shard != null) {
-                this.spawnAtLocation(level, new ItemStack(shard), 0.6F);
+                storeLoot(level, new ItemStack(shard), true);
             }
         }
         // Sustainable survival Soul drop from Nether turrets or Soul Burning kills
@@ -1722,8 +1764,255 @@ public class BaseTurretEntity extends PathfinderMob {
                 || (ModContent.SOUL_BURNING != null && victim.hasEffect(ModContent.SOUL_BURNING))
                 || level.dimension() == Level.NETHER;
         if (soulEligible && ModContent.SOUL != null && this.random.nextDouble() < TurretConfig.soulDropChance()) {
-            this.spawnAtLocation(level, new ItemStack(ModContent.SOUL.get()), 0.5F);
+            storeLoot(level, new ItemStack(ModContent.SOUL.get()), true);
         }
+        // Mob Loot Siphon: unlocked via Scavenger Chip or Global Tech Tree "Loot Siphon Network"
+        if ((stats.lootSiphon() || tech.lootSiphonUnlocked()) && pendingLootCaptures.size() < 16) {
+            pendingLootCaptures.add(new PendingLootCapture(victim.position(), 4));
+        }
+    }
+
+    public int getBufferedLootCount() {
+        return this.entityData.get(DATA_LOOT_COUNT);
+    }
+
+    private void syncLootCount() {
+        if (this.level().isClientSide()) {
+            return;
+        }
+        int total = 0;
+        for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+            ItemStack s = lootBuffer.getItem(i);
+            if (!s.isEmpty()) {
+                total += s.getCount();
+            }
+        }
+        if (this.entityData.get(DATA_LOOT_COUNT) != total) {
+            this.entityData.set(DATA_LOOT_COUNT, total);
+        }
+    }
+
+    /**
+     * Routes a loot stack through the 3-tier automated turret logistics pipeline:
+     * 1. Adjacent container directly beneath the turret or its pedestal (chest/barrel/hopper).
+     * 2. Nearest Armory & Logistics Bench within 32 blocks.
+     * 3. Turret's built-in 9-slot Loot Buffer.
+     * Overflow is dropped only when {@code dropOverflow} is true (tech shards/souls); mob loot stays on ground.
+     */
+    public boolean storeLoot(ServerLevel level, ItemStack stack, boolean dropOverflow) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        int initial = stack.getCount();
+        tryPushToBelowContainer(level, stack);
+        if (!stack.isEmpty()) {
+            ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), stack);
+        }
+        if (!stack.isEmpty()) {
+            insertIntoLootBuffer(stack);
+        }
+        boolean storedAny = stack.getCount() < initial;
+        if (storedAny) {
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    this.getX(), this.getY() + 0.95, this.getZ(),
+                    2, 0.22, 0.15, 0.22, 0.02);
+        }
+        if (!stack.isEmpty() && dropOverflow) {
+            this.spawnAtLocation(level, stack.copy(), 0.6F);
+            stack.setCount(0);
+        }
+        return storedAny;
+    }
+
+    private void insertIntoLootBuffer(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        boolean changed = false;
+        for (int i = 0; i < LOOT_BUFFER_SIZE && !stack.isEmpty(); i++) {
+            ItemStack slot = lootBuffer.getItem(i);
+            if (!slot.isEmpty() && ItemStack.isSameItemSameComponents(slot, stack)) {
+                int space = slot.getMaxStackSize() - slot.getCount();
+                if (space > 0) {
+                    int add = Math.min(space, stack.getCount());
+                    slot.grow(add);
+                    stack.shrink(add);
+                    changed = true;
+                }
+            }
+        }
+        for (int i = 0; i < LOOT_BUFFER_SIZE && !stack.isEmpty(); i++) {
+            if (lootBuffer.getItem(i).isEmpty()) {
+                int move = Math.min(stack.getCount(), stack.getMaxStackSize());
+                lootBuffer.setItem(i, stack.split(move));
+                changed = true;
+            }
+        }
+        if (changed) {
+            syncLootCount();
+        }
+    }
+
+    private void tryPushToBelowContainer(ServerLevel level, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        BlockPos base = getEffectiveBasePos();
+        // Check directly below pedestal first (most common: chest/hopper under TurretBaseBlock), then directly below entity
+        BlockPos[] candidates = new BlockPos[] { base.below(), this.blockPosition().below() };
+        for (BlockPos cPos : candidates) {
+            if (cPos.equals(base)) {
+                continue;
+            }
+            if (level.getBlockEntity(cPos) instanceof Container container) {
+                insertIntoContainer(container, stack, Direction.UP);
+                if (stack.isEmpty()) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private static void insertIntoContainer(Container container, ItemStack stack, Direction fromSide) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        int[] slots;
+        if (container instanceof WorldlyContainer wc) {
+            slots = wc.getSlotsForFace(fromSide);
+        } else {
+            int size = container.getContainerSize();
+            slots = new int[size];
+            for (int i = 0; i < size; i++) slots[i] = i;
+        }
+        boolean changed = false;
+        for (int idx : slots) {
+            if (stack.isEmpty()) break;
+            if (!canInsertInto(container, idx, stack, fromSide)) continue;
+            ItemStack existing = container.getItem(idx);
+            if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, stack)) {
+                int space = Math.min(existing.getMaxStackSize(), container.getMaxStackSize()) - existing.getCount();
+                if (space > 0) {
+                    int add = Math.min(space, stack.getCount());
+                    existing.grow(add);
+                    stack.shrink(add);
+                    changed = true;
+                }
+            }
+        }
+        for (int idx : slots) {
+            if (stack.isEmpty()) break;
+            if (!canInsertInto(container, idx, stack, fromSide)) continue;
+            if (container.getItem(idx).isEmpty()) {
+                int move = Math.min(stack.getCount(), Math.min(stack.getMaxStackSize(), container.getMaxStackSize()));
+                container.setItem(idx, stack.split(move));
+                changed = true;
+            }
+        }
+        if (changed) {
+            container.setChanged();
+        }
+    }
+
+    private static boolean canInsertInto(Container container, int slot, ItemStack stack, Direction fromSide) {
+        if (!container.canPlaceItem(slot, stack)) {
+            return false;
+        }
+        if (container instanceof WorldlyContainer wc) {
+            return wc.canPlaceItemThroughFace(slot, stack, fromSide);
+        }
+        return true;
+    }
+
+    private void tickLootLogistics(ServerLevel level) {
+        // 1. Siphon freshly dropped mob loot from recent kill positions
+        if (!pendingLootCaptures.isEmpty()) {
+            Iterator<PendingLootCapture> it = pendingLootCaptures.iterator();
+            while (it.hasNext()) {
+                PendingLootCapture cap = it.next();
+                AABB box = new AABB(cap.pos, cap.pos).inflate(2.4);
+                List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, box,
+                        ie -> ie.isAlive() && !ie.getItem().isEmpty() && ie.getAge() <= 8);
+                for (ItemEntity itemEntity : drops) {
+                    ItemStack stack = itemEntity.getItem();
+                    int before = stack.getCount();
+                    storeLoot(level, stack, false);
+                    if (stack.getCount() < before) {
+                        Vec3 from = itemEntity.position().add(0.0, 0.25, 0.0);
+                        Vec3 to = this.position().add(0.0, 0.9, 0.0);
+                        for (int s = 1; s <= 5; s++) {
+                            Vec3 p = from.lerp(to, s / 5.0);
+                            level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
+                        }
+                        if (stack.isEmpty()) {
+                            itemEntity.discard();
+                        } else {
+                            itemEntity.setItem(stack);
+                        }
+                    }
+                }
+                cap.ticksLeft--;
+                if (cap.ticksLeft <= 0) {
+                    it.remove();
+                }
+            }
+        }
+
+        // 2. Periodically auto-export buffered loot into below container or nearby Armory Logistics Bench
+        if (this.tickCount % 20 == 0 && getBufferedLootCount() > 0) {
+            boolean movedAny = false;
+            for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+                ItemStack s = lootBuffer.getItem(i);
+                if (s.isEmpty()) continue;
+                int before = s.getCount();
+                tryPushToBelowContainer(level, s);
+                if (!s.isEmpty()) {
+                    ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), s);
+                }
+                if (s.getCount() != before) {
+                    if (s.isEmpty()) {
+                        lootBuffer.setItem(i, ItemStack.EMPTY);
+                    }
+                    movedAny = true;
+                }
+            }
+            if (movedAny) {
+                syncLootCount();
+            }
+        }
+    }
+
+    public int drainLootBuffer(ToIntFunction<ItemStack> consumer) {
+        int moved = 0;
+        for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+            ItemStack s = lootBuffer.getItem(i);
+            if (s.isEmpty()) continue;
+            int taken = consumer.applyAsInt(s);
+            if (taken > 0) {
+                moved += taken;
+                if (s.isEmpty()) {
+                    lootBuffer.setItem(i, ItemStack.EMPTY);
+                }
+            }
+        }
+        if (moved > 0) {
+            syncLootCount();
+        }
+        return moved;
+    }
+
+    public int collectAllLootToPlayer(ServerPlayer player) {
+        int moved = drainLootBuffer(stack -> {
+            int before = stack.getCount();
+            if (player.getInventory().add(stack)) {
+                stack.setCount(0);
+            }
+            return before - stack.getCount();
+        });
+        if (moved > 0 && player.level() instanceof ServerLevel sl) {
+            sl.playSound(null, this.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
+        }
+        return moved;
     }
 
     @Nullable
@@ -1773,6 +2062,15 @@ public class BaseTurretEntity extends PathfinderMob {
                 }
             }
         }
+
+        // Always drop any remaining buffered loot cleanly so items are never lost on pack/destruction
+        for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+            ItemStack loot = lootBuffer.removeItemNoUpdate(i);
+            if (!loot.isEmpty()) {
+                this.spawnAtLocation(level, loot, 0.5F);
+            }
+        }
+        syncLootCount();
 
         // Discard first so TurretBaseBlock removal hooks do not re-enter
         this.discard();
@@ -1961,6 +2259,19 @@ public class BaseTurretEntity extends PathfinderMob {
             }
             return InteractionResult.SUCCESS;
         }
+        // Quick-collect buffered turret loot on Shift + Empty-Hand Right-Click (for non-special-toggle turrets)
+        if (!isInfernoTower() && !isEagleArtillery()
+                && !TurretDefinitions.BEHAVIOR_CLOCKWORK_BARRACKS.equals(getDefinition().attackBehaviorId())
+                && player.isShiftKeyDown() && held.isEmpty() && getBufferedLootCount() > 0) {
+            if (player instanceof ServerPlayer sp) {
+                int collected = collectAllLootToPlayer(sp);
+                if (collected > 0) {
+                    com.silenceturrets.util.TacticalNotice.send(sp, com.silenceturrets.util.TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.loot_collected", collected));
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player instanceof ServerPlayer serverPlayer) {
             Services.PLATFORM.openTurretMenu(serverPlayer, this);
         }
@@ -2009,6 +2320,11 @@ public class BaseTurretEntity extends PathfinderMob {
             items.set(i, inventory.getItem(i));
         }
         ContainerHelper.saveAllItems(output, items);
+        NonNullList<ItemStack> lootItems = NonNullList.withSize(LOOT_BUFFER_SIZE, ItemStack.EMPTY);
+        for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+            lootItems.set(i, lootBuffer.getItem(i));
+        }
+        ContainerHelper.saveAllItems(output.child("LootBuffer"), lootItems, false);
     }
 
     @Override
@@ -2038,7 +2354,13 @@ public class BaseTurretEntity extends PathfinderMob {
         for (int i = 0; i < INVENTORY_SIZE; i++) {
             inventory.setItem(i, items.get(i));
         }
+        NonNullList<ItemStack> lootItems = NonNullList.withSize(LOOT_BUFFER_SIZE, ItemStack.EMPTY);
+        input.child("LootBuffer").ifPresent(sub -> ContainerHelper.loadAllItems(sub, lootItems));
+        for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
+            lootBuffer.setItem(i, lootItems.get(i));
+        }
         syncSlotSummary();
+        syncLootCount();
         this.statsDirty = true;
     }
 }
