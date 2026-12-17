@@ -24,29 +24,17 @@ public final class SilenceTurretsJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        if (ModContent.CORE_UPGRADE_TABLE_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.CORE_UPGRADE_TABLE_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.core_upgrade_table"));
+        if (ModContent.TACTICAL_TERMINAL_BLOCK != null) {
+            registration.addIngredientInfo(ModContent.TACTICAL_TERMINAL_BLOCK.get(),
+                    Component.translatable("jei.silence_turrets.tactical_terminal"));
         }
-        if (ModContent.MAINTENANCE_STATION_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.MAINTENANCE_STATION_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.maintenance_station"));
+        if (ModContent.ARMORY_LOGISTICS_BLOCK != null) {
+            registration.addIngredientInfo(ModContent.ARMORY_LOGISTICS_BLOCK.get(),
+                    Component.translatable("jei.silence_turrets.armory_logistics_bench"));
         }
-        if (ModContent.VENDING_MACHINE_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.VENDING_MACHINE_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.vending_machine"));
-        }
-        if (ModContent.VARIETY_STORE_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.VARIETY_STORE_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.variety_store"));
-        }
-        if (ModContent.RESEARCH_TABLE_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.RESEARCH_TABLE_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.research_table"));
-        }
-        if (ModContent.LABORATORY_BLOCK != null) {
-            registration.addIngredientInfo(ModContent.LABORATORY_BLOCK.get(),
-                    Component.translatable("jei.silence_turrets.laboratory"));
+        if (ModContent.SCAVENGER_CHIP != null) {
+            registration.addIngredientInfo(ModContent.SCAVENGER_CHIP.get(),
+                    Component.translatable("jei.silence_turrets.scavenger_chip"));
         }
         if (ModContent.TURRET_BASE_BLOCK != null) {
             registration.addIngredientInfo(ModContent.TURRET_BASE_BLOCK.get(),
@@ -88,6 +76,10 @@ public final class SilenceTurretsJeiPlugin implements IModPlugin {
         var radar = ModContent.TURRET_PLACERS.get(TurretDefinitions.TACTICAL_RADAR_TOWER.id());
         if (radar != null) {
             registration.addIngredientInfo(radar.get(), Component.translatable("jei.silence_turrets.tactical_radar"));
+        }
+        var magnet = ModContent.TURRET_PLACERS.get(TurretDefinitions.MAGNETIC_DISARMER.id());
+        if (magnet != null) {
+            registration.addIngredientInfo(magnet.get(), Component.translatable("jei.silence_turrets.magnetic_disarmer"));
         }
     }
 }

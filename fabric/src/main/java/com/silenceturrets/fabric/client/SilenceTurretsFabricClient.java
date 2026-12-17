@@ -3,6 +3,7 @@ package com.silenceturrets.fabric.client;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
+import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
@@ -32,6 +33,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
@@ -57,6 +60,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         registerRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         registerRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         registerRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(ModContent.CATALYST_FIELD_BE.get()),
+                (BlockEntityRendererProvider<CatalystFieldBlockEntity, CatalystFieldRenderer.CatalystRenderState>) CatalystFieldRenderer::new);
 
         HudElementRegistry.addLast(SilenceTurrets.id("tactical_hud"),
                 graphics -> TurretTacticalHud.render(graphics, Minecraft.getInstance().getDeltaTracker()));

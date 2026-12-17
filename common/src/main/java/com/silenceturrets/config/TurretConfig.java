@@ -25,6 +25,7 @@ public final class TurretConfig {
     private static volatile boolean enablePassiveOutOfCombatRegen = true;
     private static volatile double techShardDropChance = 0.20;
     private static volatile double soulDropChance = 0.25;
+    private static volatile boolean magneticDisarmerStoreEquipment = true;
 
     private static volatile boolean enableTacticalHud = true;
     private static volatile boolean enableRangeOverlay = true;
@@ -138,6 +139,15 @@ public final class TurretConfig {
 
     public static double soulDropChance() {
         return soulDropChance;
+    }
+
+    public static void updateMagneticDisarmerStoreEquipment(boolean storeEquipment) {
+        magneticDisarmerStoreEquipment = storeEquipment;
+        revision++;
+    }
+
+    public static boolean magneticDisarmerStoreEquipment() {
+        return magneticDisarmerStoreEquipment;
     }
 
     public static void updateDisplayPreferences(boolean tacticalHud, boolean rangeOverlay, boolean guiAnimations) {

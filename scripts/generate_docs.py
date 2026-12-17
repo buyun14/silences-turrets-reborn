@@ -384,8 +384,9 @@ def build_turrets_md(turrets, zh, recipes) -> str:
                 else (f"{t['dmg']:g} → **{t['max_dmg']:g}**" if t["max_dmg"] > t["dmg"] else f"{t['dmg']:g}")
             )
             recipe = recipes.get(f"silence_turrets:{t['id']}_placer", "工作站 / 特殊获取")
+            icon_html = f'<img class="ing-icon" src="../../assets/icons/turrets/{t["id"]}.png" alt=""> '
             lines.append(
-                f"| **{name}** | `{t['id']}` | T{t['tier']} | {t['hp']:g} | {t['armor']:g} | {dmg_str} | {t['cd']} | {t['range']:g} | {recipe} |"
+                f"| {icon_html}[**{name}**](../turrets/{t['id']}.md) | `{t['id']}` | T{t['tier']} | {t['hp']:g} | {t['armor']:g} | {dmg_str} | {t['cd']} | {t['range']:g} | {recipe} |"
             )
         lines.append("")
 
@@ -399,14 +400,15 @@ def build_turrets_md(turrets, zh, recipes) -> str:
     for t in specials:
         name = zh.get(f"turret.silence_turrets.{t['id']}", t["id"])
         kind_zh = "敌对改装" if t["kind"] == "hostile" else "DPS 测试木桩"
+        icon_html = f'<img class="ing-icon" src="../../assets/icons/turrets/{t["id"]}.png" alt=""> '
         lines.append(
-            f"| **{name}** | `{t['id']}` | {kind_zh} | {t['hp']:g} | {t['armor']:g} | {t['dmg']:g} | {t['cd']} | {t['range']:g} |"
+            f"| {icon_html}[**{name}**](../turrets/{t['id']}.md) | `{t['id']}` | {kind_zh} | {t['hp']:g} | {t['armor']:g} | {t['dmg']:g} | {t['cd']} | {t['range']:g} |"
         )
     lines.append("")
     return "\n".join(lines)
 
 
-def build_modules_md(modules, armors, zh, recipes) -> str:
+def build_modules_md(modules, armors, zh, recipes, site) -> str:
     lines = [
         "# 配件芯片、护甲与功能方块图鉴（自动生成）",
         "",
@@ -419,10 +421,12 @@ def build_modules_md(modules, armors, zh, recipes) -> str:
     ]
     for m in modules:
         name = zh.get(f"item.silence_turrets.{m['id']}", m["id"])
+        ic = site.item_icon(f"silence_turrets:{m['id']}", False)
+        icon_html = f'<img class="ing-icon" src="../../{ic}" alt=""> ' if ic else ""
         slot = "计数槽" if m["slot"] == "COUNTER" else "配件/弹性槽"
         eff = summarize_modifier_body(m["body"])
         rec = recipes.get(f"silence_turrets:{m['id']}", "售货机 / 杂货铺 / 敌对掉落")
-        lines.append(f"| **{name}** | `{m['id']}` | {slot} | {eff} | {rec} |")
+        lines.append(f"| {icon_html}**{name}** | `{m['id']}` | {slot} | {eff} | {rec} |")
 
     lines += [
         "",
@@ -433,9 +437,11 @@ def build_modules_md(modules, armors, zh, recipes) -> str:
     ]
     for a in armors:
         name = zh.get(f"item.silence_turrets.{a['id']}", a["id"])
+        ic = site.item_icon(f"silence_turrets:{a['id']}", False)
+        icon_html = f'<img class="ing-icon" src="../../{ic}" alt=""> ' if ic else ""
         eff = summarize_modifier_body(a["body"])
         rec = recipes.get(f"silence_turrets:{a['id']}", "高级实验室合成")
-        lines.append(f"| **{name}** | `{a['id']}` | {a['prot']*100:.0f}% | {eff} | {rec} |")
+        lines.append(f"| {icon_html}**{name}** | `{a['id']}` | {a['prot']*100:.0f}% | {eff} | {rec} |")
 
     lines += [
         "",
@@ -486,7 +492,7 @@ def build_stats_badge_block(turrets, modules, armors, recipes, zh) -> str:
     adv_cnt = len(glob.glob(str(RES / "data/silence_turrets/advancement/**/*.json"), recursive=True))
     return (
         f"<!-- AUTO-GEN:STATS:START -->\n"
-        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**{len(recipes)} 份** MC 26.4 合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
+        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**{len(recipes)} 份** MC 26.4 合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
         f"<!-- AUTO-GEN:STATS:END -->"
     )
 
@@ -508,20 +514,64 @@ def sync_file(path: Path, content: str, check: bool, drifted: list):
             path.write_text(content, encoding="utf-8")
 
 
+def verify_coverage(turrets, modules, armors) -> list[str]:
+    """Verifies 100% turret page/icon/JSON coverage and module/armor JSON coverage."""
+    gaps = []
+    turrets_json_path = DOCS / "data/turrets.json"
+    if not turrets_json_path.exists():
+        gaps.append("docs/data/turrets.json missing")
+        tj_ids = set()
+    else:
+        tj_ids = {t["id"] for t in json.loads(turrets_json_path.read_text(encoding="utf-8")).get("turrets", [])}
+
+    modules_json_path = DOCS / "data/modules.json"
+    if not modules_json_path.exists():
+        gaps.append("docs/data/modules.json missing")
+        mj_ids, aj_ids = set(), set()
+    else:
+        mj_data = json.loads(modules_json_path.read_text(encoding="utf-8"))
+        mj_ids = {m["id"] for m in mj_data.get("modules", [])}
+        aj_ids = {a["id"] for a in mj_data.get("armors", [])}
+
+    for t in turrets:
+        tid = t["id"]
+        if not (DOCS / "turrets" / f"{tid}.md").exists():
+            gaps.append(f"docs/turrets/{tid}.md missing")
+        if not (DOCS / "assets/icons/turrets" / f"{tid}.png").exists():
+            gaps.append(f"docs/assets/icons/turrets/{tid}.png missing")
+        if tid not in tj_ids:
+            gaps.append(f"docs/data/turrets.json missing {tid}")
+
+    for m in modules:
+        if m["id"] not in mj_ids:
+            gaps.append(f"docs/data/modules.json missing module {m['id']}")
+    for a in armors:
+        if a["id"] not in aj_ids:
+            gaps.append(f"docs/data/modules.json missing armor {a['id']}")
+    return gaps
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="Fail if generated docs are out of sync")
+    parser.add_argument("--verify-coverage", action="store_true", help="Verify every turret has page, icon, and JSON entry")
     args = parser.parse_args()
 
-    zh, _ = load_lang()
+    zh, en = load_lang()
     recipes = load_recipes(zh)
     turrets = parse_turrets()
     modules, armors = parse_modules_and_armors()
     cfg_entries = parse_config()
 
     drifted = []
+    import docgen_site
+    site = docgen_site.Site(REPO, RES, DOCS, zh, en, localize_item_id)
+    missing_icons = site.sync(turrets, modules, armors, summarize_modifier_body, args.check, drifted, sync_file)
+    if missing_icons:
+        print("MISSING WIKI ICONS:", *missing_icons, sep="\n  - ")
+
     sync_file(REF_DIR / "turrets.md", build_turrets_md(turrets, zh, recipes), args.check, drifted)
-    sync_file(REF_DIR / "modules_and_blocks.md", build_modules_md(modules, armors, zh, recipes), args.check, drifted)
+    sync_file(REF_DIR / "modules_and_blocks.md", build_modules_md(modules, armors, zh, recipes, site), args.check, drifted)
     sync_file(REF_DIR / "config.md", build_config_md(cfg_entries), args.check, drifted)
 
     stats_block = build_stats_badge_block(turrets, modules, armors, recipes, zh)
@@ -540,6 +590,15 @@ def main():
         print("DOCS CHECK PASSED: All generated references and stats anchors are 100% in sync with code.")
     else:
         print(f"Generated docs synced: {len(turrets)} turrets, {len(modules)} modules, {len(armors)} armors, {len(recipes)} recipes, {len(cfg_entries)} configs.")
+
+    if args.verify_coverage:
+        gaps = verify_coverage(turrets, modules, armors)
+        if gaps:
+            print("COVERAGE CHECK FAILED:")
+            for g in gaps:
+                print(f"  - {g}")
+            sys.exit(1)
+        print(f"COVERAGE CHECK PASSED: {len(turrets)}/{len(turrets)} turrets, {len(modules)} modules, {len(armors)} armors verified.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2534 @@
+{
+  "schema": 1,
+  "turrets": [
+    {
+      "id": "cannon_level1",
+      "name_zh": "加农炮 (1级)",
+      "name_en": "Cannon (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 20.0,
+      "armor": 10.0,
+      "damage": 4.0,
+      "damage_max": 4.0,
+      "cooldown_ticks": 44,
+      "range": 16.0,
+      "dps_estimate": 1.82,
+      "behavior": "BEHAVIOR_CANNON",
+      "page": "turrets/cannon_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:stone_bricks",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_1",
+          "count": 1
+        },
+        {
+          "item": "minecraft:dispenser",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cannon_level2",
+      "name_zh": "加农炮 (2级)",
+      "name_en": "Cannon (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 26.0,
+      "armor": 15.0,
+      "damage": 7.0,
+      "damage_max": 7.0,
+      "cooldown_ticks": 44,
+      "range": 16.0,
+      "dps_estimate": 3.18,
+      "behavior": "BEHAVIOR_CANNON",
+      "page": "turrets/cannon_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cannon_level3",
+      "name_zh": "加农炮 (3级)",
+      "name_en": "Cannon (Level 3)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 32.0,
+      "armor": 20.0,
+      "damage": 9.0,
+      "damage_max": 9.0,
+      "cooldown_ticks": 44,
+      "range": 17.0,
+      "dps_estimate": 4.09,
+      "behavior": "BEHAVIOR_CANNON",
+      "page": "turrets/cannon_level3/",
+      "recipe": [
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:cannon_level2_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cannon_level4",
+      "name_zh": "加农炮 (4级)",
+      "name_en": "Cannon (Level 4)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 40.0,
+      "armor": 24.0,
+      "damage": 11.0,
+      "damage_max": 11.0,
+      "cooldown_ticks": 44,
+      "range": 18.0,
+      "dps_estimate": 5.0,
+      "behavior": "BEHAVIOR_CANNON",
+      "page": "turrets/cannon_level4/",
+      "recipe": [
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "minecraft:netherite_scrap",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:cannon_level3_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crossbow_turret_level1",
+      "name_zh": "箭塔 (1级)",
+      "name_en": "Crossbow Turret (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 16.0,
+      "armor": 10.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 20,
+      "range": 18.0,
+      "dps_estimate": 2.0,
+      "behavior": "BEHAVIOR_CROSSBOW",
+      "page": "turrets/crossbow_turret_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:oak_planks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:crossbow",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crossbow_turret_level2",
+      "name_zh": "箭塔 (2级)",
+      "name_en": "Crossbow Turret (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 20.0,
+      "armor": 14.0,
+      "damage": 3.0,
+      "damage_max": 3.0,
+      "cooldown_ticks": 20,
+      "range": 20.0,
+      "dps_estimate": 3.0,
+      "behavior": "BEHAVIOR_CROSSBOW",
+      "page": "turrets/crossbow_turret_level2/",
+      "recipe": [
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "minecraft:crossbow",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crossbow_turret_level3",
+      "name_zh": "箭塔 (3级)",
+      "name_en": "Crossbow Turret (Level 3)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 30.0,
+      "armor": 20.0,
+      "damage": 3.3,
+      "damage_max": 3.3,
+      "cooldown_ticks": 30,
+      "range": 20.0,
+      "dps_estimate": 2.2,
+      "behavior": "BEHAVIOR_CROSSBOW",
+      "page": "turrets/crossbow_turret_level3/",
+      "recipe": [
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level2_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "crossbow_turret_level4",
+      "name_zh": "箭塔 (4级)",
+      "name_en": "Crossbow Turret (Level 4)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 40.0,
+      "armor": 22.0,
+      "damage": 5.0,
+      "damage_max": 5.0,
+      "cooldown_ticks": 30,
+      "range": 22.0,
+      "dps_estimate": 3.33,
+      "behavior": "BEHAVIOR_CROSSBOW",
+      "page": "turrets/crossbow_turret_level4/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level3_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "super_crossbow_turret",
+      "name_zh": "超级箭塔",
+      "name_en": "Super Crossbow Turret",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 5,
+      "hp": 100.0,
+      "armor": 30.0,
+      "damage": 3.5,
+      "damage_max": 3.5,
+      "cooldown_ticks": 10,
+      "range": 30.0,
+      "dps_estimate": 7.0,
+      "behavior": "BEHAVIOR_SUPER_CROSSBOW",
+      "page": "turrets/super_crossbow_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 4
+        },
+        {
+          "item": "minecraft:diamond_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level4_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "heavy_crossbow_turret",
+      "name_zh": "重弩",
+      "name_en": "Heavy Crossbow Turret",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 80.0,
+      "armor": 18.0,
+      "damage": 35.0,
+      "damage_max": 35.0,
+      "cooldown_ticks": 90,
+      "range": 22.0,
+      "dps_estimate": 7.78,
+      "behavior": "BEHAVIOR_HEAVY_CROSSBOW",
+      "page": "turrets/heavy_crossbow_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 3
+        },
+        {
+          "item": "minecraft:crossbow",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level3_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hurricane_ballista_level1",
+      "name_zh": "风之弩 (1级)",
+      "name_en": "Hurricane Ballista (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 30.0,
+      "armor": 15.0,
+      "damage": 3.0,
+      "damage_max": 12.0,
+      "cooldown_ticks": 30,
+      "range": 20.0,
+      "dps_estimate": 8.0,
+      "behavior": "BEHAVIOR_HURRICANE",
+      "page": "turrets/hurricane_ballista_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:feather",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hurricane_ballista_level2",
+      "name_zh": "风之弩 (2级)",
+      "name_en": "Hurricane Ballista (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 17.0,
+      "damage": 4.5,
+      "damage_max": 18.0,
+      "cooldown_ticks": 30,
+      "range": 24.0,
+      "dps_estimate": 12.0,
+      "behavior": "BEHAVIOR_HURRICANE",
+      "page": "turrets/hurricane_ballista_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:wind_charge",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:hurricane_ballista_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ice_cannon_level1",
+      "name_zh": "冰雪加农炮 (1级)",
+      "name_en": "Ice Cannon (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 26.0,
+      "armor": 14.0,
+      "damage": 5.0,
+      "damage_max": 5.0,
+      "cooldown_ticks": 50,
+      "range": 16.0,
+      "dps_estimate": 2.0,
+      "behavior": "BEHAVIOR_ICE_CANNON",
+      "page": "turrets/ice_cannon_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:packed_ice",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_1",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ice_cannon_level2",
+      "name_zh": "冰雪加农炮 (2级)",
+      "name_en": "Ice Cannon (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 30.0,
+      "armor": 18.0,
+      "damage": 5.5,
+      "damage_max": 5.5,
+      "cooldown_ticks": 48,
+      "range": 17.0,
+      "dps_estimate": 2.29,
+      "behavior": "BEHAVIOR_ICE_CANNON",
+      "page": "turrets/ice_cannon_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:blue_ice",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:ice_cannon_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ice_cannon_level3",
+      "name_zh": "冰雪加农炮 (3级)",
+      "name_en": "Ice Cannon (Level 3)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 20.0,
+      "damage": 7.5,
+      "damage_max": 7.5,
+      "cooldown_ticks": 46,
+      "range": 18.0,
+      "dps_estimate": 3.26,
+      "behavior": "BEHAVIOR_ICE_CANNON",
+      "page": "turrets/ice_cannon_level3/",
+      "recipe": [
+        {
+          "item": "minecraft:blue_ice",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:ice_cannon_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "dart_launcher_level1",
+      "name_zh": "飞镖发射器 (1级)",
+      "name_en": "Dart Launcher (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 20.0,
+      "armor": 8.0,
+      "damage": 1.5,
+      "damage_max": 1.5,
+      "cooldown_ticks": 40,
+      "range": 15.0,
+      "dps_estimate": 0.75,
+      "behavior": "BEHAVIOR_DART_BURST",
+      "page": "turrets/dart_launcher_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:arrow",
+          "count": 3
+        },
+        {
+          "item": "minecraft:cobblestone",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "giant_dart_launcher_level1",
+      "name_zh": "巨型飞镖发射器 (1级)",
+      "name_en": "Giant Dart Launcher (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 36.0,
+      "armor": 16.0,
+      "damage": 2.0,
+      "damage_max": 12.0,
+      "cooldown_ticks": 80,
+      "range": 16.0,
+      "dps_estimate": 3.0,
+      "behavior": "BEHAVIOR_GIANT_DART",
+      "page": "turrets/giant_dart_launcher_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 6
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:dart_launcher_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "giant_dart_launcher_level2",
+      "name_zh": "巨型飞镖发射器 (2级)",
+      "name_en": "Giant Dart Launcher (Level 2)",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 16.0,
+      "damage": 3.6,
+      "damage_max": 10.5,
+      "cooldown_ticks": 18,
+      "range": 20.0,
+      "dps_estimate": 11.67,
+      "behavior": "BEHAVIOR_GIANT_DART",
+      "page": "turrets/giant_dart_launcher_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:copper_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:giant_dart_launcher_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sentry_gun_level1",
+      "name_zh": "哨戒炮 (1级)",
+      "name_en": "Sentry Gun (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 28.0,
+      "armor": 20.0,
+      "damage": 3.0,
+      "damage_max": 5.0,
+      "cooldown_ticks": 30,
+      "range": 17.0,
+      "dps_estimate": 3.33,
+      "behavior": "BEHAVIOR_SENTRY_GUN",
+      "page": "turrets/sentry_gun_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 5
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sentry_gun_level2",
+      "name_zh": "哨戒炮 (2级)",
+      "name_en": "Sentry Gun (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 36.0,
+      "armor": 20.0,
+      "damage": 4.0,
+      "damage_max": 7.0,
+      "cooldown_ticks": 30,
+      "range": 18.0,
+      "dps_estimate": 4.67,
+      "behavior": "BEHAVIOR_SENTRY_GUN",
+      "page": "turrets/sentry_gun_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:sentry_gun_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "candy_turret_level1",
+      "name_zh": "糖果炮 (1级)",
+      "name_en": "Candy Turret (Level 1)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 24.0,
+      "armor": 17.0,
+      "damage": 9.0,
+      "damage_max": 9.0,
+      "cooldown_ticks": 44,
+      "range": 17.0,
+      "dps_estimate": 4.09,
+      "behavior": "BEHAVIOR_CANDY",
+      "page": "turrets/candy_turret_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:sugar",
+          "count": 3
+        },
+        {
+          "item": "minecraft:glowstone_dust",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "candy_turret_level2",
+      "name_zh": "糖果炮 (2级)",
+      "name_en": "Candy Turret (Level 2)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 34.0,
+      "armor": 22.0,
+      "damage": 13.0,
+      "damage_max": 13.0,
+      "cooldown_ticks": 44,
+      "range": 17.0,
+      "dps_estimate": 5.91,
+      "behavior": "BEHAVIOR_CANDY",
+      "page": "turrets/candy_turret_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:honey_bottle",
+          "count": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:candy_turret_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "firework_launcher",
+      "name_zh": "烟花发射器",
+      "name_en": "Firework Launcher",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 18.0,
+      "damage": 6.0,
+      "damage_max": 6.0,
+      "cooldown_ticks": 55,
+      "range": 18.0,
+      "dps_estimate": 2.18,
+      "behavior": "BEHAVIOR_FIREWORK_AOE",
+      "page": "turrets/firework_launcher/",
+      "recipe": [
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gunpowder",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "biological_jamming_device",
+      "name_zh": "生物干扰装置",
+      "name_en": "Biological Jamming Device",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 30.0,
+      "armor": 18.0,
+      "damage": 0.0,
+      "damage_max": 0.0,
+      "cooldown_ticks": 80,
+      "range": 15.0,
+      "dps_estimate": 0.0,
+      "behavior": "BEHAVIOR_JAMMER",
+      "page": "turrets/biological_jamming_device/",
+      "recipe": [
+        {
+          "item": "minecraft:smooth_stone",
+          "count": 3
+        },
+        {
+          "item": "minecraft:ender_pearl",
+          "count": 2
+        },
+        {
+          "item": "minecraft:redstone_torch",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "air_sweeper",
+      "name_zh": "空气推进炮",
+      "name_en": "Air Sweeper",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 34.0,
+      "armor": 14.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 50,
+      "range": 14.0,
+      "dps_estimate": 0.8,
+      "behavior": "BEHAVIOR_AIR_SWEEPER",
+      "page": "turrets/air_sweeper/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:breeze_rod",
+          "count": 2
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:wind_charge",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "log_launcher",
+      "name_zh": "荆棘滚木发射器",
+      "name_en": "Log Launcher",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 38.0,
+      "armor": 16.0,
+      "damage": 10.0,
+      "damage_max": 10.0,
+      "cooldown_ticks": 70,
+      "range": 13.0,
+      "dps_estimate": 2.86,
+      "behavior": "BEHAVIOR_LOG_LAUNCHER",
+      "page": "turrets/log_launcher/",
+      "recipe": [
+        {
+          "item": "minecraft:stone_bricks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:piston",
+          "count": 2
+        },
+        {
+          "item": "minecraft:oak_log",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "glaive_ricochet_turret",
+      "name_zh": "回旋弹射刃塔",
+      "name_en": "Glaive Ricochet Tower",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 16.0,
+      "damage": 7.5,
+      "damage_max": 22.5,
+      "cooldown_ticks": 34,
+      "range": 18.0,
+      "dps_estimate": 13.24,
+      "behavior": "BEHAVIOR_GLAIVE_RICOCHET",
+      "page": "turrets/glaive_ricochet_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 5
+        },
+        {
+          "item": "minecraft:prismarine_shard",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "rapid_electro_turret_level1",
+      "name_zh": "闪击炮 (1级)",
+      "name_en": "Rapid Electro Turret (Level 1)",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 30.0,
+      "armor": 16.0,
+      "damage": 3.6,
+      "damage_max": 3.6,
+      "cooldown_ticks": 16,
+      "range": 20.0,
+      "dps_estimate": 4.5,
+      "behavior": "BEHAVIOR_RAPID_ELECTRO",
+      "page": "turrets/rapid_electro_turret_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:copper_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:lightning_rod",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "rapid_electro_turret_level2",
+      "name_zh": "闪击炮 (2级)",
+      "name_en": "Rapid Electro Turret (Level 2)",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 18.0,
+      "damage": 3.6,
+      "damage_max": 3.6,
+      "cooldown_ticks": 16,
+      "range": 20.0,
+      "dps_estimate": 4.5,
+      "behavior": "BEHAVIOR_RAPID_ELECTRO",
+      "page": "turrets/rapid_electro_turret_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:rapid_electro_turret_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "ball_lightning_generator",
+      "name_zh": "球状闪电发生器",
+      "name_en": "Ball Lightning Generator",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 30.0,
+      "armor": 18.0,
+      "damage": 5.5,
+      "damage_max": 5.5,
+      "cooldown_ticks": 70,
+      "range": 18.0,
+      "dps_estimate": 1.57,
+      "behavior": "BEHAVIOR_BALL_LIGHTNING",
+      "page": "turrets/ball_lightning_generator/",
+      "recipe": [
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 3
+        },
+        {
+          "item": "minecraft:copper_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:ender_eye",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:tesla_electric_tower",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "plasma_turret",
+      "name_zh": "等离子炮",
+      "name_en": "Plasma Turret",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 18.0,
+      "damage": 12.0,
+      "damage_max": 12.0,
+      "cooldown_ticks": 80,
+      "range": 20.0,
+      "dps_estimate": 3.0,
+      "behavior": "BEHAVIOR_PLASMA_TURRET",
+      "page": "turrets/plasma_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:end_rod",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:rapid_electro_turret_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "plasma_rail_turret",
+      "name_zh": "等离子轨道炮",
+      "name_en": "Plasma Rail Turret",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 18.0,
+      "damage": 25.0,
+      "damage_max": 25.0,
+      "cooldown_ticks": 70,
+      "range": 30.0,
+      "dps_estimate": 7.14,
+      "behavior": "BEHAVIOR_PLASMA_RAIL",
+      "page": "turrets/plasma_rail_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:end_rod",
+          "count": 3
+        },
+        {
+          "item": "minecraft:diamond_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:plasma_turret_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "plasma_rail_turret_2",
+      "name_zh": "等离子轨道炮 (强化)",
+      "name_en": "Plasma Rail Turret (Mk.II)",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 100.0,
+      "armor": 30.0,
+      "damage": 25.0,
+      "damage_max": 25.0,
+      "cooldown_ticks": 30,
+      "range": 30.0,
+      "dps_estimate": 16.67,
+      "behavior": "BEHAVIOR_PLASMA_RAIL",
+      "page": "turrets/plasma_rail_turret_2/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "minecraft:nether_star",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:plasma_rail_turret_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "black_hole_generator",
+      "name_zh": "黑洞发生器",
+      "name_en": "Black Hole Generator",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 36.0,
+      "armor": 16.0,
+      "damage": 3.0,
+      "damage_max": 3.0,
+      "cooldown_ticks": 120,
+      "range": 18.0,
+      "dps_estimate": 0.5,
+      "behavior": "BEHAVIOR_BLACK_HOLE",
+      "page": "turrets/black_hole_generator/",
+      "recipe": [
+        {
+          "item": "minecraft:crying_obsidian",
+          "count": 4
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "minecraft:ender_eye",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:ball_lightning_generator_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:diamond_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sparky_cannon",
+      "name_zh": "电磁蓄能重炮",
+      "name_en": "Sparky Cannon",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 60.0,
+      "armor": 20.0,
+      "damage": 48.0,
+      "damage_max": 48.0,
+      "cooldown_ticks": 90,
+      "range": 18.0,
+      "dps_estimate": 10.67,
+      "behavior": "BEHAVIOR_SPARKY_CANNON",
+      "page": "turrets/sparky_cannon/",
+      "recipe": [
+        {
+          "item": "minecraft:obsidian",
+          "count": 3
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 2
+        },
+        {
+          "item": "minecraft:lightning_rod",
+          "count": 2
+        },
+        {
+          "item": "minecraft:diamond_block",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_eater_level1",
+      "name_zh": "酸蚀炮台 (1级)",
+      "name_en": "Acid Eater (Level 1)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 32.0,
+      "armor": 10.0,
+      "damage": 1.0,
+      "damage_max": 1.0,
+      "cooldown_ticks": 80,
+      "range": 16.0,
+      "dps_estimate": 0.25,
+      "behavior": "BEHAVIOR_ACID_EATER",
+      "page": "turrets/acid_eater_level1/",
+      "recipe": [
+        {
+          "item": "silence_turrets:acid_core_1",
+          "count": 4
+        },
+        {
+          "item": "minecraft:slime_ball",
+          "count": 3
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "acid_eater_level2",
+      "name_zh": "酸蚀炮台 (2级)",
+      "name_en": "Acid Eater (Level 2)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 48.0,
+      "armor": 10.0,
+      "damage": 1.0,
+      "damage_max": 1.0,
+      "cooldown_ticks": 80,
+      "range": 17.0,
+      "dps_estimate": 0.25,
+      "behavior": "BEHAVIOR_ACID_EATER",
+      "page": "turrets/acid_eater_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:slime_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:copper_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:acid_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:acid_eater_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_eater_level3",
+      "name_zh": "酸蚀炮台 (3级)",
+      "name_en": "Acid Eater (Level 3)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 64.0,
+      "armor": 14.0,
+      "damage": 1.0,
+      "damage_max": 1.0,
+      "cooldown_ticks": 80,
+      "range": 18.0,
+      "dps_estimate": 0.25,
+      "behavior": "BEHAVIOR_ACID_EATER",
+      "page": "turrets/acid_eater_level3/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:slime_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:acid_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:acid_eater_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "dart_launcher_level2",
+      "name_zh": "飞镖发射器 (2级)",
+      "name_en": "Dart Launcher (Level 2)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 26.0,
+      "armor": 12.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 40,
+      "range": 15.0,
+      "dps_estimate": 1.0,
+      "behavior": "BEHAVIOR_DART_BURST",
+      "page": "turrets/dart_launcher_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:slime_ball",
+          "count": 3
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:acid_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:dart_launcher_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_crossbow_turret_level1",
+      "name_zh": "酸蚀箭塔 (1级)",
+      "name_en": "Acid Crossbow Turret (Level 1)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 30.0,
+      "armor": 16.0,
+      "damage": 1.5,
+      "damage_max": 1.5,
+      "cooldown_ticks": 30,
+      "range": 18.0,
+      "dps_estimate": 1.0,
+      "behavior": "BEHAVIOR_ACID_CROSSBOW",
+      "page": "turrets/acid_crossbow_turret_level1/",
+      "recipe": [
+        {
+          "item": "silence_turrets:acid_core_1",
+          "count": 2
+        },
+        {
+          "item": "minecraft:slime_ball",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:copper_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_crossbow_turret_level2",
+      "name_zh": "酸蚀箭塔 (2级)",
+      "name_en": "Acid Crossbow Turret (Level 2)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 32.0,
+      "armor": 20.0,
+      "damage": 3.0,
+      "damage_max": 3.0,
+      "cooldown_ticks": 30,
+      "range": 18.0,
+      "dps_estimate": 2.0,
+      "behavior": "BEHAVIOR_ACID_CROSSBOW",
+      "page": "turrets/acid_crossbow_turret_level2/",
+      "recipe": [
+        {
+          "item": "silence_turrets:acid_core_2",
+          "count": 2
+        },
+        {
+          "item": "minecraft:slime_block",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:acid_crossbow_turret_level1_placer",
+          "count": 1
+        },
+        {
+          "item": "minecraft:copper_block",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_mortar_level1",
+      "name_zh": "酸蚀迫击炮 (1级)",
+      "name_en": "Acid Mortar (Level 1)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 40.0,
+      "armor": 10.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 80,
+      "range": 24.0,
+      "dps_estimate": 0.5,
+      "behavior": "BEHAVIOR_ACID_MORTAR",
+      "page": "turrets/acid_mortar_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:stone_bricks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:slime_block",
+          "count": 2
+        },
+        {
+          "item": "minecraft:copper_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:acid_core_2",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:acid_eater_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "acid_mortar_level2",
+      "name_zh": "酸蚀迫击炮 (2级)",
+      "name_en": "Acid Mortar (Level 2)",
+      "faction": "acid",
+      "faction_zh": "酸蚀",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 50.0,
+      "armor": 14.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 80,
+      "range": 24.0,
+      "dps_estimate": 0.5,
+      "behavior": "BEHAVIOR_ACID_MORTAR",
+      "page": "turrets/acid_mortar_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:slime_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:acid_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:acid_mortar_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hellraiser_level1",
+      "name_zh": "地狱塔 (1级)",
+      "name_en": "Hellraiser (Level 1)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 24.0,
+      "armor": 12.0,
+      "damage": 3.0,
+      "damage_max": 28.5,
+      "cooldown_ticks": 4,
+      "range": 16.0,
+      "dps_estimate": 142.5,
+      "behavior": "BEHAVIOR_HELLRAISER",
+      "page": "turrets/hellraiser_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:blackstone",
+          "count": 3
+        },
+        {
+          "item": "minecraft:blaze_rod",
+          "count": 2
+        },
+        {
+          "item": "minecraft:nether_bricks",
+          "count": 2
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:nether_core_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hellraiser_level2",
+      "name_zh": "地狱塔 (2级)",
+      "name_en": "Hellraiser (Level 2)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 32.0,
+      "armor": 15.0,
+      "damage": 4.0,
+      "damage_max": 42.0,
+      "cooldown_ticks": 4,
+      "range": 17.0,
+      "dps_estimate": 210.0,
+      "behavior": "BEHAVIOR_HELLRAISER",
+      "page": "turrets/hellraiser_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:blaze_rod",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:hellraiser_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hellraiser_level3",
+      "name_zh": "地狱塔 (3级)",
+      "name_en": "Hellraiser (Level 3)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 42.0,
+      "armor": 18.0,
+      "damage": 5.0,
+      "damage_max": 57.5,
+      "cooldown_ticks": 4,
+      "range": 18.0,
+      "dps_estimate": 287.5,
+      "behavior": "BEHAVIOR_HELLRAISER",
+      "page": "turrets/hellraiser_level3/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:hellraiser_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "hellraiser_level4",
+      "name_zh": "地狱塔 (4级)",
+      "name_en": "Hellraiser (Level 4)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 56.0,
+      "armor": 22.0,
+      "damage": 6.5,
+      "damage_max": 81.25,
+      "cooldown_ticks": 4,
+      "range": 19.0,
+      "dps_estimate": 406.25,
+      "behavior": "BEHAVIOR_HELLRAISER",
+      "page": "turrets/hellraiser_level4/",
+      "recipe": [
+        {
+          "item": "minecraft:netherite_scrap",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_4",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:hellraiser_level3_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "soul_ballista_level1",
+      "name_zh": "噬魂弩 (1级)",
+      "name_en": "Soul Ballista (Level 1)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 32.0,
+      "armor": 18.0,
+      "damage": 1.0,
+      "damage_max": 9.0,
+      "cooldown_ticks": 30,
+      "range": 17.0,
+      "dps_estimate": 6.0,
+      "behavior": "BEHAVIOR_SOUL_BALLISTA",
+      "page": "turrets/soul_ballista_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:soul_sand",
+          "count": 3
+        },
+        {
+          "item": "minecraft:bone_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:crossbow_turret_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "soul_ballista_level2",
+      "name_zh": "噬魂弩 (2级)",
+      "name_en": "Soul Ballista (Level 2)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 20.0,
+      "damage": 1.0,
+      "damage_max": 16.0,
+      "cooldown_ticks": 30,
+      "range": 18.0,
+      "dps_estimate": 10.67,
+      "behavior": "BEHAVIOR_SOUL_BALLISTA",
+      "page": "turrets/soul_ballista_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:soul_lantern",
+          "count": 3
+        },
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:soul_ballista_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sticky_bomb_battery",
+      "name_zh": "粘性炸弹炮台",
+      "name_en": "Sticky Bomb Battery",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 36.0,
+      "armor": 15.0,
+      "damage": 2.4,
+      "damage_max": 12.0,
+      "cooldown_ticks": 60,
+      "range": 20.0,
+      "dps_estimate": 4.0,
+      "behavior": "BEHAVIOR_STICKY_BOMB",
+      "page": "turrets/sticky_bomb_battery/",
+      "recipe": [
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:slime_ball",
+          "count": 2
+        },
+        {
+          "item": "minecraft:magma_cream",
+          "count": 2
+        },
+        {
+          "item": "minecraft:tnt",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:nether_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "amethyst_cannon",
+      "name_zh": "紫水晶加农炮",
+      "name_en": "Amethyst Cannon",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 18.0,
+      "damage": 2.0,
+      "damage_max": 2.0,
+      "cooldown_ticks": 60,
+      "range": 18.0,
+      "dps_estimate": 0.67,
+      "behavior": "BEHAVIOR_AMETHYST_CANNON",
+      "page": "turrets/amethyst_cannon/",
+      "recipe": [
+        {
+          "item": "minecraft:amethyst_shard",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tyrant_cannon_level1",
+      "name_zh": "暴君加农炮 (1级)",
+      "name_en": "Tyrant Cannon (Level 1)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 40.0,
+      "armor": 15.0,
+      "damage": 9.0,
+      "damage_max": 12.0,
+      "cooldown_ticks": 60,
+      "range": 16.0,
+      "dps_estimate": 4.0,
+      "behavior": "BEHAVIOR_TYRANT_DUAL",
+      "page": "turrets/tyrant_cannon_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:obsidian",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tyrant_cannon_level2",
+      "name_zh": "暴君加农炮 (2级)",
+      "name_en": "Tyrant Cannon (Level 2)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 50.0,
+      "armor": 18.0,
+      "damage": 9.0,
+      "damage_max": 15.0,
+      "cooldown_ticks": 50,
+      "range": 16.0,
+      "dps_estimate": 6.0,
+      "behavior": "BEHAVIOR_TYRANT_DUAL",
+      "page": "turrets/tyrant_cannon_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:crying_obsidian",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:tyrant_cannon_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "cloud_cannon",
+      "name_zh": "浮云炮",
+      "name_en": "Cloud Cannon",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 50.0,
+      "armor": 16.0,
+      "damage": 7.5,
+      "damage_max": 9.75,
+      "cooldown_ticks": 60,
+      "range": 16.0,
+      "dps_estimate": 3.25,
+      "behavior": "BEHAVIOR_CLOUD_CANNON",
+      "page": "turrets/cloud_cannon/",
+      "recipe": [
+        {
+          "item": "minecraft:white_wool",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:cannon_level3_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "scattershot_turret",
+      "name_zh": "熔岩投石炮",
+      "name_en": "Scattershot",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 52.0,
+      "armor": 18.0,
+      "damage": 14.0,
+      "damage_max": 28.0,
+      "cooldown_ticks": 64,
+      "range": 20.0,
+      "dps_estimate": 8.75,
+      "behavior": "BEHAVIOR_SCATTERSHOT",
+      "page": "turrets/scattershot_turret/",
+      "recipe": [
+        {
+          "item": "minecraft:blackstone",
+          "count": 3
+        },
+        {
+          "item": "minecraft:blaze_rod",
+          "count": 2
+        },
+        {
+          "item": "minecraft:nether_bricks",
+          "count": 2
+        },
+        {
+          "item": "minecraft:magma_block",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:nether_core_3",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "healing_pylon_level1",
+      "name_zh": "治疗光塔 (1级)",
+      "name_en": "Healing Pylon (Level 1)",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 1,
+      "hp": 150.0,
+      "armor": 10.0,
+      "damage": 0.0,
+      "damage_max": 12.0,
+      "cooldown_ticks": 70,
+      "range": 15.0,
+      "dps_estimate": 3.43,
+      "behavior": "BEHAVIOR_HEALING_PYLON",
+      "page": "turrets/healing_pylon_level1/",
+      "recipe": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:amethyst_shard",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "healing_pylon_level2",
+      "name_zh": "治疗光塔 (2级)",
+      "name_en": "Healing Pylon (Level 2)",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 250.0,
+      "armor": 18.0,
+      "damage": 0.0,
+      "damage_max": 20.0,
+      "cooldown_ticks": 70,
+      "range": 20.0,
+      "dps_estimate": 5.71,
+      "behavior": "BEHAVIOR_HEALING_PYLON",
+      "page": "turrets/healing_pylon_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:healing_pylon_level1_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "healing_pylon_level3",
+      "name_zh": "治疗光塔 (3级)",
+      "name_en": "Healing Pylon (Level 3)",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 400.0,
+      "armor": 18.0,
+      "damage": 0.0,
+      "damage_max": 20.0,
+      "cooldown_ticks": 70,
+      "range": 25.0,
+      "dps_estimate": 5.71,
+      "behavior": "BEHAVIOR_HEALING_PYLON",
+      "page": "turrets/healing_pylon_level3/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 3
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:healing_pylon_level2_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "healing_pylon_level4",
+      "name_zh": "治疗光塔 (4级)",
+      "name_en": "Healing Pylon (Level 4)",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 600.0,
+      "armor": 18.0,
+      "damage": 0.0,
+      "damage_max": 20.0,
+      "cooldown_ticks": 70,
+      "range": 25.0,
+      "dps_estimate": 5.71,
+      "behavior": "BEHAVIOR_HEALING_PYLON",
+      "page": "turrets/healing_pylon_level4/",
+      "recipe": [
+        {
+          "item": "minecraft:diamond_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:emerald_block",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 2
+        },
+        {
+          "item": "minecraft:glistering_melon_slice",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:healing_pylon_level3_placer",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "clockwork_barracks",
+      "name_zh": "发条卫兵营",
+      "name_en": "Clockwork Barracks",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 44.0,
+      "armor": 16.0,
+      "damage": 6.0,
+      "damage_max": 6.0,
+      "cooldown_ticks": 60,
+      "range": 12.0,
+      "dps_estimate": 2.0,
+      "behavior": "BEHAVIOR_CLOCKWORK_BARRACKS",
+      "page": "turrets/clockwork_barracks/",
+      "recipe": [
+        {
+          "item": "minecraft:stone_bricks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:shield",
+          "count": 2
+        },
+        {
+          "item": "minecraft:iron_sword",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "spike_factory",
+      "name_zh": "路障钉刺工厂",
+      "name_en": "Spike Factory",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 36.0,
+      "armor": 14.0,
+      "damage": 4.0,
+      "damage_max": 4.0,
+      "cooldown_ticks": 55,
+      "range": 7.0,
+      "dps_estimate": 1.45,
+      "behavior": "BEHAVIOR_SPIKE_FACTORY",
+      "page": "turrets/spike_factory/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_bars",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 3
+        },
+        {
+          "item": "minecraft:hopper",
+          "count": 2
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "eagle_artillery",
+      "name_zh": "天鹰火炮",
+      "name_en": "Eagle Artillery",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 4,
+      "hp": 120.0,
+      "armor": 24.0,
+      "damage": 28.0,
+      "damage_max": 84.0,
+      "cooldown_ticks": 130,
+      "range": 48.0,
+      "dps_estimate": 12.92,
+      "behavior": "BEHAVIOR_EAGLE_ARTILLERY",
+      "page": "turrets/eagle_artillery/",
+      "recipe": [
+        {
+          "item": "minecraft:obsidian",
+          "count": 3
+        },
+        {
+          "item": "minecraft:gold_block",
+          "count": 2
+        },
+        {
+          "item": "minecraft:firework_rocket",
+          "count": 2
+        },
+        {
+          "item": "minecraft:nether_star",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "eagle_artillery_level2",
+      "name_zh": "天鹰火炮 II（星辉神鹰）",
+      "name_en": "Eagle Artillery Lv.2 (Astral God-Eagle)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "friendly",
+      "tier": 5,
+      "hp": 180.0,
+      "armor": 30.0,
+      "damage": 38.0,
+      "damage_max": 152.0,
+      "cooldown_ticks": 110,
+      "range": 54.0,
+      "dps_estimate": 27.64,
+      "behavior": "BEHAVIOR_EAGLE_ARTILLERY",
+      "page": "turrets/eagle_artillery_level2/",
+      "recipe": [
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:amethyst_block",
+          "count": 2
+        },
+        {
+          "item": "minecraft:crying_obsidian",
+          "count": 2
+        },
+        {
+          "item": "minecraft:nether_star",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:eagle_artillery_placer",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "magnetic_disarmer",
+      "name_zh": "磁力剥甲塔",
+      "name_en": "Magnetic Disarmer",
+      "faction": "electric",
+      "faction_zh": "电弧 / 等离子",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 36.0,
+      "armor": 16.0,
+      "damage": 5.0,
+      "damage_max": 15.0,
+      "cooldown_ticks": 70,
+      "range": 13.0,
+      "dps_estimate": 4.29,
+      "behavior": "BEHAVIOR_MAGNETIC_DISARMER",
+      "page": "turrets/magnetic_disarmer/",
+      "recipe": [
+        {
+          "item": "minecraft:deepslate_bricks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 1
+        },
+        {
+          "item": "minecraft:lapis_block",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "alchemist_brew_tower",
+      "name_zh": "炼金蒸馏塔",
+      "name_en": "Alchemist Brew Tower",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 2,
+      "hp": 48.0,
+      "armor": 14.0,
+      "damage": 4.0,
+      "damage_max": 4.0,
+      "cooldown_ticks": 75,
+      "range": 10.0,
+      "dps_estimate": 1.07,
+      "behavior": "BEHAVIOR_ALCHEMIST_BREW",
+      "page": "turrets/alchemist_brew_tower/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_block",
+          "count": 3
+        },
+        {
+          "item": "minecraft:brewing_stand",
+          "count": 2
+        },
+        {
+          "item": "minecraft:gold_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:glowstone_dust",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "tactical_radar_tower",
+      "name_zh": "战术雷达塔",
+      "name_en": "Tactical Radar Tower",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "friendly",
+      "tier": 3,
+      "hp": 60.0,
+      "armor": 18.0,
+      "damage": 0.0,
+      "damage_max": 0.0,
+      "cooldown_ticks": 30,
+      "range": 11.0,
+      "dps_estimate": 0.0,
+      "behavior": "BEHAVIOR_TACTICAL_RADAR",
+      "page": "turrets/tactical_radar_tower/",
+      "recipe": [
+        {
+          "item": "minecraft:deepslate_bricks",
+          "count": 3
+        },
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:ender_eye",
+          "count": 2
+        },
+        {
+          "item": "minecraft:redstone_block",
+          "count": 1
+        },
+        {
+          "item": "silence_turrets:driving_core_3",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "modified_firework_launcher",
+      "name_zh": "被改装的烟花发射器（敌对）",
+      "name_en": "Modified Firework Launcher (Hostile)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "hostile",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 12.0,
+      "damage": 6.0,
+      "damage_max": 6.0,
+      "cooldown_ticks": 55,
+      "range": 18.0,
+      "dps_estimate": 2.18,
+      "behavior": "BEHAVIOR_FIREWORK_AOE",
+      "page": "turrets/modified_firework_launcher/",
+      "recipe": []
+    },
+    {
+      "id": "modified_amethyst_cannon",
+      "name_zh": "被改装的紫水晶加农炮（敌对）",
+      "name_en": "Modified Amethyst Cannon (Hostile)",
+      "faction": "nether",
+      "faction_zh": "下界 / 灵魂",
+      "kind": "hostile",
+      "tier": 3,
+      "hp": 40.0,
+      "armor": 16.0,
+      "damage": 2.5,
+      "damage_max": 2.5,
+      "cooldown_ticks": 60,
+      "range": 18.0,
+      "dps_estimate": 0.83,
+      "behavior": "BEHAVIOR_AMETHYST_CANNON",
+      "page": "turrets/modified_amethyst_cannon/",
+      "recipe": []
+    },
+    {
+      "id": "modified_sentry_gun",
+      "name_zh": "被改装的哨戒炮（敌对）",
+      "name_en": "Modified Sentry Gun (Hostile)",
+      "faction": "driving",
+      "faction_zh": "驱动 / 机械",
+      "kind": "hostile",
+      "tier": 2,
+      "hp": 28.0,
+      "armor": 12.0,
+      "damage": 3.0,
+      "damage_max": 4.0,
+      "cooldown_ticks": 30,
+      "range": 17.0,
+      "dps_estimate": 2.67,
+      "behavior": "BEHAVIOR_SENTRY_GUN",
+      "page": "turrets/modified_sentry_gun/",
+      "recipe": []
+    },
+    {
+      "id": "test_robot",
+      "name_zh": "测试机器人（DPS木桩）",
+      "name_en": "Test Robot (DPS Dummy)",
+      "faction": "support",
+      "faction_zh": "支援 / 光环",
+      "kind": "dummy",
+      "tier": 1,
+      "hp": 200.0,
+      "armor": 0.0,
+      "damage": 0.0,
+      "damage_max": 0.0,
+      "cooldown_ticks": 200,
+      "range": 0.0,
+      "dps_estimate": 0.0,
+      "behavior": "BEHAVIOR_JAMMER",
+      "page": "turrets/test_robot/",
+      "recipe": [
+        {
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "item": "minecraft:armor_stand",
+          "count": 2
+        },
+        {
+          "item": "minecraft:target",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
