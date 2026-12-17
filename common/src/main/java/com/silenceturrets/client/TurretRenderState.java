@@ -5,6 +5,7 @@ import com.silenceturrets.turret.data.TurretDefinitions;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -40,4 +41,7 @@ public class TurretRenderState extends LivingEntityRenderState {
     public float overlayInnerRadius = 0.0F;
     public int overlayOuterColor = 0xFF4EE2EC;
     public int overlayInnerColor = 0xFFFF5C6A;
+
+    // Magnetic Disarmer hovering stripped enemy equipment (3D spin + containment halo)
+    public final ItemStackRenderState magnetHeldItemState = new ItemStackRenderState();
 }

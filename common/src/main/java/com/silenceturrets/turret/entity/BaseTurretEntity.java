@@ -62,6 +62,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -113,6 +114,8 @@ public class BaseTurretEntity extends PathfinderMob {
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_LOOT_COUNT =
             SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> DATA_MAGNET_ITEM =
+            SynchedEntityData.defineId(BaseTurretEntity.class, EntityDataSerializers.ITEM_STACK);
 
     public static final int EAGLE_STATE_DORMANT = 0;
     public static final int EAGLE_STATE_AWAKENING = 1;
@@ -147,6 +150,9 @@ public class BaseTurretEntity extends PathfinderMob {
         }
     };
     private final List<PendingLootCapture> pendingLootCaptures = new ArrayList<>();
+    private ItemStack magnetHeldItem = ItemStack.EMPTY;
+    private int magnetDigestTicks = 0;
+    private float magnetShrapnelDamage = 0.0F;
 
     private static final class PendingLootCapture {
         final Vec3 pos;
@@ -252,6 +258,7 @@ public class BaseTurretEntity extends PathfinderMob {
         builder.define(DATA_SLOT_SUMMARY, ",,,");
         builder.define(DATA_SUGAR_BOOST, 0.0F);
         builder.define(DATA_LOOT_COUNT, 0);
+        builder.define(DATA_MAGNET_ITEM, ItemStack.EMPTY);
     }
 
     @Override
@@ -931,6 +938,9 @@ public class BaseTurretEntity extends PathfinderMob {
                 }
             }
             tickLootLogistics(serverLevel);
+            if (!magnetHeldItem.isEmpty()) {
+                tickMagnetDigest(serverLevel, stats);
+            }
         }
 
         // Tick module & armor periodic hooks
@@ -2015,6 +2025,109 @@ public class BaseTurretEntity extends PathfinderMob {
         return moved;
     }
 
+    public ItemStack getMagnetHeldItem() {
+        return this.level().isClientSide() ? this.entityData.get(DATA_MAGNET_ITEM) : this.magnetHeldItem;
+    }
+
+    /**
+     * Captures a freshly stripped piece of enemy equipment for the Magnetic Disarmer's iconic
+     * 2-second hovering electromagnetic charge -> shrapnel burst -> battle-worn storage pipeline.
+     */
+    public void captureMagnetEquipment(ServerLevel level, ItemStack stripped, float shrapnelDmg) {
+        if (stripped == null || stripped.isEmpty()) {
+            return;
+        }
+        if (this.magnetHeldItem.isEmpty()) {
+            this.magnetHeldItem = stripped.copy();
+            this.magnetDigestTicks = 40; // 2.0 seconds dramatic hover & charge!
+            this.magnetShrapnelDamage = Math.max(4.0F, shrapnelDmg);
+            this.entityData.set(DATA_MAGNET_ITEM, this.magnetHeldItem.copy());
+        } else {
+            // Already hovering an item (e.g. multishot): immediately store extra battle-worn gear!
+            storeStrippedEquipment(level, stripped.copy());
+        }
+    }
+
+    private void tickMagnetDigest(ServerLevel level, TurretStatsSnapshot stats) {
+        if (this.magnetHeldItem.isEmpty()) {
+            return;
+        }
+        if (this.tickCount % 4 == 0) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                    this.getX(), this.getY() + 1.48, this.getZ(),
+                    3, 0.24, 0.14, 0.24, 0.04);
+        }
+        this.magnetDigestTicks--;
+        if (this.magnetDigestTicks > 0) {
+            return;
+        }
+
+        ItemStack finished = this.magnetHeldItem.copy();
+        float shrapnelDmg = this.magnetShrapnelDamage;
+        this.magnetHeldItem = ItemStack.EMPTY;
+        this.magnetShrapnelDamage = 0.0F;
+        this.entityData.set(DATA_MAGNET_ITEM, ItemStack.EMPTY);
+
+        // 1. Trigger electromagnetic shrapnel shockwave aimed at nearest hostile within range (or around turret)
+        Vec3 hoverPos = this.position().add(0.0, 1.48, 0.0);
+        AABB searchArea = this.getBoundingBox().inflate(Math.max(5.0, stats.range()));
+        LivingEntity focus = level.getEntitiesOfClass(LivingEntity.class, searchArea,
+                        e -> e.isAlive() && (e instanceof Enemy || (e instanceof BaseTurretEntity bt && bt.getDefinition().hostile())))
+                .stream()
+                .min(java.util.Comparator.comparingDouble(this::distanceToSqr))
+                .orElse(null);
+        Vec3 blastCenter = focus != null ? focus.getBoundingBox().getCenter() : hoverPos;
+        if (focus != null) {
+            for (int step = 1; step <= 8; step++) {
+                Vec3 pt = hoverPos.lerp(blastCenter, step / 8.0);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 2, 0.05, 0.05, 0.05, 0.02);
+            }
+        }
+        level.sendParticles(ParticleTypes.CRIT, blastCenter.x, blastCenter.y, blastCenter.z, 14, 0.75, 0.45, 0.75, 0.12);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, blastCenter.x, blastCenter.y, blastCenter.z, 18, 0.9, 0.5, 0.9, 0.14);
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, BlockPos.containing(blastCenter), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.45F, 1.65F);
+        }
+        AABB blastArea = new AABB(blastCenter, blastCenter).inflate(3.8);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, blastArea,
+                e -> e.isAlive() && (e instanceof Enemy || (e instanceof BaseTurretEntity bt && bt.getDefinition().hostile())))) {
+            if (victim.position().distanceToSqr(blastCenter) > 3.8 * 3.8) {
+                continue;
+            }
+            victim.setInvulnerableTime(0);
+            if (victim.hurtServer(level, level.damageSources().lightningBolt(), shrapnelDmg)) {
+                if (ModContent.PARALYSIS != null) {
+                    victim.addEffect(new MobEffectInstance(ModContent.PARALYSIS, 25, 0));
+                }
+                ElementalReactionHandler.tryReact(level, this, victim, shrapnelDmg, ElementalReactionHandler.Element.ELECTRIC);
+                if (!victim.isAlive()) {
+                    onTurretKill(level, victim);
+                }
+            }
+        }
+
+        // 2. Store battle-worn stripped equipment (or vaporized nuggets when disabled in config)
+        storeStrippedEquipment(level, finished);
+    }
+
+    private void storeStrippedEquipment(ServerLevel level, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        if (TurretConfig.magneticDisarmerStoreEquipment()) {
+            if (stack.isDamageableItem() && stack.getMaxDamage() > 4) {
+                int minWear = Math.round(stack.getMaxDamage() * (0.40F + this.random.nextFloat() * 0.35F));
+                int nextDmg = Math.min(stack.getMaxDamage() - 1, Math.max(stack.getDamageValue(), minWear));
+                stack.setDamageValue(nextDmg);
+            }
+            storeLoot(level, stack, true);
+        } else {
+            String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            Item nugget = path.contains("gold") ? Items.GOLD_NUGGET : Items.IRON_NUGGET;
+            storeLoot(level, new ItemStack(nugget, 1 + this.random.nextInt(2)), true);
+        }
+    }
+
     @Nullable
     private Item pickRandomTechShard() {
         return switch (this.random.nextInt(5)) {
@@ -2063,6 +2176,11 @@ public class BaseTurretEntity extends PathfinderMob {
             }
         }
 
+        if (!magnetHeldItem.isEmpty()) {
+            this.spawnAtLocation(level, magnetHeldItem.copy(), 0.5F);
+            magnetHeldItem = ItemStack.EMPTY;
+            this.entityData.set(DATA_MAGNET_ITEM, ItemStack.EMPTY);
+        }
         // Always drop any remaining buffered loot cleanly so items are never lost on pack/destruction
         for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
             ItemStack loot = lootBuffer.removeItemNoUpdate(i);
@@ -2325,6 +2443,12 @@ public class BaseTurretEntity extends PathfinderMob {
             lootItems.set(i, lootBuffer.getItem(i));
         }
         ContainerHelper.saveAllItems(output.child("LootBuffer"), lootItems, false);
+        if (!magnetHeldItem.isEmpty()) {
+            NonNullList<ItemStack> magList = NonNullList.withSize(1, magnetHeldItem);
+            ContainerHelper.saveAllItems(output.child("MagnetHeld"), magList, false);
+            output.putInt("MagnetDigestTicks", magnetDigestTicks);
+            output.putFloat("MagnetShrapnelDmg", magnetShrapnelDamage);
+        }
     }
 
     @Override
@@ -2359,6 +2483,12 @@ public class BaseTurretEntity extends PathfinderMob {
         for (int i = 0; i < LOOT_BUFFER_SIZE; i++) {
             lootBuffer.setItem(i, lootItems.get(i));
         }
+        NonNullList<ItemStack> magList = NonNullList.withSize(1, ItemStack.EMPTY);
+        input.child("MagnetHeld").ifPresent(sub -> ContainerHelper.loadAllItems(sub, magList));
+        this.magnetHeldItem = magList.get(0);
+        this.magnetDigestTicks = input.getIntOr("MagnetDigestTicks", 0);
+        this.magnetShrapnelDamage = input.getFloatOr("MagnetShrapnelDmg", 6.0F);
+        this.entityData.set(DATA_MAGNET_ITEM, this.magnetHeldItem.copy());
         syncSlotSummary();
         syncLootCount();
         this.statsDirty = true;

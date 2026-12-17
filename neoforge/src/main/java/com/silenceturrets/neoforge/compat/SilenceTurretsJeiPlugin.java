@@ -77,5 +77,9 @@ public final class SilenceTurretsJeiPlugin implements IModPlugin {
         if (radar != null) {
             registration.addIngredientInfo(radar.get(), Component.translatable("jei.silence_turrets.tactical_radar"));
         }
+        var magnet = ModContent.TURRET_PLACERS.get(TurretDefinitions.MAGNETIC_DISARMER.id());
+        if (magnet != null) {
+            registration.addIngredientInfo(magnet.get(), Component.translatable("jei.silence_turrets.magnetic_disarmer"));
+        }
     }
 }

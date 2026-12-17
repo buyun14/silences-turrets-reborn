@@ -2,6 +2,7 @@ package com.silenceturrets.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.client.ui.ClientTacticalState;
@@ -22,12 +23,15 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -106,10 +110,12 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
 
     private final Map<Identifier, DynamicTurretModel> models = new HashMap<>();
     private final DynamicTurretModel fallbackModel;
+    private final ItemModelResolver itemModelResolver;
 
     public BaseTurretRenderer(EntityRendererProvider.Context context) {
         super(context, bakeFallback(context), 0.5F);
         this.fallbackModel = this.model;
+        this.itemModelResolver = context.getItemModelResolver();
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
             this.models.put(entry.id(), new DynamicTurretModel(
                     context.bakeLayer(entry.layer()),
@@ -244,6 +250,12 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         }
         state.infernoEyeHeight = entity.getInfernoEyeHeight();
         state.specialState = entity.getSpecialState();
+        ItemStack magnetItem = entity.getMagnetHeldItem();
+        if (!magnetItem.isEmpty()) {
+            this.itemModelResolver.updateForLiving(state.magnetHeldItemState, magnetItem, ItemDisplayContext.GROUND, entity);
+        } else {
+            state.magnetHeldItemState.clear();
+        }
         state.infernoBeamTargets.clear();
         if (inferno) {
             String csv = entity.getInfernoTargetsCsv();
@@ -292,6 +304,44 @@ public class BaseTurretRenderer extends MobRenderer<BaseTurretEntity, TurretRend
         if (state.showRangeOverlay && state.overlayOuterRadius > 0.5F) {
             submitRangeOverlayRings(state, poseStack, collector);
         }
+        if (!state.magnetHeldItemState.isEmpty()) {
+            submitMagnetHeldItem(state, poseStack, collector);
+        }
+    }
+
+    /**
+     * Renders the Magnetic Disarmer's captured enemy equipment hovering & spinning rapidly above
+     * its horseshoe magnet tips, framed by a crackling purple-cyan electromagnetic containment ring!
+     */
+    private void submitMagnetHeldItem(TurretRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+        float t = state.ageInTicks;
+        float bobY = 1.48F + 0.08F * Mth.sin(t * 0.22F);
+
+        // 1. 3D spinning captured helmet / weapon / crossbow / shield
+        poseStack.pushPose();
+        poseStack.translate(0.0F, bobY, 0.0F);
+        poseStack.rotateDegrees(Axis.YP, t * 11.5F);
+        poseStack.rotateDegrees(Axis.XP, 18.0F * Mth.sin(t * 0.17F));
+        poseStack.rotateDegrees(Axis.ZP, 14.0F * Mth.cos(t * 0.13F));
+        poseStack.scale(1.25F, 1.25F, 1.25F);
+        state.magnetHeldItemState.submit(poseStack, collector, 0x00F000F0, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        poseStack.popPose();
+
+        // 2. Crackling purple-cyan electromagnetic containment halo around the trapped gear
+        poseStack.pushPose();
+        poseStack.translate(0.0F, bobY, 0.0F);
+        collector.order(2).submitCustomGeometry(poseStack, RenderTypes.beaconBeam(INFERNO_BEAM_TEX, true), (pose, consumer) -> {
+            int segs = 24;
+            float rot = t * 0.14F;
+            for (int i = 0; i < segs; i++) {
+                float a0 = rot + (i / (float) segs) * Mth.TWO_PI;
+                float a1 = rot + ((i + 1) / (float) segs) * Mth.TWO_PI;
+                boolean alt = (i & 1) == 0;
+                emitGroundRingQuad(pose, consumer, a0, a1, 0.36F, 0.44F, 0.0F,
+                        alt ? 196 : 78, alt ? 108 : 228, 255, 195);
+            }
+        });
+        poseStack.popPose();
     }
 
     /**
