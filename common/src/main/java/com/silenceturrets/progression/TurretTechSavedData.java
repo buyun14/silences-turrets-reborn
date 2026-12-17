@@ -30,21 +30,24 @@ public final class TurretTechSavedData extends SavedData {
     private int healthLevels;
     private int healHundredths;
     private int rangeBonus;
+    private boolean lootSiphonUnlocked;
     private int revision;
     private int lastSyncedRevision = -1;
 
     public TurretTechSavedData() {
-        this(0L, 0, 0, 0, 0, 0);
+        this(0L, 0, 0, 0, 0, 0, false);
     }
 
     private TurretTechSavedData(long killCount, int damageBonusPercent, int speedBonusPercent,
-                                int healthLevels, int healHundredths, int rangeBonus) {
+                                int healthLevels, int healHundredths, int rangeBonus,
+                                boolean lootSiphonUnlocked) {
         this.killCount = Math.max(0L, killCount);
         this.damageBonusPercent = Math.max(0, damageBonusPercent);
         this.speedBonusPercent = Math.max(0, speedBonusPercent);
         this.healthLevels = Math.max(0, healthLevels);
         this.healHundredths = Math.max(0, healHundredths);
         this.rangeBonus = Math.max(0, rangeBonus);
+        this.lootSiphonUnlocked = lootSiphonUnlocked;
     }
 
     public static TurretTechSavedData load(CompoundTag tag) {
@@ -54,7 +57,8 @@ public final class TurretTechSavedData extends SavedData {
                 tag.getInt("speed_bonus_percent"),
                 tag.getInt("health_levels"),
                 tag.getInt("heal_hundredths"),
-                tag.getInt("range_bonus")
+                tag.getInt("range_bonus"),
+                tag.getBoolean("loot_siphon_unlocked")
         );
     }
 
@@ -66,6 +70,7 @@ public final class TurretTechSavedData extends SavedData {
         tag.putInt("health_levels", this.healthLevels);
         tag.putInt("heal_hundredths", this.healHundredths);
         tag.putInt("range_bonus", this.rangeBonus);
+        tag.putBoolean("loot_siphon_unlocked", this.lootSiphonUnlocked);
         return tag;
     }
 
@@ -189,14 +194,28 @@ public final class TurretTechSavedData extends SavedData {
         return true;
     }
 
+    public boolean lootSiphonUnlocked() {
+        return lootSiphonUnlocked;
+    }
+
+    public boolean unlockLootSiphon() {
+        if (this.lootSiphonUnlocked) {
+            return false;
+        }
+        this.lootSiphonUnlocked = true;
+        markChanged();
+        return true;
+    }
+
     public int lastSyncedRevision() {
         return this.lastSyncedRevision;
     }
 
     public static TurretTechSavedData fromClientSync(long killCount, int damageBonusPercent, int speedBonusPercent,
-                                                     int healthLevels, int healHundredths, int rangeBonus, int revision) {
+                                                     int healthLevels, int healHundredths, int rangeBonus,
+                                                     boolean lootSiphonUnlocked, int revision) {
         TurretTechSavedData data = new TurretTechSavedData(killCount, damageBonusPercent, speedBonusPercent,
-                healthLevels, healHundredths, rangeBonus);
+                healthLevels, healHundredths, rangeBonus, lootSiphonUnlocked);
         data.revision = revision;
         data.lastSyncedRevision = revision;
         return data;

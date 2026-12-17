@@ -2,6 +2,7 @@ package com.silenceturrets.fabric.client;
 
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
+import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
@@ -24,6 +25,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
@@ -52,6 +54,8 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
+
+        BlockEntityRenderers.register(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
 
         EntityRendererRegistry.register(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
         EntityRendererRegistry.register(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);

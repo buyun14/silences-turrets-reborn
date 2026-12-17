@@ -43,30 +43,37 @@ public final class TurretStatsBuilder {
     public boolean arcanePrism = false;
     public boolean thermalCore = false;
     public boolean swarmHive = false;
+    public boolean lootSiphon = false;
 
     public TurretStatsSnapshot build(TurretDefinition def, TurretTechSavedData tech) {
-        double techDamageMult = tech.damageMultiplier();
-        double techSpeedMult = tech.attackSpeedMultiplier();
-        double techHealthBonus = tech.healthBonus();
-        double techHealPerSec = tech.healPerSecond();
-        double techRangeBonus = tech.rangeBonus();
+        // Hostile turrets and training dummies MUST NEVER inherit player global tech progression or friendly config scaling!
+        boolean applyFriendlyTech = !def.hostile() && !def.trainingDummy();
+        double techDamageMult = applyFriendlyTech ? tech.damageMultiplier() : 1.0;
+        double techSpeedMult = applyFriendlyTech ? tech.attackSpeedMultiplier() : 1.0;
+        double techHealthBonus = applyFriendlyTech ? tech.healthBonus() : 0.0;
+        double techHealPerSec = applyFriendlyTech ? tech.healPerSecond() : 0.0;
+        double techRangeBonus = applyFriendlyTech ? tech.rangeBonus() : 0.0;
 
-        double finalDamage = Math.max(0.1, def.baseDamage() * techDamageMult * TurretConfig.globalDamageMultiplier()
+        double cfgDamageMult = def.hostile() ? 1.0 : TurretConfig.globalDamageMultiplier();
+        double cfgSpeedMult = def.hostile() ? 1.0 : TurretConfig.globalAttackSpeedMultiplier();
+        double cfgHealthMult = def.hostile() ? 1.0 : TurretConfig.globalHealthMultiplier();
+
+        double finalDamage = Math.max(0.1, def.baseDamage() * techDamageMult * cfgDamageMult
                 * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
-        double finalMaxDamage = Math.max(finalDamage, def.maxDamage() * techDamageMult * TurretConfig.globalDamageMultiplier()
-                * Math.max(0.1, 1.0 + additiveDamage) * multDamage);
+        double finalMaxDamage = Math.max(finalDamage, def.maxDamage() * techDamageMult * cfgDamageMult)
+                * Math.max(0.1, 1.0 + additiveDamage) * multDamage;
 
         // Exact diminishing-slowdown speed formula from Dj1Procedure
         double rawSpeed = techSpeedMult + additiveSpeed;
         if (rawSpeed < 1.0) {
             rawSpeed = 1.0 / Math.max(0.25, 2.0 - rawSpeed);
         }
-        double effectiveSpeedMult = Math.max(0.1, rawSpeed * multSpeed * TurretConfig.globalAttackSpeedMultiplier());
+        double effectiveSpeedMult = Math.max(0.1, rawSpeed * multSpeed * cfgSpeedMult);
         int effectiveCooldown = Math.max(3, (int) Math.round(def.baseCooldownTicks() / effectiveSpeedMult));
 
         double effectiveRange = Math.max(2.0, def.baseRange() + techRangeBonus + bonusRange);
-        double effectiveMaxHp = Math.max(4.0, (def.baseHealth() + techHealthBonus + bonusMaxHealth) * TurretConfig.globalHealthMultiplier());
-        double effectiveHealPerSec = Math.max(0.0, techHealPerSec + bonusHealPerSecond);
+        double effectiveMaxHp = Math.max(4.0, (def.baseHealth() + techHealthBonus + bonusMaxHealth) * cfgHealthMult);
+        double effectiveHealPerSec = applyFriendlyTech ? Math.max(0.0, techHealPerSec + bonusHealPerSecond) : 0.0;
         double clampedProtection = Math.min(0.80, Math.max(0.0, protectionPercent));
 
         return new TurretStatsSnapshot(
@@ -102,7 +109,8 @@ public final class TurretStatsBuilder {
                 cryoInferno,
                 arcanePrism,
                 thermalCore,
-                swarmHive
+                swarmHive,
+                applyFriendlyTech && lootSiphon
         );
     }
 }

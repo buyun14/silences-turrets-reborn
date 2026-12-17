@@ -10,7 +10,8 @@ import net.minecraft.resources.ResourceLocation;
  * (no CustomPacketPayload).
  */
 public record SyncTechPayload(long killCount, int damageBonusPercent, int speedBonusPercent,
-                              int healthLevels, int healHundredths, int rangeBonus, int revision) {
+                              int healthLevels, int healHundredths, int rangeBonus, int revision,
+                              boolean lootSiphonUnlocked) {
     public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("sync_tech");
 
     public void encode(FriendlyByteBuf buf) {
@@ -21,6 +22,7 @@ public record SyncTechPayload(long killCount, int damageBonusPercent, int speedB
         buf.writeVarInt(this.healHundredths);
         buf.writeVarInt(this.rangeBonus);
         buf.writeVarInt(this.revision);
+        buf.writeBoolean(this.lootSiphonUnlocked);
     }
 
     public static SyncTechPayload decode(FriendlyByteBuf buf) {
@@ -31,7 +33,8 @@ public record SyncTechPayload(long killCount, int damageBonusPercent, int speedB
         int heal = buf.readVarInt();
         int range = buf.readVarInt();
         int revision = buf.readVarInt();
-        return new SyncTechPayload(killCount, damage, speed, health, heal, range, revision);
+        boolean lootSiphonUnlocked = buf.readBoolean();
+        return new SyncTechPayload(killCount, damage, speed, health, heal, range, revision, lootSiphonUnlocked);
     }
 
     public static SyncTechPayload from(TurretTechSavedData data) {
@@ -42,17 +45,18 @@ public record SyncTechPayload(long killCount, int damageBonusPercent, int speedB
                 data.healthLevels(),
                 data.healHundredths(),
                 data.rangeBonus(),
-                data.revision());
+                data.revision(),
+                data.lootSiphonUnlocked());
     }
 
     public static void handleClient(SyncTechPayload payload) {
-        TurretTechSavedData.fromClientSync(
+        com.silenceturrets.progression.ClientTechCache.update(
                 payload.killCount(),
                 payload.damageBonusPercent(),
                 payload.speedBonusPercent(),
                 payload.healthLevels(),
                 payload.healHundredths(),
                 payload.rangeBonus(),
-                payload.revision());
+                payload.lootSiphonUnlocked());
     }
 }

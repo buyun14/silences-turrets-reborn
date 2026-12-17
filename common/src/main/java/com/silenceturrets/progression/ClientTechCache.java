@@ -13,12 +13,13 @@ public final class ClientTechCache {
     }
 
     public static void update(long killCount, int damageBonusPercent, int speedBonusPercent,
-                              int healthLevels, int healHundredths, int rangeBonus) {
+                              int healthLevels, int healHundredths, int rangeBonus,
+                              boolean lootSiphonUnlocked) {
         int nextRev = clientRevision + 1;
         clientRevision = nextRev;
         cached = TurretTechSavedData.fromClientSync(
                 killCount, damageBonusPercent, speedBonusPercent,
-                healthLevels, healHundredths, rangeBonus, nextRev
+                healthLevels, healHundredths, rangeBonus, lootSiphonUnlocked, nextRev
         );
     }
 

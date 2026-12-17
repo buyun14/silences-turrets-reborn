@@ -2,18 +2,16 @@ package com.silenceturrets.fabric;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
-import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.ArmoryLogisticsBlock;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
-import com.silenceturrets.block.LaboratoryBlock;
-import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
-import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
-import com.silenceturrets.block.VarietyStoreBlock;
-import com.silenceturrets.block.VendingMachineBlock;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
@@ -177,23 +175,15 @@ public final class SilenceTurretsFabric implements ModInitializer {
         // Blocks (16)
         TurretBaseBlock turretBase = block("turret_base", TurretBaseBlock::new,
                 p -> p.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
-        CoreUpgradeTableBlock coreTable = block("core_upgrade_table", CoreUpgradeTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
-        MaintenanceStationBlock maintStation = block("maintenance_station", MaintenanceStationBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
+        TacticalTerminalBlock tacticalTerminal = block("tactical_terminal", TacticalTerminalBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 9));
+        ArmoryLogisticsBlock armoryBench = block("armory_logistics_bench", ArmoryLogisticsBlock::new,
+                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 7));
         TeslaTowerBlock teslaTower = block("tesla_electric_tower", TeslaTowerBlock::new,
                 p -> p.strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8));
         TrapCopperBulbBlock trapBulb = block("trap_copper_bulb", TrapCopperBulbBlock::new,
                 p -> p.strength(3.0F, 6.0F).sound(SoundType.COPPER)
                         .lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0));
-        VendingMachineBlock vendingMachine = block("vending_machine", VendingMachineBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
-        VarietyStoreBlock varietyStore = block("variety_store", VarietyStoreBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.WOOD));
-        ResearchTableBlock researchTable = block("research_table", ResearchTableBlock::new,
-                p -> p.strength(3.5F, 6.0F).sound(SoundType.METAL));
-        LaboratoryBlock laboratory = block("laboratory", LaboratoryBlock::new,
-                p -> p.strength(4.0F, 6.0F).sound(SoundType.METAL));
         ProjectileCatalystBlock blazeCatalyst = block("blaze_catalyst",
                 p -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, p),
                 p -> p.strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14));
@@ -217,14 +207,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
                 p -> p.strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13));
 
         ModContent.TURRET_BASE_BLOCK = () -> turretBase;
-        ModContent.CORE_UPGRADE_TABLE_BLOCK = () -> coreTable;
-        ModContent.MAINTENANCE_STATION_BLOCK = () -> maintStation;
+        ModContent.TACTICAL_TERMINAL_BLOCK = () -> tacticalTerminal;
+        ModContent.ARMORY_LOGISTICS_BLOCK = () -> armoryBench;
         ModContent.TESLA_TOWER_BLOCK = () -> teslaTower;
         ModContent.TRAP_COPPER_BULB_BLOCK = () -> trapBulb;
-        ModContent.VENDING_MACHINE_BLOCK = () -> vendingMachine;
-        ModContent.VARIETY_STORE_BLOCK = () -> varietyStore;
-        ModContent.RESEARCH_TABLE_BLOCK = () -> researchTable;
-        ModContent.LABORATORY_BLOCK = () -> laboratory;
         ModContent.BLAZE_CATALYST_BLOCK = () -> blazeCatalyst;
         ModContent.SOUL_CATALYST_BLOCK = () -> soulCatalyst;
         ModContent.VOLT_CATALYST_BLOCK = () -> voltCatalyst;
@@ -235,14 +221,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
         // Block Items
         simpleBlockItem("turret_base", turretBase);
-        simpleBlockItem("core_upgrade_table", coreTable);
-        simpleBlockItem("maintenance_station", maintStation);
+        simpleBlockItem("tactical_terminal", tacticalTerminal);
+        simpleBlockItem("armory_logistics_bench", armoryBench);
         simpleBlockItem("tesla_electric_tower", teslaTower);
         simpleBlockItem("trap_copper_bulb", trapBulb);
-        simpleBlockItem("vending_machine", vendingMachine);
-        simpleBlockItem("variety_store", varietyStore);
-        simpleBlockItem("research_table", researchTable);
-        simpleBlockItem("laboratory", laboratory);
         item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p));
         item("soul_catalyst", p -> new CatalystBlockItem(soulCatalyst, p));
         item("volt_catalyst", p -> new CatalystBlockItem(voltCatalyst, p));
@@ -261,6 +243,15 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.TURRET_BASE_BE = () -> baseBe;
         ModContent.TESLA_TOWER_BE = () -> teslaBe;
         ModContent.TRAP_COPPER_BULB_BE = () -> trapBe;
+        BlockEntityType<ArmoryLogisticsBlockEntity> armoryBe = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                SilenceTurrets.id("armory_logistics_bench"),
+                BlockEntityType.Builder.of(ArmoryLogisticsBlockEntity::new, armoryBench).build(null));
+        BlockEntityType<CatalystFieldBlockEntity> catalystFieldBe = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+                SilenceTurrets.id("catalyst_field"),
+                BlockEntityType.Builder.of(CatalystFieldBlockEntity::new,
+                        blazeCatalyst, soulCatalyst, voltCatalyst, frostCatalyst).build(null));
+        ModContent.ARMORY_LOGISTICS_BE = () -> armoryBe;
+        ModContent.CATALYST_FIELD_BE = () -> catalystFieldBe;
 
         // Entities (10)
         EntityType<BaseTurretEntity> turretEntity = entity("turret", BaseTurretEntity::new, 0.85F, 1.15F, 64, 2);
@@ -391,6 +382,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.BLOOD_MAGIC_1 = supplier(item("blood_magic_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
             b.additiveDamage += 0.15;
             b.lifesteal += 2.5;
+        }, false, p)));
+        ModContent.SCAVENGER_CHIP = supplier(item("scavenger_chip", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.lootSiphon = true;
+            b.techDropMultiplier *= 1.15;
         }, false, p)));
         ModContent.LARGE_FIREWORKS_1 = supplier(item("large_fireworks_1", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.largeFireworksBonus += 2.0, false, p)));
         ModContent.LARGE_FIREWORKS_2 = supplier(item("large_fireworks_2", p -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> b.largeFireworksBonus += 3.2, false, p)));

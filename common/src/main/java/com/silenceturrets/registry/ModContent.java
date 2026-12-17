@@ -1,13 +1,15 @@
 package com.silenceturrets.registry;
 
 import com.silenceturrets.SilenceTurrets;
-import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.ArmoryLogisticsBlock;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
-import com.silenceturrets.block.MaintenanceStationBlock;
+import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
@@ -57,14 +59,10 @@ public final class ModContent {
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
-    public static Supplier<CoreUpgradeTableBlock> CORE_UPGRADE_TABLE_BLOCK;
-    public static Supplier<MaintenanceStationBlock> MAINTENANCE_STATION_BLOCK;
+    public static Supplier<TacticalTerminalBlock> TACTICAL_TERMINAL_BLOCK;
+    public static Supplier<ArmoryLogisticsBlock> ARMORY_LOGISTICS_BLOCK;
     public static Supplier<TeslaTowerBlock> TESLA_TOWER_BLOCK;
     public static Supplier<TrapCopperBulbBlock> TRAP_COPPER_BULB_BLOCK;
-    public static Supplier<Block> VENDING_MACHINE_BLOCK;
-    public static Supplier<Block> VARIETY_STORE_BLOCK;
-    public static Supplier<Block> RESEARCH_TABLE_BLOCK;
-    public static Supplier<Block> LABORATORY_BLOCK;
     public static Supplier<Block> BLAZE_CATALYST_BLOCK;
     public static Supplier<Block> SOUL_CATALYST_BLOCK;
     public static Supplier<Block> VOLT_CATALYST_BLOCK;
@@ -74,6 +72,8 @@ public final class ModContent {
     public static Supplier<DefenseRaidBeaconBlock> DEFENSE_RAID_BEACON_BLOCK;
 
     public static Supplier<BlockEntityType<TurretBaseBlockEntity>> TURRET_BASE_BE;
+    public static Supplier<BlockEntityType<ArmoryLogisticsBlockEntity>> ARMORY_LOGISTICS_BE;
+    public static Supplier<BlockEntityType<CatalystFieldBlockEntity>> CATALYST_FIELD_BE;
     public static Supplier<BlockEntityType<TeslaTowerBlockEntity>> TESLA_TOWER_BE;
     public static Supplier<BlockEntityType<TrapCopperBulbBlockEntity>> TRAP_COPPER_BULB_BE;
 
@@ -145,6 +145,7 @@ public final class ModContent {
     public static Supplier<Item> SOUL_CONTAINER_1;
     public static Supplier<Item> BLOOD_MAGIC_1;
     public static Supplier<Item> LARGE_FIREWORKS_1;
+    public static Supplier<Item> SCAVENGER_CHIP;
     public static Supplier<Item> LARGE_FIREWORKS_2;
     public static Supplier<Item> CRYO_PRISM;
     public static Supplier<Item> ARCANE_PRISM;

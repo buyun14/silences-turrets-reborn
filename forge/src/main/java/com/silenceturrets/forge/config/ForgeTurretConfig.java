@@ -30,6 +30,7 @@ public final class ForgeTurretConfig {
     public static final ForgeConfigSpec.BooleanValue ENABLE_PASSIVE_REGEN;
     public static final ForgeConfigSpec.DoubleValue TECH_SHARD_DROP_CHANCE;
     public static final ForgeConfigSpec.DoubleValue SOUL_DROP_CHANCE;
+    public static final ForgeConfigSpec.BooleanValue MAGNETIC_DISARMER_STORE_EQUIPMENT;
 
     public static final ForgeConfigSpec.BooleanValue ENABLE_TACTICAL_HUD;
     public static final ForgeConfigSpec.BooleanValue ENABLE_RANGE_OVERLAY;
@@ -80,6 +81,8 @@ public final class ForgeTurretConfig {
                 .defineInRange("techShardDropChance", 0.20, 0.0, 1.0);
         SOUL_DROP_CHANCE = b.comment("Base probability for Nether/Soul turret kills to drop a Soul (default 0.25)")
                 .defineInRange("soulDropChance", 0.25, 0.0, 1.0);
+        MAGNETIC_DISARMER_STORE_EQUIPMENT = b.comment("Magnetic Disarmer stores stripped equipment instead of destroying it")
+                .define("magneticDisarmerStoreEquipment", true);
         b.pop();
 
         b.comment("Client display preferences").push("display");
@@ -113,6 +116,7 @@ public final class ForgeTurretConfig {
                 TECH_SHARD_DROP_CHANCE.get(),
                 SOUL_DROP_CHANCE.get()
         );
+        TurretConfig.updateMagneticDisarmerStoreEquipment(MAGNETIC_DISARMER_STORE_EQUIPMENT.get());
         TurretConfig.updateDisplayPreferences(
                 ENABLE_TACTICAL_HUD.get(),
                 ENABLE_RANGE_OVERLAY.get(),

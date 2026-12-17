@@ -26,12 +26,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Strategy registry implementing all 22 distinct Silence's Turrets combat & support archetypes,
@@ -1648,36 +1653,85 @@ public final class TurretAttackBehaviors {
 
     /**
      * PvZ Magnet-shroom inspired Magnetic Disarmer:
-     * - Pulses electromagnetic shock to strip armor (Frailty IV), interrupt shields (Weakness II),
-     *   and deal bonus lightning damage scaling with the victim's armor value!
+     * - Actually rips metallic/magnetic gear (iron/chainmail/gold/copper/netherite armor & weapons, shields, crossbows)
+     *   off enemy mobs (priority: Offhand Shield -> Mainhand Weapon -> Helmet -> Chest -> Legs -> Boots).
+     * - Equipping Overload Chip or Arcane Prism upgrades it to Full-Spectrum Disarm (also strips bows, diamond, tridents)!
+     * - Stripped items hover spinning above the magnet coils for 2.0s before detonating an electromagnetic shrapnel
+     *   shockwave and routing (battle-worn) into the Turret Loot Buffer / 32m Armory Logistics Bench!
+     * - Against all-metal Hostile Modified Turrets: deals x1.5 armor-piercing electromagnetic damage + 2s Paralysis!
      */
+    private static final EquipmentSlot[] DISARM_PRIORITY = {
+            EquipmentSlot.OFFHAND,
+            EquipmentSlot.MAINHAND,
+            EquipmentSlot.HEAD,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET
+    };
+
     private static boolean magneticDisarmerPulse(ServerLevel level, BaseTurretEntity turret, LivingEntity target, TurretStatsSnapshot stats) {
         double range = stats.range();
         int maxTargets = stats.multishot() ? 6 : 4;
-        Vec3 origin = turret.position().add(0.0, 1.0, 0.0);
+        boolean fullDisarm = stats.paralysisBonus() > 0.0 || stats.arcanePrism();
+        Vec3 origin = turret.position().add(0.0, 1.05, 0.0);
         List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, turret.getBoundingBox().inflate(range),
-                        e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity))
+                        e -> e.isAlive() && (e instanceof Enemy || (e instanceof BaseTurretEntity bt && bt.getDefinition().hostile())))
                 .stream()
-                .sorted(java.util.Comparator.<LivingEntity>comparingInt(LivingEntity::getArmorValue).reversed()
+                .sorted(java.util.Comparator.<LivingEntity>comparingInt(e -> findDisarmSlot(e, fullDisarm) != null ? 0 : 1)
+                        .thenComparing(java.util.Comparator.comparingInt(LivingEntity::getArmorValue).reversed())
                         .thenComparingDouble(turret::distanceToSqr))
                 .limit(maxTargets)
                 .toList();
         if (victims.isEmpty()) {
             return false;
         }
+        int maxStrips = stats.multishot() ? 2 : 1;
+        int strippedThisPulse = 0;
         for (LivingEntity mob : victims) {
-            float dmg = (float) (stats.damage() + mob.getArmorValue() * 0.65);
+            boolean isHostileTurret = mob instanceof BaseTurretEntity bt && bt.getDefinition().hostile();
+            float baseDmg = (float) (stats.damage() + mob.getArmorValue() * 0.65);
+            float dmg = isHostileTurret ? baseDmg * 1.5F : baseDmg;
+
+            // Attempt real equipment disarming on eligible non-boss enemy mobs
+            if (strippedThisPulse < maxStrips && !isHostileTurret) {
+                EquipmentSlot stripSlot = findDisarmSlot(mob, fullDisarm);
+                if (stripSlot != null) {
+                    ItemStack stolen = mob.getItemBySlot(stripSlot).copy();
+                    if (!stolen.isEmpty()) {
+                        mob.setItemSlot(stripSlot, ItemStack.EMPTY);
+                        if (mob instanceof Mob actualMob) {
+                            actualMob.setDropChance(stripSlot, 0.0F);
+                        }
+                        strippedThisPulse++;
+                        float shrapnelDmg = Mth.clamp((float) (stats.damage() * 1.45 + mob.getArmorValue() * 0.5),
+                                6.0F, Float.MAX_VALUE);
+                        turret.captureMagnetEquipment(level, stolen, shrapnelDmg);
+                        // Vivid purple-cyan electromagnetic yank stream from victim -> hovering magnet tip
+                        Vec3 mobCenter = mob.getBoundingBox().getCenter();
+                        Vec3 hoverPos = turret.position().add(0.0, 1.48, 0.0);
+                        spawnBeamParticles(level, mobCenter, hoverPos, ParticleTypes.END_ROD, 10);
+                        spawnBeamParticles(level, mobCenter, hoverPos, ParticleTypes.ELECTRIC_SPARK, 10);
+                        playTurretSound(level, turret.blockPosition(), SoundEvents.IRON_GOLEM_HURT, 0.7F, 1.45F);
+                    }
+                }
+            }
+
             mob.invulnerableTime = 0;
             if (mob.hurt(level.damageSources().lightningBolt(), dmg)) {
                 if (ModContent.FRAILTY != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.FRAILTY.get(), 160, 3)); // +40% vuln!
                 }
                 mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1));
-                Vec3 pull = origin.subtract(mob.position()).multiply(1.0, 0.0, 1.0);
-                if (pull.lengthSqr() > 1.0E-4) {
-                    pull = pull.normalize().scale(0.32);
-                    mob.push(pull.x, 0.12, pull.z);
-                    mob.hurtMarked = true;
+                if (isHostileTurret && ModContent.PARALYSIS != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), 40, 0));
+                }
+                if (!isHostileTurret) {
+                    Vec3 pull = origin.subtract(mob.position()).multiply(1.0, 0.0, 1.0);
+                    if (pull.lengthSqr() > 1.0E-4) {
+                        pull = pull.normalize().scale(0.32);
+                        mob.push(pull.x, 0.12, pull.z);
+                        mob.hurtMarked = true;
+                    }
                 }
                 ElementalReactionHandler.tryReact(level, turret, mob, dmg, ElementalReactionHandler.Element.ELECTRIC);
                 spawnBeamParticles(level, origin, mob.getBoundingBox().getCenter(), ParticleTypes.ELECTRIC_SPARK, 6);
@@ -1691,6 +1745,79 @@ public final class TurretAttackBehaviors {
         }
         playTurretSound(level, turret.blockPosition(), SoundEvents.BEACON_DEACTIVATE, 0.65F, 1.65F);
         return true;
+    }
+
+    @Nullable
+    private static EquipmentSlot findDisarmSlot(LivingEntity mob, boolean fullDisarm) {
+        if (mob instanceof Player || mob instanceof BaseTurretEntity || mob.getMaxHealth() >= 150.0F) {
+            return null;
+        }
+        String entityPath = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
+        if (entityPath.contains("boss") || entityPath.equals("wither") || entityPath.equals("ender_dragon")
+                || entityPath.equals("warden") || entityPath.equals("elder_guardian")) {
+            return null;
+        }
+        for (EquipmentSlot slot : DISARM_PRIORITY) {
+            ItemStack stack = mob.getItemBySlot(slot);
+            if (!stack.isEmpty() && isDisarmableGear(stack, slot, fullDisarm)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isDisarmableGear(ItemStack stack, EquipmentSlot slot, boolean fullDisarm) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        boolean isArmorSlot = slot.isArmor();
+        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().toLowerCase(java.util.Locale.ROOT);
+        boolean isWeaponOrTool = stack.isDamageableItem()
+                || stack.is(Items.SHIELD)
+                || stack.is(Items.CROSSBOW)
+                || stack.is(Items.BOW)
+                || stack.is(Items.TRIDENT)
+                || path.contains("sword") || path.contains("axe") || path.contains("spear")
+                || path.contains("bow") || path.contains("shield") || path.contains("hammer")
+                || path.contains("pickaxe") || path.contains("shovel") || path.contains("hoe");
+
+        // Never steal random non-gear junk (e.g. zombies holding dirt/rotten flesh/eggs)
+        if (!isArmorSlot && !isWeaponOrTool) {
+            return false;
+        }
+        if (fullDisarm) {
+            return true;
+        }
+        // Default mode: Metallic / Ferromagnetic gear + shields + crossbows (iron mechanism)
+        if (stack.is(Items.SHIELD) || stack.is(Items.CROSSBOW)
+                || stack.is(Items.SHEARS) || stack.is(Items.FLINT_AND_STEEL)) {
+            return true;
+        }
+        if (path.contains("leather") || path.contains("wooden") || path.startsWith("wood_")
+                || path.startsWith("stone_") || path.contains("diamond") || path.contains("turtle")
+                || path.equals("bow") || path.equals("trident")) {
+            return false;
+        }
+        return path.contains("iron")
+                || path.contains("chainmail")
+                || path.contains("gold")
+                || path.contains("copper")
+                || path.contains("netherite")
+                || path.contains("steel")
+                || path.contains("bronze")
+                || path.contains("brass")
+                || path.contains("silver")
+                || path.contains("tin")
+                || path.contains("cobalt")
+                || path.contains("alloy")
+                || path.contains("titanium")
+                || path.contains("tungsten")
+                || path.contains("nickel")
+                || path.contains("lead")
+                || path.contains("aluminum")
+                || path.contains("magnet")
+                || path.contains("crossbow")
+                || path.contains("shield");
     }
 
     private static void fireVolley(ServerLevel level, BaseTurretEntity turret, LivingEntity target,

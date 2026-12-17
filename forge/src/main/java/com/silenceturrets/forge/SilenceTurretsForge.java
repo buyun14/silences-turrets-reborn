@@ -4,18 +4,16 @@ import com.silenceturrets.forge.client.SilenceTurretsForgeClient;
 
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
-import com.silenceturrets.block.CoreUpgradeTableBlock;
+import com.silenceturrets.block.ArmoryLogisticsBlock;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
-import com.silenceturrets.block.LaboratoryBlock;
-import com.silenceturrets.block.MaintenanceStationBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
-import com.silenceturrets.block.ResearchTableBlock;
+import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TacticalTrapBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.block.TrapCopperBulbBlock;
 import com.silenceturrets.block.TurretBaseBlock;
-import com.silenceturrets.block.VarietyStoreBlock;
-import com.silenceturrets.block.VendingMachineBlock;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
@@ -190,14 +188,10 @@ public final class SilenceTurretsForge {
     private void registerContent() {
         // Blocks
         RegistryObject<TurretBaseBlock> turretBase = BLOCKS.register("turret_base", () -> new TurretBaseBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
-        RegistryObject<CoreUpgradeTableBlock> coreTable = BLOCKS.register("core_upgrade_table", () -> new CoreUpgradeTableBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL)));
-        RegistryObject<MaintenanceStationBlock> maintStation = BLOCKS.register("maintenance_station", () -> new MaintenanceStationBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL)));
+        RegistryObject<TacticalTerminalBlock> tacticalTerminal = BLOCKS.register("tactical_terminal", () -> new TacticalTerminalBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 9)));
+        RegistryObject<ArmoryLogisticsBlock> armoryLogistics = BLOCKS.register("armory_logistics_bench", () -> new ArmoryLogisticsBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 7)));
         RegistryObject<TeslaTowerBlock> teslaTower = BLOCKS.register("tesla_electric_tower", () -> new TeslaTowerBlock(BlockBehaviour.Properties.of().strength(4.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 8)));
         RegistryObject<TrapCopperBulbBlock> trapBulb = BLOCKS.register("trap_copper_bulb", () -> new TrapCopperBulbBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.COPPER).lightLevel(s -> s.getValue(TrapCopperBulbBlock.LIT) ? 15 : 0)));
-        RegistryObject<VendingMachineBlock> vendingMachine = BLOCKS.register("vending_machine", () -> new VendingMachineBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL)));
-        RegistryObject<VarietyStoreBlock> varietyStore = BLOCKS.register("variety_store", () -> new VarietyStoreBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.WOOD)));
-        RegistryObject<ResearchTableBlock> researchTable = BLOCKS.register("research_table", () -> new ResearchTableBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL)));
-        RegistryObject<LaboratoryBlock> laboratory = BLOCKS.register("laboratory", () -> new LaboratoryBlock(BlockBehaviour.Properties.of().strength(4.0F, 6.0F).sound(SoundType.METAL)));
         RegistryObject<ProjectileCatalystBlock> blazeCatalyst = BLOCKS.register("blaze_catalyst", () -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.BLAZE, BlockBehaviour.Properties.of().strength(2.5F, 5.0F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 14)));
         RegistryObject<ProjectileCatalystBlock> soulCatalyst = BLOCKS.register("soul_catalyst", () -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.SOUL, BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(s -> 12)));
         RegistryObject<ProjectileCatalystBlock> voltCatalyst = BLOCKS.register("volt_catalyst", () -> new ProjectileCatalystBlock(ProjectileCatalystBlock.Kind.VOLT, BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.COPPER).noOcclusion().lightLevel(s -> 13)));
@@ -207,14 +201,10 @@ public final class SilenceTurretsForge {
         RegistryObject<DefenseRaidBeaconBlock> raidBeacon = BLOCKS.register("defense_raid_beacon", () -> new DefenseRaidBeaconBlock(BlockBehaviour.Properties.of().strength(3.5F, 12.0F).sound(SoundType.AMETHYST).lightLevel(s -> 13)));
 
         ModContent.TURRET_BASE_BLOCK = turretBase;
-        ModContent.CORE_UPGRADE_TABLE_BLOCK = coreTable;
-        ModContent.MAINTENANCE_STATION_BLOCK = maintStation;
+        ModContent.TACTICAL_TERMINAL_BLOCK = tacticalTerminal;
+        ModContent.ARMORY_LOGISTICS_BLOCK = armoryLogistics;
         ModContent.TESLA_TOWER_BLOCK = teslaTower;
         ModContent.TRAP_COPPER_BULB_BLOCK = trapBulb;
-        ModContent.VENDING_MACHINE_BLOCK = () -> vendingMachine.get();
-        ModContent.VARIETY_STORE_BLOCK = () -> varietyStore.get();
-        ModContent.RESEARCH_TABLE_BLOCK = () -> researchTable.get();
-        ModContent.LABORATORY_BLOCK = () -> laboratory.get();
         ModContent.BLAZE_CATALYST_BLOCK = () -> blazeCatalyst.get();
         ModContent.SOUL_CATALYST_BLOCK = () -> soulCatalyst.get();
         ModContent.VOLT_CATALYST_BLOCK = () -> voltCatalyst.get();
@@ -224,14 +214,10 @@ public final class SilenceTurretsForge {
         ModContent.DEFENSE_RAID_BEACON_BLOCK = raidBeacon;
 
         ITEMS.register("turret_base", () -> new BlockItem(turretBase.get(), new Item.Properties()));
-        ITEMS.register("core_upgrade_table", () -> new BlockItem(coreTable.get(), new Item.Properties()));
-        ITEMS.register("maintenance_station", () -> new BlockItem(maintStation.get(), new Item.Properties()));
+        ITEMS.register("tactical_terminal", () -> new BlockItem(tacticalTerminal.get(), new Item.Properties()));
+        ITEMS.register("armory_logistics_bench", () -> new BlockItem(armoryLogistics.get(), new Item.Properties()));
         ITEMS.register("tesla_electric_tower", () -> new BlockItem(teslaTower.get(), new Item.Properties()));
         ITEMS.register("trap_copper_bulb", () -> new BlockItem(trapBulb.get(), new Item.Properties()));
-        ITEMS.register("vending_machine", () -> new BlockItem(vendingMachine.get(), new Item.Properties()));
-        ITEMS.register("variety_store", () -> new BlockItem(varietyStore.get(), new Item.Properties()));
-        ITEMS.register("research_table", () -> new BlockItem(researchTable.get(), new Item.Properties()));
-        ITEMS.register("laboratory", () -> new BlockItem(laboratory.get(), new Item.Properties()));
         ITEMS.register("blaze_catalyst", () -> new CatalystBlockItem(blazeCatalyst.get(), new Item.Properties()));
         ITEMS.register("soul_catalyst", () -> new CatalystBlockItem(soulCatalyst.get(), new Item.Properties()));
         ITEMS.register("volt_catalyst", () -> new CatalystBlockItem(voltCatalyst.get(), new Item.Properties()));
@@ -247,6 +233,13 @@ public final class SilenceTurretsForge {
                 "tesla_electric_tower", () -> BlockEntityType.Builder.of(TeslaTowerBlockEntity::new, teslaTower.get()).build(null));
         RegistryObject<BlockEntityType<TrapCopperBulbBlockEntity>> trapBe = BLOCK_ENTITIES.register(
                 "trap_copper_bulb", () -> BlockEntityType.Builder.of(TrapCopperBulbBlockEntity::new, trapBulb.get()).build(null));
+        RegistryObject<BlockEntityType<ArmoryLogisticsBlockEntity>> armoryBe = BLOCK_ENTITIES.register(
+                "armory_logistics_bench", () -> BlockEntityType.Builder.of(ArmoryLogisticsBlockEntity::new, armoryLogistics.get()).build(null));
+        RegistryObject<BlockEntityType<CatalystFieldBlockEntity>> catalystFieldBe = BLOCK_ENTITIES.register(
+                "catalyst_field", () -> BlockEntityType.Builder.of(CatalystFieldBlockEntity::new,
+                        blazeCatalyst.get(), soulCatalyst.get(), voltCatalyst.get(), frostCatalyst.get()).build(null));
+        ModContent.ARMORY_LOGISTICS_BE = armoryBe;
+        ModContent.CATALYST_FIELD_BE = catalystFieldBe;
         ModContent.TURRET_BASE_BE = baseBe;
         ModContent.TESLA_TOWER_BE = teslaBe;
         ModContent.TRAP_COPPER_BULB_BE = trapBe;
@@ -448,6 +441,11 @@ public final class SilenceTurretsForge {
             b.swarmHive = true;
             b.additiveSpeed += 0.10;
             b.bonusRange += 1.5;
+        }, false, new Item.Properties()));
+
+        ModContent.SCAVENGER_CHIP = ITEMS.register("scavenger_chip", () -> new TurretModuleItem(ITurretModule.SlotKind.CHIP, b -> {
+            b.lootSiphon = true;
+            b.techDropMultiplier *= 1.15;
         }, false, new Item.Properties()));
 
         // Turret Armors

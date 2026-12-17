@@ -3,6 +3,7 @@ package com.silenceturrets.network;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.api.TurretFaction;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.progression.TurretTechSavedData;
@@ -33,6 +34,7 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
     public static final int CAT_LABORATORY = 3;
     public static final int CAT_SHOP = 4;
     public static final int CAT_MAINTENANCE = 5;
+    public static final int CAT_LOGISTICS = 6;
 
     public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("workstation_action");
 
@@ -78,6 +80,7 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
             case CAT_LABORATORY -> handleLaboratory(level, player, payload.actionIndex());
             case CAT_SHOP -> handleShop(level, player, payload.actionIndex());
             case CAT_MAINTENANCE -> handleMaintenance(level, player, payload.actionIndex());
+            case CAT_LOGISTICS -> handleLogistics(level, player, payload.blockPos(), payload.actionIndex());
             default -> {
             }
         }
@@ -124,7 +127,41 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
     }
 
     private static void handleResearch(ServerLevel level, ServerPlayer player, int index) {
-        // 0=Damage, 1=Speed, 2=Heal, 3=Health, 4=Salvage first chip in inventory
+        // 0=Damage, 1=Speed, 2=Heal, 3=Health, 4=Salvage first chip in inventory, 5=Unlock Global Loot Siphon Network
+        if (index == 5) {
+            TurretTechSavedData tech = TurretTechSavedData.get(level);
+            if (tech.lootSiphonUnlocked()) {
+                TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.siphon_already_unlocked"));
+                return;
+            }
+            if (!player.getAbilities().instabuild) {
+                if (countItem(player, Items.ENDER_PEARL) < 1) {
+                    TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                            Component.translatable("message.silence_turrets.workstation_missing_item",
+                                    new ItemStack(Items.ENDER_PEARL).getHoverName(), 1));
+                    return;
+                }
+                if (countItem(player, Items.HOPPER) < 1) {
+                    TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                            Component.translatable("message.silence_turrets.workstation_missing_item",
+                                    new ItemStack(Items.HOPPER).getHoverName(), 1));
+                    return;
+                }
+                if (!tech.consumeKills(40)) {
+                    TacticalNotice.send(player, TacticalNotice.Kind.DENY,
+                            Component.translatable("message.silence_turrets.need_turret_kills", 40, tech.killCount()));
+                    return;
+                }
+                consumeItem(player, Items.ENDER_PEARL, 1);
+                consumeItem(player, Items.HOPPER, 1);
+            }
+            tech.unlockLootSiphon();
+            TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                    Component.translatable("message.silence_turrets.siphon_unlocked"));
+            playOkSound(level, player);
+            return;
+        }
         if (index == 4) {
             if (ModContent.PRECISION_COMPONENTS_1 == null) {
                 return;
@@ -190,6 +227,13 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
             case 0 -> { baseArmor = ModContent.IRON_ARMOR_1.get(); catalyst = Items.DIAMOND; catCount = 2; result = ModContent.THORN_ARMOR_1.get(); }
             case 1 -> { baseArmor = ModContent.IRON_ARMOR_1.get(); catalyst = Items.SLIME_BALL; catCount = 8; result = ModContent.SLIME_ARMOR_1.get(); }
             case 2 -> { baseArmor = ModContent.DIAMOND_ARMOR_1.get(); catalyst = Items.NETHERITE_INGOT; catCount = 1; result = ModContent.NETHERITE_ARMOR_1.get(); }
+            case 3 -> {
+                if (ModContent.SCAVENGER_CHIP == null || ModContent.PRECISION_COMPONENTS_1 == null) return;
+                baseArmor = ModContent.PRECISION_COMPONENTS_1.get();
+                catalyst = Items.HOPPER;
+                catCount = 1;
+                result = ModContent.SCAVENGER_CHIP.get();
+            }
             default -> { return; }
         }
         if (!player.getAbilities().instabuild) {
@@ -353,6 +397,31 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
         } else if (slotIndex < 0) {
             TacticalNotice.send(player, TacticalNotice.Kind.HINT,
                     Component.translatable("message.silence_turrets.maintenance_none"));
+        }
+    }
+
+    private static void handleLogistics(ServerLevel level, ServerPlayer player, BlockPos pos, int index) {
+        ArmoryLogisticsBlockEntity bench = level.getBlockEntity(pos) instanceof ArmoryLogisticsBlockEntity be ? be : null;
+        if (index == 0) {
+            int count = ArmoryLogisticsBlockEntity.harvestNearbyTurrets(level, pos, bench, bench == null ? player : null);
+            if (count > 0) {
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.logistics_harvested", count));
+            } else {
+                TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.logistics_empty"));
+            }
+        } else if (index == 1) {
+            int harvested = ArmoryLogisticsBlockEntity.harvestNearbyTurrets(level, pos, bench, bench == null ? player : null);
+            int drained = bench != null ? bench.drainAllToPlayer(level, player) : 0;
+            int total = bench != null ? drained : harvested;
+            if (total > 0) {
+                TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.logistics_collected", total));
+            } else {
+                TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.logistics_empty"));
+            }
         }
     }
 

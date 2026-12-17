@@ -3,6 +3,10 @@ package com.silenceturrets.network;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.item.TurretConfigPreset;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.util.TacticalNotice;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +27,7 @@ public record TurretActionPayload(int entityId, int actionId, String data) {
     public static final int ACTION_TOGGLE_EAGLE_ALERT = 4;
     public static final int ACTION_APPLY_CONFIG = 5;
     public static final int ACTION_WRITE_GLOVES_PRESET = 6;
+    public static final int ACTION_COLLECT_LOOT = 7;
 
     public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("turret_action");
 
@@ -62,6 +67,16 @@ public record TurretActionPayload(int entityId, int actionId, String data) {
                 ItemStack gloves = findGloves(player);
                 if (gloves != null) {
                     TurretConfigPreset.fromTurret(turret).writeToStack(gloves);
+                }
+            }
+            case ACTION_COLLECT_LOOT -> {
+                int collected = turret.collectAllLootToPlayer(player);
+                if (collected > 0) {
+                    TacticalNotice.send(player, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.loot_collected", collected));
+                } else {
+                    TacticalNotice.send(player, TacticalNotice.Kind.HINT,
+                            Component.translatable("message.silence_turrets.loot_empty"));
                 }
             }
             default -> {

@@ -99,6 +99,7 @@ public class TurretModuleItem extends Item implements ITurretModule {
         if (b.arcanePrism) lines.add(Component.translatable("tooltip.silence_turrets.mod.arcane_prism").withStyle(ChatFormatting.LIGHT_PURPLE));
         if (b.thermalCore) lines.add(Component.translatable("tooltip.silence_turrets.mod.thermal_core").withStyle(ChatFormatting.GOLD));
         if (b.swarmHive) lines.add(Component.translatable("tooltip.silence_turrets.mod.swarm_hive").withStyle(ChatFormatting.GREEN));
+        if (b.lootSiphon) lines.add(Component.translatable("tooltip.silence_turrets.mod.loot_siphon").withStyle(ChatFormatting.AQUA));
         if (b.fireSeconds > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.fire", b.fireSeconds).withStyle(ChatFormatting.GOLD));
         if (b.dryIceLevel > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.dry_ice", b.dryIceLevel).withStyle(ChatFormatting.AQUA));
         if (b.lightningChainCount > 0) lines.add(Component.translatable("tooltip.silence_turrets.mod.lightning_chain", b.lightningChainCount).withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -138,6 +139,7 @@ public class TurretModuleItem extends Item implements ITurretModule {
         if (b.arcanePrism) lines.add("Amethyst -> Arcane Polymorph & 7.5m Recall Warp!");
         if (b.thermalCore) lines.add("Ice -> Steam Mortar | Firework -> Cluster Napalm!");
         if (b.swarmHive) lines.add("Hurricane/Dart -> Homing Swarm | Soul -> Double Splash Souls!");
+        if (b.lootSiphon) lines.add("Auto-siphons mob drops into Turret Loot Buffer / Logistics Bench!");
         if (b.fireSeconds > 0) lines.add("Ignites target (" + b.fireSeconds + "s)");
         if (b.dryIceLevel > 0) lines.add("Cryo Chill / Hypothermia (Lv." + b.dryIceLevel + ")");
         if (b.lightningChainCount > 0) lines.add("Lightning Chain +" + b.lightningChainCount);

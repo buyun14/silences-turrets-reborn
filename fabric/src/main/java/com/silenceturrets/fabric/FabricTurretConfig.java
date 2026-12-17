@@ -65,6 +65,7 @@ public final class FabricTurretConfig {
         boolean enablePassiveOutOfCombatRegen = getBoolean(json, "enablePassiveOutOfCombatRegen", true);
         double techShardDropChance = getDouble(json, "techShardDropChance", 0.20);
         double soulDropChance = getDouble(json, "soulDropChance", 0.25);
+        boolean magneticDisarmerStoreEquipment = getBoolean(json, "magneticDisarmerStoreEquipment", true);
 
         boolean enableTacticalHud = getBoolean(json, "enableTacticalHud", true);
         boolean enableRangeOverlay = getBoolean(json, "enableRangeOverlay", true);
@@ -90,6 +91,7 @@ public final class FabricTurretConfig {
             out.addProperty("enablePassiveOutOfCombatRegen", enablePassiveOutOfCombatRegen);
             out.addProperty("techShardDropChance", techShardDropChance);
             out.addProperty("soulDropChance", soulDropChance);
+            out.addProperty("magneticDisarmerStoreEquipment", magneticDisarmerStoreEquipment);
             out.addProperty("enableTacticalHud", enableTacticalHud);
             out.addProperty("enableRangeOverlay", enableRangeOverlay);
             out.addProperty("enableGuiAnimations", enableGuiAnimations);
@@ -118,6 +120,7 @@ public final class FabricTurretConfig {
                 techShardDropChance,
                 soulDropChance
         );
+        TurretConfig.updateMagneticDisarmerStoreEquipment(magneticDisarmerStoreEquipment);
         TurretConfig.updateDisplayPreferences(enableTacticalHud, enableRangeOverlay, enableGuiAnimations);
         SilenceTurrets.LOGGER.debug("Synced Silence's Turrets Fabric config (revision {}).", TurretConfig.revision());
     }
