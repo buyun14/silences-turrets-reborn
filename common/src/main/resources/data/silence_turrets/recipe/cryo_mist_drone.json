@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "PCP",
+    " I "
+  ],
+  "key": {
+    "B": "minecraft:blue_ice",
+    "G": "minecraft:glass",
+    "P": "silence_turrets:precision_components_1",
+    "C": "silence_turrets:driving_core_2",
+    "I": "minecraft:packed_ice"
+  },
+  "result": {
+    "id": "silence_turrets:cryo_mist_drone"
+  }
+}

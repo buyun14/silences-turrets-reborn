@@ -5,6 +5,7 @@ import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
@@ -15,6 +16,7 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
 import com.silenceturrets.client.hud.TurretTacticalHud;
+import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.network.OpenTerminalPayload;
@@ -40,6 +42,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             ModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
+        for (DroneModels.ModelEntry entry : DroneModels.all().values()) {
+            ModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
+        }
 
         EntityRendererRegistry.register(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
         EntityRendererRegistry.register(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
@@ -51,6 +56,7 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         EntityRendererRegistry.register(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         EntityRendererRegistry.register(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        EntityRendererRegistry.register(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneRenderer::new);
         BlockEntityRenderers.register(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
 
         HudElementRegistry.addLast(SilenceTurrets.id("tactical_hud"), TurretTacticalHud::render);

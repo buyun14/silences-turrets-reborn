@@ -1,0 +1,1003 @@
+package com.silenceturrets.drone.entity;
+
+import com.silenceturrets.api.ITurretModule;
+import com.silenceturrets.api.TurretStatsBuilder;
+import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.drone.CompanionDroneManager;
+import com.silenceturrets.drone.DroneDefinition;
+import com.silenceturrets.drone.DroneDefinitions;
+import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.DroneOrder;
+import com.silenceturrets.item.TurretToolItem;
+import com.silenceturrets.progression.TurretTechSavedData;
+import com.silenceturrets.raid.LaserDesignatorTracker;
+import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.ElementalReactionHandler;
+import com.silenceturrets.turret.combat.ProjectileStyle;
+import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.TurretProjectileEntity;
+import com.silenceturrets.util.TacticalNotice;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Unified data-driven Portable Companion Drone entity powering all 8 Phase 1 archetypes:
+ * - Offense: Assault Hummingbird (kinetic), Prism Laser Drone (ramping beam), Cryo Mist Drone (frost cone)
+ * - Swarm:   Micro Swarm Pod (3 synchronized orbiting mini-drones)
+ * - Defense: Medic Repair Drone (heals owner & friendly turrets), Aegis Interceptor Drone (CIWS projectile shootdown)
+ * - Utility: Explorer Utility Drone (Water Breathing / Night Vision / Haste II), Scavenger Aura Drone (9m item/XP magnet)
+ */
+public class CompanionDroneEntity extends PathfinderMob {
+    private static final EntityDataAccessor<String> DATA_DEF_ID =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_ORDER =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> DATA_CHIP_SUMMARY =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> DATA_BEAM_TARGET_ID =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_BEAM_COLOR =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_CRYO_VARIANT =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private final SimpleContainer chipInventory = new SimpleContainer(DroneLoadoutData.MAX_CHIPS) {
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            CompanionDroneEntity.this.chipsDirty = true;
+            CompanionDroneEntity.this.syncChipSummary();
+        }
+    };
+
+    private DroneDefinition cachedDef = DroneDefinitions.ASSAULT_HUMMINGBIRD;
+    @Nullable
+    private UUID ownerUuid;
+    @Nullable
+    private UUID podId;
+    private int swarmIndex = 0;
+    @Nullable
+    private Vec3 holdAnchor;
+
+    private boolean chipsDirty = true;
+    private boolean recalling = false;
+    private TurretStatsBuilder cachedChipMods = new TurretStatsBuilder();
+    private int actionCooldown = 0;
+    private int beamPersistTicks = 0;
+    private int laserLockTargetId = -1;
+    private int laserLockTicks = 0;
+    private int outOfCombatTicks = 0;
+    private int shieldPulseTicks = 0;
+    private int orphanedTicks = 0;
+
+    public CompanionDroneEntity(EntityType<? extends CompanionDroneEntity> type, Level level) {
+        super(type, level);
+        this.setNoGravity(true);
+        this.noPhysics = false;
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 30.0)
+                .add(Attributes.ARMOR, 6.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.85)
+                .add(Attributes.MOVEMENT_SPEED, 0.0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_DEF_ID, DroneDefinitions.ASSAULT_HUMMINGBIRD.id().toString());
+        builder.define(DATA_ORDER, DroneOrder.FOLLOW_GUARD.id());
+        builder.define(DATA_CHIP_SUMMARY, ",");
+        builder.define(DATA_BEAM_TARGET_ID, -1);
+        builder.define(DATA_BEAM_COLOR, 0xFF8C2E);
+        builder.define(DATA_CRYO_VARIANT, false);
+    }
+
+    public void configure(DroneDefinition def, UUID ownerUuid, UUID podId, int swarmIndex,
+                          @Nullable DroneLoadoutData loadout, float healthRatio) {
+        this.cachedDef = def;
+        this.ownerUuid = ownerUuid;
+        this.podId = podId;
+        this.swarmIndex = swarmIndex;
+        this.entityData.set(DATA_DEF_ID, def.id().toString());
+        if (loadout != null) {
+            setOrder(loadout.order());
+            List<ItemStack> chips = loadout.copyChips();
+            for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+                chipInventory.setItem(i, chips.get(i));
+            }
+        }
+        AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHp != null) {
+            maxHp.setBaseValue(def.maxHealth());
+            this.setHealth(Math.max(2.0F, (float) (def.maxHealth() * Math.clamp(healthRatio, 0.1F, 1.0F))));
+        }
+        this.chipsDirty = true;
+        syncChipSummary();
+        CompanionDroneManager.registerDrone(ownerUuid, podId, this.getUUID());
+    }
+
+    public DroneDefinition getDefinition() {
+        Identifier parsed = Identifier.tryParse(this.entityData.get(DATA_DEF_ID));
+        if (parsed != null && !parsed.equals(cachedDef.id())) {
+            cachedDef = DroneDefinitions.getOrDefault(parsed);
+        }
+        return cachedDef;
+    }
+
+    @Nullable
+    public UUID getOwnerUuid() {
+        return ownerUuid;
+    }
+
+    @Nullable
+    public UUID getPodId() {
+        return podId;
+    }
+
+    public DroneOrder getOrder() {
+        return DroneOrder.byId(this.entityData.get(DATA_ORDER));
+    }
+
+    public void setOrder(DroneOrder order) {
+        this.entityData.set(DATA_ORDER, order.id());
+        if (order == DroneOrder.HOLD_POSITION) {
+            this.holdAnchor = this.position();
+        } else {
+            this.holdAnchor = null;
+        }
+    }
+
+    public int getBeamTargetId() {
+        return this.entityData.get(DATA_BEAM_TARGET_ID);
+    }
+
+    public int getBeamColor() {
+        return this.entityData.get(DATA_BEAM_COLOR);
+    }
+
+    public boolean isCryoVariant() {
+        return this.entityData.get(DATA_CRYO_VARIANT);
+    }
+
+    public void markRecalling() {
+        this.recalling = true;
+    }
+
+    public ItemStack[] getDisplayChipItems() {
+        ItemStack[] out = new ItemStack[] { ItemStack.EMPTY, ItemStack.EMPTY };
+        if (!this.level().isClientSide()) {
+            for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+                out[i] = chipInventory.getItem(i);
+            }
+            return out;
+        }
+        String raw = this.entityData.get(DATA_CHIP_SUMMARY);
+        if (raw != null && !raw.isEmpty()) {
+            String[] parts = raw.split(",", -1);
+            for (int i = 0; i < Math.min(DroneLoadoutData.MAX_CHIPS, parts.length); i++) {
+                String token = parts[i].trim();
+                if (!token.isEmpty()) {
+                    Identifier id = Identifier.tryParse(token);
+                    if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
+                        out[i] = new ItemStack(BuiltInRegistries.ITEM.getValue(id));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    private void syncChipSummary() {
+        if (this.level().isClientSide()) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            if (i > 0) sb.append(',');
+            ItemStack s = chipInventory.getItem(i);
+            if (!s.isEmpty()) {
+                sb.append(BuiltInRegistries.ITEM.getKey(s.getItem()));
+            }
+        }
+        this.entityData.set(DATA_CHIP_SUMMARY, sb.toString());
+    }
+
+    public DroneLoadoutData captureLoadout() {
+        NonNullList<ItemStack> chips = NonNullList.withSize(DroneLoadoutData.MAX_CHIPS, ItemStack.EMPTY);
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            chips.set(i, chipInventory.getItem(i).copy());
+        }
+        return new DroneLoadoutData(chips, getOrder().id());
+    }
+
+    private void refreshChipModifiers() {
+        TurretStatsBuilder builder = new TurretStatsBuilder();
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            ItemStack s = chipInventory.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof ITurretModule mod) {
+                mod.applyModifiers(s, builder);
+            }
+        }
+        this.cachedChipMods = builder;
+        this.chipsDirty = false;
+        if (!this.level().isClientSide()) {
+            boolean cryo = builder.cryoInferno || builder.dryIceLevel > 0;
+            if (this.entityData.get(DATA_CRYO_VARIANT) != cryo) {
+                this.entityData.set(DATA_CRYO_VARIANT, cryo);
+            }
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.setNoGravity(true);
+
+        if (this.level().isClientSide()) {
+            tickClientParticles();
+            return;
+        }
+        if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
+            return;
+        }
+        if (chipsDirty) {
+            refreshChipModifiers();
+        }
+        if (beamPersistTicks > 0) {
+            beamPersistTicks--;
+            if (beamPersistTicks == 0 && this.entityData.get(DATA_BEAM_TARGET_ID) != -1) {
+                this.entityData.set(DATA_BEAM_TARGET_ID, -1);
+            }
+        }
+
+        // Resolve owner in this dimension
+        ServerPlayer owner = ownerUuid != null ? serverLevel.getServer().getPlayerList().getPlayer(ownerUuid) : null;
+        if (owner == null || owner.level() != serverLevel || !owner.isAlive()) {
+            orphanedTicks++;
+            this.setDeltaMovement(Vec3.ZERO);
+            // If owner switched dimension / disconnected, recall safely once owner is back or after brief grace
+            if (owner != null && owner.isAlive() && owner.level() != serverLevel) {
+                CompanionDroneManager.recallPod(serverLevel, this, owner, false);
+                return;
+            }
+            if (orphanedTicks > 100 && owner == null) {
+                // Keep hovering quietly if owner is offline in loaded chunk; no crash
+                this.setDeltaMovement(Vec3.ZERO);
+            }
+            return;
+        }
+        orphanedTicks = 0;
+        if (ownerUuid != null && podId != null) {
+            CompanionDroneManager.registerDrone(ownerUuid, podId, this.getUUID());
+        }
+
+        // 1. Out-of-combat smooth self-recharge (+1.5 HP/s after 4s idle)
+        outOfCombatTicks++;
+        if (outOfCombatTicks > 80 && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
+            this.heal(1.5F);
+        }
+
+        // 2. Smooth 3D hover & formation flight controller
+        tickFlightControl(serverLevel, owner);
+
+        // 3. Execute role-specific combat / defense / utility AI
+        if (actionCooldown > 0) {
+            actionCooldown--;
+            return;
+        }
+        DroneDefinition def = getDefinition();
+        TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
+        double speedScale = Math.max(0.4, 1.0 + (tech.attackSpeedMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveSpeed)
+                * cachedChipMods.multSpeed;
+        int effectiveCd = Math.max(3, (int) Math.round(def.cooldownTicks() / speedScale));
+
+        boolean acted = tickArchetypeBehavior(serverLevel, owner, def, tech);
+        if (acted) {
+            actionCooldown = effectiveCd;
+        }
+    }
+
+    private void tickClientParticles() {
+        if (this.tickCount % 5 != 0) {
+            return;
+        }
+        String path = getDefinition().id().getPath();
+        if (path.equals("cryo_mist_drone") || (path.equals("prism_laser_drone") && isCryoVariant())) {
+            this.level().addParticle(ParticleTypes.SNOWFLAKE,
+                    this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
+                    this.getY() + 0.15,
+                    this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
+                    0.0, -0.02, 0.0);
+        } else if (path.equals("explorer_utility_drone")) {
+            this.level().addParticle(ParticleTypes.END_ROD,
+                    this.getX() + (this.random.nextDouble() - 0.5) * 0.25,
+                    this.getY() + 0.2,
+                    this.getZ() + (this.random.nextDouble() - 0.5) * 0.25,
+                    0.0, 0.01, 0.0);
+        } else if (path.equals("medic_repair_drone")) {
+            this.level().addParticle(ParticleTypes.HAPPY_VILLAGER,
+                    this.getX() + (this.random.nextDouble() - 0.5) * 0.3,
+                    this.getY() + 0.25,
+                    this.getZ() + (this.random.nextDouble() - 0.5) * 0.3,
+                    0.0, 0.02, 0.0);
+        }
+    }
+
+    private void tickFlightControl(ServerLevel level, ServerPlayer owner) {
+        DroneDefinition def = getDefinition();
+        DroneOrder order = getOrder();
+        Vec3 desired;
+
+        if (order == DroneOrder.HOLD_POSITION && holdAnchor != null) {
+            double bob = Math.sin((this.tickCount + swarmIndex * 11) * 0.10) * 0.12;
+            desired = holdAnchor.add(0.0, bob, 0.0);
+        } else {
+            // Evenly space multiple active pods around owner's shoulder/back hemisphere
+            int podSlot = ownerUuid != null && podId != null
+                    ? CompanionDroneManager.getPodSlotIndex(ownerUuid, podId)
+                    : 0;
+            int totalPods = ownerUuid != null ? Math.max(1, CompanionDroneManager.countActivePods(ownerUuid)) : 1;
+            double baseYawRad = Math.toRadians(owner.yBodyRot + 180.0);
+            double spreadAngle = totalPods == 1 ? 0.55 : ((podSlot - (totalPods - 1) * 0.5) * 1.15);
+            double swarmAngle = def.swarmCount() > 1
+                    ? (this.tickCount * 0.055) + (swarmIndex * (Math.PI * 2.0 / def.swarmCount()))
+                    : 0.0;
+            double angle = baseYawRad + spreadAngle + swarmAngle;
+            double r = def.orbitRadius();
+            double bob = Math.sin((this.tickCount + podSlot * 13 + swarmIndex * 7) * 0.11) * 0.14;
+            desired = new Vec3(
+                    owner.getX() + Math.cos(angle) * r,
+                    owner.getY() + def.orbitHeight() + bob,
+                    owner.getZ() + Math.sin(angle) * r
+            );
+
+            // Teleport safety leash if owner flies away with elytra / teleports > 48m
+            double distSqr = this.position().distanceToSqr(owner.position());
+            if (distSqr > 48.0 * 48.0) {
+                this.setPos(desired.x, desired.y + 0.5, desired.z);
+                this.setDeltaMovement(Vec3.ZERO);
+                level.sendParticles(ParticleTypes.END_ROD, desired.x, desired.y + 0.3, desired.z,
+                        6, 0.2, 0.2, 0.2, 0.02);
+                return;
+            }
+        }
+
+        Vec3 toDesired = desired.subtract(this.position());
+        double dist = toDesired.length();
+        double gain = dist > 12.0 ? 0.24 : 0.14;
+        Vec3 nextVel = this.getDeltaMovement().scale(0.74).add(toDesired.scale(gain));
+        double maxSpeed = dist > 12.0 ? 1.15 : 0.55;
+        if (nextVel.lengthSqr() > maxSpeed * maxSpeed) {
+            nextVel = nextVel.normalize().scale(maxSpeed);
+        }
+        // Gentle upward clearance nudge if colliding horizontally with a wall
+        if (this.horizontalCollision) {
+            nextVel = nextVel.add(0.0, 0.18, 0.0);
+        }
+        this.setDeltaMovement(nextVel);
+        this.move(MoverType.SELF, nextVel);
+
+        // Smooth facing yaw along flight velocity or owner look when idle
+        if (nextVel.horizontalDistanceSqr() > 0.0025) {
+            float yaw = (float) (Mth.atan2(nextVel.z, nextVel.x) * (180.0 / Math.PI)) - 90.0F;
+            this.setYRot(yaw);
+            this.yBodyRot = yaw;
+            this.yHeadRot = yaw;
+        }
+    }
+
+    private boolean tickArchetypeBehavior(ServerLevel level, ServerPlayer owner, DroneDefinition def, TurretTechSavedData tech) {
+        String path = def.id().getPath();
+        boolean combatAllowed = getOrder() != DroneOrder.PASSIVE_FOLLOW;
+        double range = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+        double dmgScale = Math.max(0.3, 1.0 + (tech.damageMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveDamage)
+                * cachedChipMods.multDamage;
+        float effDmg = (float) Math.max(0.5, def.baseDamage() * dmgScale);
+
+        return switch (path) {
+            case "assault_hummingbird" -> combatAllowed && runAssaultHummingbird(level, owner, range, effDmg);
+            case "prism_laser_drone" -> combatAllowed && runPrismLaser(level, owner, range, effDmg);
+            case "cryo_mist_drone" -> runCryoMist(level, owner, range, effDmg, combatAllowed);
+            case "micro_swarm_pod" -> combatAllowed && runMicroSwarm(level, owner, range, effDmg);
+            case "medic_repair_drone" -> runMedicRepair(level, owner, range, def.baseDamage());
+            case "aegis_interceptor_drone" -> runAegisInterceptor(level, owner, range);
+            case "explorer_utility_drone" -> runExplorerUtility(level, owner);
+            case "scavenger_aura_drone" -> runScavengerAura(level, owner, range);
+            default -> false;
+        };
+    }
+
+    @Nullable
+    private LivingEntity findPriorityEnemy(ServerLevel level, ServerPlayer owner, double range, int splitIndex) {
+        AABB box = this.getBoundingBox().inflate(range);
+        List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, box, this::isValidEnemy);
+        if (hostiles.isEmpty()) {
+            return null;
+        }
+        // 1. Respect owner's Laser Target Designator priority!
+        for (LivingEntity h : hostiles) {
+            if (LaserDesignatorTracker.isDesignated(h)) {
+                return h;
+            }
+        }
+        hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(owner)));
+        if (splitIndex > 0 && hostiles.size() > 1) {
+            return hostiles.get(splitIndex % hostiles.size());
+        }
+        return hostiles.get(0);
+    }
+
+    private boolean isValidEnemy(LivingEntity e) {
+        if (!e.isAlive() || e instanceof Player || e instanceof CompanionDroneEntity) {
+            return false;
+        }
+        if (e instanceof BaseTurretEntity bt) {
+            return bt.getDefinition().hostile();
+        }
+        return e instanceof Enemy;
+    }
+
+    private void faceTarget(Vec3 targetPos) {
+        Vec3 delta = targetPos.subtract(this.position());
+        float yaw = (float) (Mth.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+        this.setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+    }
+
+    // 1. Assault Hummingbird: rapid kinetic rounds with full chip synergy!
+    private boolean runAssaultHummingbird(ServerLevel level, ServerPlayer owner, double range, float dmg) {
+        LivingEntity target = findPriorityEnemy(level, owner, range, 0);
+        if (target == null) return false;
+        Vec3 muzzle = this.position().add(0.0, 0.25, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(muzzle);
+        faceTarget(target.position());
+
+        int count = cachedChipMods.multishot ? 3 : 1;
+        for (int i = 0; i < count; i++) {
+            double spread = count == 1 ? 0.0 : (i - 1) * 0.11;
+            Vec3 dir = aim.normalize();
+            Vec3 side = new Vec3(-dir.z, 0.0, dir.x).scale(spread);
+            Vec3 shotDir = dir.add(side);
+            TurretProjectileEntity proj = TurretProjectileEntity.create(level, this, muzzle.x, muzzle.y, muzzle.z)
+                    .setStyle(cachedChipMods.lightningChainCount > 0 ? ProjectileStyle.ELECTRO_BOLT : ProjectileStyle.BOLT)
+                    .configure(dmg, cachedChipMods.bonusKnockback, cachedChipMods.pierce,
+                            (float) cachedChipMods.explosiveRatio, cachedChipMods.fireSeconds,
+                            cachedChipMods.dryIceLevel, cachedChipMods.frailtyPercent, 0,
+                            0, cachedChipMods.lifesteal)
+                    .setMaxLifeTicks(42);
+            if (cachedChipMods.lightningChainCount > 0) {
+                proj.setElectricProfile(cachedChipMods.paralysisBonus, cachedChipMods.lightningChainCount, 15.0, 10, 0);
+            }
+            proj.shoot(shotDir.x, shotDir.y, shotDir.z, 2.1F, cachedChipMods.spreadDegrees);
+            level.addFreshEntity(proj);
+        }
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, this.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 0.45F, 1.65F);
+        }
+        return true;
+    }
+
+    // 2. Prism Laser Drone: continuous ramping thermal/cryo beam with 3D beam render!
+    private boolean runPrismLaser(ServerLevel level, ServerPlayer owner, double range, float baseDmg) {
+        LivingEntity target = findPriorityEnemy(level, owner, range, 0);
+        if (target == null) {
+            laserLockTargetId = -1;
+            laserLockTicks = 0;
+            return false;
+        }
+        if (target.getId() == laserLockTargetId) {
+            laserLockTicks = Math.min(80, laserLockTicks + 8);
+        } else {
+            laserLockTargetId = target.getId();
+            laserLockTicks = 0;
+        }
+        float rampMult = 1.0F + (laserLockTicks / 80.0F) * 1.55F; // up to 2.55x sustained beam!
+        float finalDmg = baseDmg * rampMult;
+        boolean cryo = isCryoVariant();
+        faceTarget(target.position());
+
+        target.setInvulnerableTime(0);
+        if (target.hurtServer(level, cryo ? level.damageSources().freeze() : level.damageSources().inFire(), finalDmg)) {
+            if (cryo) {
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
+                target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze() + 40, target.getTicksFrozen() + 30));
+            } else {
+                target.igniteForSeconds(3.0F);
+            }
+            if (cachedChipMods.lifesteal > 0.0) {
+                owner.heal((float) (cachedChipMods.lifesteal * 0.45));
+            }
+            ElementalReactionHandler.tryReact(level, null, target, finalDmg,
+                    cryo ? ElementalReactionHandler.Element.CRYO : ElementalReactionHandler.Element.FIRE);
+        }
+        setBeamVisual(target.getId(), cryo ? 0x52E6FF : 0xFF8C2E, 14);
+        level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                4, 0.2, 0.2, 0.2, 0.03);
+        if (!TurretConfig.muteTurretSounds() && this.tickCount % 16 == 0) {
+            level.playSound(null, this.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.NEUTRAL, 0.35F, cryo ? 1.85F : 1.45F);
+        }
+        return true;
+    }
+
+    // 3. Cryo Mist Drone: 3D freezing cone spray + extinguishes fire on owner!
+    private boolean runCryoMist(ServerLevel level, ServerPlayer owner, double range, float dmg, boolean combatAllowed) {
+        if (owner.isOnFire()) {
+            owner.clearFire();
+            level.sendParticles(ParticleTypes.SNOWFLAKE, owner.getX(), owner.getY() + 1.0, owner.getZ(),
+                    10, 0.4, 0.5, 0.4, 0.04);
+        }
+        if (!combatAllowed) return false;
+        LivingEntity primary = findPriorityEnemy(level, owner, range, 0);
+        if (primary == null) return false;
+        Vec3 origin = this.position().add(0.0, 0.25, 0.0);
+        Vec3 forward = primary.getBoundingBox().getCenter().subtract(origin).normalize();
+        faceTarget(primary.position());
+
+        // Cone mist visual particles
+        for (int i = 0; i < 16; i++) {
+            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
+            Vec3 jitter = new Vec3(
+                    (this.random.nextDouble() - 0.5) * 0.65,
+                    (this.random.nextDouble() - 0.5) * 0.45,
+                    (this.random.nextDouble() - 0.5) * 0.65
+            ).scale(dist * 0.38);
+            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
+            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
+                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
+        }
+
+        // Hit all hostiles inside 35-degree cone
+        AABB box = this.getBoundingBox().inflate(range);
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, this::isValidEnemy)) {
+            Vec3 toMob = mob.getBoundingBox().getCenter().subtract(origin);
+            double d = toMob.length();
+            if (d > range || d < 0.01) continue;
+            if (toMob.scale(1.0 / d).dot(forward) < 0.78) continue;
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(level, level.damageSources().freeze(), dmg)) {
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 70, 1));
+                if (ModContent.HYPOTHERMIA != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, 0));
+                }
+                if (ModContent.FRAILTY != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, 1));
+                }
+                ElementalReactionHandler.tryReact(level, null, mob, dmg, ElementalReactionHandler.Element.CRYO);
+            }
+        }
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, this.blockPosition(), SoundEvents.POWDER_SNOW_PLACE, SoundSource.NEUTRAL, 0.55F, 1.55F);
+        }
+        return true;
+    }
+
+    // 4. Micro Swarm Pod: 3 synchronized orbiting wasps splitting or focusing fire!
+    private boolean runMicroSwarm(ServerLevel level, ServerPlayer owner, double range, float dmg) {
+        LivingEntity target = findPriorityEnemy(level, owner, range, swarmIndex);
+        if (target == null) return false;
+        Vec3 muzzle = this.position().add(0.0, 0.22, 0.0);
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(muzzle);
+        faceTarget(target.position());
+
+        TurretProjectileEntity bolt = TurretProjectileEntity.create(level, this, muzzle.x, muzzle.y, muzzle.z)
+                .setStyle(cachedChipMods.lightningChainCount > 0 ? ProjectileStyle.ELECTRO_BOLT : ProjectileStyle.DART)
+                .configure(dmg, 0, cachedChipMods.pierce, (float) cachedChipMods.explosiveRatio,
+                        cachedChipMods.fireSeconds, cachedChipMods.dryIceLevel, cachedChipMods.frailtyPercent,
+                        0, 0, cachedChipMods.lifesteal)
+                .setMaxLifeTicks(40);
+        if (cachedChipMods.lightningChainCount > 0) {
+            bolt.setElectricProfile(cachedChipMods.paralysisBonus, cachedChipMods.lightningChainCount, 15.0, 10, 0);
+        }
+        bolt.shoot(aim.x, aim.y, aim.z, 1.95F, 2.5F);
+        level.addFreshEntity(bolt);
+        if (!TurretConfig.muteTurretSounds() && swarmIndex == 0) {
+            level.playSound(null, this.blockPosition(), SoundEvents.BEE_STING, SoundSource.NEUTRAL, 0.45F, 1.75F);
+        }
+        return true;
+    }
+
+    // 5. Medic Repair Drone: heals owner (emergency burst <35% HP) + heals friendly turrets!
+    private boolean runMedicRepair(ServerLevel level, ServerPlayer owner, double range, double baseHeal) {
+        float healAmt = (float) Math.max(1.5, baseHeal * (1.0 + cachedChipMods.additiveDamage * 0.5));
+        if (cachedChipMods.energyShield) {
+            shieldPulseTicks++;
+            if (shieldPulseTicks >= 6) {
+                shieldPulseTicks = 0;
+                owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 160, 0, true, false));
+            }
+        }
+        // Priority 1: Emergency burst if owner < 35% HP
+        if (owner.getHealth() < owner.getMaxHealth() * 0.35F) {
+            owner.heal(healAmt * 2.2F);
+            owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 1, true, false));
+            setBeamVisual(owner.getId(), 0x45F096, 18);
+            level.sendParticles(ParticleTypes.HEART, owner.getX(), owner.getY() + 1.4, owner.getZ(), 5, 0.3, 0.3, 0.3, 0.03);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, owner.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6F, 1.4F);
+            }
+            return true;
+        }
+        // Priority 2: Heal owner if missing HP
+        if (owner.getHealth() < owner.getMaxHealth() - 0.4F) {
+            owner.heal(healAmt);
+            setBeamVisual(owner.getId(), 0x45F096, 16);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, owner.getX(), owner.getY() + 1.2, owner.getZ(), 4, 0.3, 0.3, 0.3, 0.03);
+            return true;
+        }
+        // Priority 3: Heal wounded friendly turrets within range!
+        AABB area = this.getBoundingBox().inflate(range);
+        BaseTurretEntity wounded = level.getEntitiesOfClass(BaseTurretEntity.class, area,
+                        t -> t.isAlive() && !t.getDefinition().hostile() && !t.getDefinition().trainingDummy()
+                                && t.getHealth() < t.getMaxHealth() - 0.5F)
+                .stream()
+                .min(Comparator.comparingDouble(LivingEntity::getHealth))
+                .orElse(null);
+        if (wounded != null) {
+            wounded.heal(healAmt * 1.6F);
+            setBeamVisual(wounded.getId(), 0x45F096, 16);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, wounded.getX(), wounded.getY() + 1.0, wounded.getZ(), 4, 0.25, 0.25, 0.25, 0.03);
+            return true;
+        }
+        return false;
+    }
+
+    // 6. Aegis Interceptor Drone: Active CIWS laser intercepting hostile projectiles!
+    private boolean runAegisInterceptor(ServerLevel level, ServerPlayer owner, double range) {
+        shieldPulseTicks++;
+        if (shieldPulseTicks >= 24) { // ~6s periodic protection pulse
+            shieldPulseTicks = 0;
+            owner.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, true, false));
+            if (cachedChipMods.energyShield) {
+                owner.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 0, true, false));
+            }
+        }
+        AABB scan = owner.getBoundingBox().inflate(range);
+        List<Projectile> threats = level.getEntitiesOfClass(Projectile.class, scan, proj -> {
+            if (!proj.isAlive()) return false;
+            Entity shooter = proj.getOwner();
+            if (shooter == owner) return false;
+            if (proj instanceof TurretProjectileEntity tp) {
+                return tp.isShooterHostile();
+            }
+            if (proj instanceof AbstractArrow arrow) {
+                return !arrow.onGround() && !(shooter instanceof Player);
+            }
+            return proj instanceof AbstractHurtingProjectile || proj instanceof ShulkerBullet;
+        });
+        if (threats.isEmpty()) {
+            return false;
+        }
+        Projectile threat = threats.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(owner))).orElse(null);
+        if (threat == null) return false;
+
+        Vec3 from = this.position().add(0.0, 0.25, 0.0);
+        Vec3 to = threat.position();
+        faceTarget(to);
+        for (int s = 1; s <= 7; s++) {
+            Vec3 p = from.lerp(to, s / 7.0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+        }
+        level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
+        threat.discard();
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, BlockPos.containing(to), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 0.55F, 1.75F);
+        }
+        return true;
+    }
+
+    // 7. Explorer Utility Drone: Context-adaptive Water Breathing / Night Vision / Haste II!
+    private boolean runExplorerUtility(ServerLevel level, ServerPlayer owner) {
+        boolean applied = false;
+        if (owner.isUnderWater() || owner.isInWater()) {
+            owner.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 100, 0, true, false));
+            owner.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 100, 0, true, false));
+            applied = true;
+        }
+        if (level.getMaxLocalRawBrightness(owner.blockPosition()) <= 7) {
+            owner.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false));
+            applied = true;
+        }
+        ItemStack main = owner.getMainHandItem();
+        if (!main.isEmpty()) {
+            String path = BuiltInRegistries.ITEM.getKey(main.getItem()).getPath();
+            if (path.contains("pickaxe") || path.contains("shovel") || path.contains("axe") || path.contains("hoe")) {
+                owner.addEffect(new MobEffectInstance(MobEffects.HASTE, 60, 1, true, false));
+                applied = true;
+            }
+        }
+        return applied;
+    }
+
+    // 8. Scavenger Aura Drone: 9m ItemEntity + ExperienceOrb vacuum + Speed I aura!
+    private boolean runScavengerAura(ServerLevel level, ServerPlayer owner, double range) {
+        if (this.tickCount % 40 == 0) {
+            owner.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false));
+        }
+        AABB box = owner.getBoundingBox().inflate(range);
+        boolean pulled = false;
+        for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, box,
+                ie -> ie.isAlive() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay())) {
+            ItemStack stack = itemEntity.getItem();
+            int before = stack.getCount();
+            if (owner.getInventory().add(stack)) {
+                stack.setCount(0);
+            } else if (!stack.isEmpty()) {
+                ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, owner.position(), stack);
+            }
+            if (stack.getCount() < before) {
+                pulled = true;
+                Vec3 from = itemEntity.position().add(0.0, 0.25, 0.0);
+                Vec3 to = this.position().add(0.0, 0.25, 0.0);
+                for (int s = 1; s <= 4; s++) {
+                    Vec3 p = from.lerp(to, s / 4.0);
+                    level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+                if (stack.isEmpty()) {
+                    itemEntity.discard();
+                } else {
+                    itemEntity.setItem(stack);
+                }
+            }
+        }
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, box, Entity::isAlive)) {
+            Vec3 pull = owner.position().add(0.0, 0.8, 0.0).subtract(orb.position());
+            if (pull.lengthSqr() > 0.25) {
+                orb.setDeltaMovement(pull.normalize().scale(0.55));
+                pulled = true;
+            }
+        }
+        return pulled;
+    }
+
+    private void setBeamVisual(int targetId, int rgb, int durationTicks) {
+        this.entityData.set(DATA_BEAM_TARGET_ID, targetId);
+        this.entityData.set(DATA_BEAM_COLOR, rgb);
+        this.beamPersistTicks = durationTicks;
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (ownerUuid != null && !ownerUuid.equals(player.getUUID())) {
+            return InteractionResult.PASS;
+        }
+        ItemStack held = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer sp && this.level() instanceof ServerLevel serverLevel) {
+            // 1. Shift + Empty Hand => Lossless Recall!
+            if (player.isShiftKeyDown() && held.isEmpty()) {
+                CompanionDroneManager.recallPod(serverLevel, this, sp, false);
+                TacticalNotice.send(sp, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.drone_recalled", getDisplayName()));
+                return InteractionResult.SUCCESS;
+            }
+            // 2. Holding a Turret Chip => Install directly into Slot 0/1!
+            if (held.getItem() instanceof ITurretModule mod && mod.slotKind() == ITurretModule.SlotKind.CHIP) {
+                int targetSlot = chipInventory.getItem(0).isEmpty() ? 0 : (chipInventory.getItem(1).isEmpty() ? 1 : 0);
+                ItemStack prev = chipInventory.getItem(targetSlot).copy();
+                ItemStack toInstall = held.copyWithCount(1);
+                if (!player.getAbilities().instabuild) {
+                    held.shrink(1);
+                }
+                // Mirror chips across all members of a Swarm Pod so all 3 micro-drones share the loadout!
+                for (CompanionDroneEntity m : getPodSiblings(serverLevel)) {
+                    m.chipInventory.setItem(targetSlot, toInstall.copy());
+                    m.chipsDirty = true;
+                    m.syncChipSummary();
+                }
+                if (!prev.isEmpty() && !sp.getInventory().add(prev)) {
+                    sp.spawnAtLocation(serverLevel, prev, 0.3F);
+                }
+                TacticalNotice.send(sp, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.drone_chip_installed", toInstall.getHoverName(), targetSlot + 1));
+                serverLevel.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.7F, 1.4F);
+                return InteractionResult.SUCCESS;
+            }
+            // 3. Holding Turret Wrench => Pop out installed chips cleanly!
+            if (held.getItem() instanceof TurretToolItem) {
+                int popped = 0;
+                for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+                    ItemStack chip = chipInventory.getItem(i).copy();
+                    if (!chip.isEmpty()) {
+                        if (!sp.getInventory().add(chip)) {
+                            sp.spawnAtLocation(serverLevel, chip, 0.3F);
+                        }
+                        popped++;
+                    }
+                }
+                for (CompanionDroneEntity m : getPodSiblings(serverLevel)) {
+                    for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+                        m.chipInventory.setItem(i, ItemStack.EMPTY);
+                    }
+                    m.chipsDirty = true;
+                    m.syncChipSummary();
+                }
+                if (popped > 0) {
+                    TacticalNotice.send(sp, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.drone_chips_removed", popped));
+                    serverLevel.playSound(null, this.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.25F);
+                } else {
+                    TacticalNotice.send(sp, TacticalNotice.Kind.HINT,
+                            Component.translatable("message.silence_turrets.drone_no_chips"));
+                }
+                return InteractionResult.SUCCESS;
+            }
+            // 4. Empty-Hand Right-Click => Cycle Tactical Order (FOLLOW_GUARD -> HOLD_POSITION -> PASSIVE_FOLLOW)
+            if (held.isEmpty()) {
+                DroneOrder next = getOrder().next();
+                for (CompanionDroneEntity m : getPodSiblings(serverLevel)) {
+                    m.setOrder(next);
+                }
+                TacticalNotice.send(sp, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.drone_order_changed", getDisplayName(), next.displayName()));
+                serverLevel.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.6F, 1.3F);
+                return InteractionResult.SUCCESS;
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    private List<CompanionDroneEntity> getPodSiblings(ServerLevel level) {
+        if (ownerUuid != null && podId != null) {
+            List<CompanionDroneEntity> list = CompanionDroneManager.findPodEntities(level, ownerUuid, podId);
+            if (!list.isEmpty()) {
+                return list;
+            }
+        }
+        return List.of(this);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
+                || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH)) {
+            return false;
+        }
+        Entity attacker = source.getEntity();
+        if (attacker instanceof Player || attacker instanceof CompanionDroneEntity
+                || (attacker instanceof BaseTurretEntity t && !t.getDefinition().hostile())) {
+            return false;
+        }
+        this.outOfCombatTicks = 0;
+        // Light-burden zero-loss protection: instead of dying permanently, pack as damaged item!
+        if (this.getHealth() - amount <= 0.0F && !recalling) {
+            ServerPlayer owner = ownerUuid != null ? level.getServer().getPlayerList().getPlayer(ownerUuid) : null;
+            if (owner != null) {
+                TacticalNotice.send(owner, TacticalNotice.Kind.WARN,
+                        Component.translatable("message.silence_turrets.drone_damaged_recalled", getDisplayName()));
+            }
+            CompanionDroneManager.recallPod(level, this, owner, true);
+            return false;
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!this.level().isClientSide() && ownerUuid != null && podId != null) {
+            CompanionDroneManager.unregisterDrone(ownerUuid, podId, this.getUUID());
+        }
+        super.remove(reason);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable(getDefinition().translationKey());
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putString("DroneDef", getDefinition().id().toString());
+        output.putInt("DroneOrder", getOrder().id());
+        output.putInt("SwarmIndex", swarmIndex);
+        if (ownerUuid != null) {
+            output.putString("OwnerUuid", ownerUuid.toString());
+        }
+        if (podId != null) {
+            output.putString("PodId", podId.toString());
+        }
+        NonNullList<ItemStack> chips = NonNullList.withSize(DroneLoadoutData.MAX_CHIPS, ItemStack.EMPTY);
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            chips.set(i, chipInventory.getItem(i));
+        }
+        ContainerHelper.saveAllItems(output.child("DroneChips"), chips, false);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        Identifier parsed = Identifier.tryParse(input.getStringOr("DroneDef", DroneDefinitions.ASSAULT_HUMMINGBIRD.id().toString()));
+        if (parsed != null) {
+            this.cachedDef = DroneDefinitions.getOrDefault(parsed);
+            this.entityData.set(DATA_DEF_ID, cachedDef.id().toString());
+        }
+        setOrder(DroneOrder.byId(input.getIntOr("DroneOrder", DroneOrder.FOLLOW_GUARD.id())));
+        this.swarmIndex = input.getIntOr("SwarmIndex", 0);
+        String oStr = input.getStringOr("OwnerUuid", "");
+        this.ownerUuid = !oStr.isEmpty() ? UUID.fromString(oStr) : null;
+        String pStr = input.getStringOr("PodId", "");
+        this.podId = !pStr.isEmpty() ? UUID.fromString(pStr) : null;
+        NonNullList<ItemStack> chips = NonNullList.withSize(DroneLoadoutData.MAX_CHIPS, ItemStack.EMPTY);
+        input.child("DroneChips").ifPresent(sub -> ContainerHelper.loadAllItems(sub, chips));
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            chipInventory.setItem(i, chips.get(i));
+        }
+        this.chipsDirty = true;
+        syncChipSummary();
+    }
+}

@@ -171,7 +171,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         builder.define(DATA_SHOCKWAVE_CRYO, false);
     }
 
-    public static TurretProjectileEntity create(ServerLevel level, BaseTurretEntity shooter,
+    public static TurretProjectileEntity create(ServerLevel level, @Nullable Entity shooter,
                                                 double x, double y, double z) {
         TurretProjectileEntity proj = new TurretProjectileEntity(ModContent.TURRET_PROJECTILE.get(), level);
         proj.setOwner(shooter);
@@ -716,7 +716,7 @@ public class TurretProjectileEntity extends AbstractArrow {
         return best;
     }
 
-    private boolean isShooterHostile() {
+    public boolean isShooterHostile() {
         return this.getOwner() instanceof BaseTurretEntity turret && turret.getDefinition().hostile();
     }
 
@@ -725,6 +725,9 @@ public class TurretProjectileEntity extends AbstractArrow {
             return false;
         }
         boolean hostileShooter = isShooterHostile();
+        if (target instanceof com.silenceturrets.drone.entity.CompanionDroneEntity) {
+            return hostileShooter;
+        }
         if (target instanceof AmethystCageEntity cage) {
             return cage.isHostileCage() != hostileShooter;
         }

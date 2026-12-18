@@ -5,6 +5,7 @@ import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
@@ -15,6 +16,7 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
 import com.silenceturrets.client.hud.TurretTacticalHud;
+import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.network.OpenTerminalPayload;
@@ -66,6 +68,7 @@ public final class SilenceTurretsNeoForgeClient {
         event.registerEntityRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         event.registerEntityRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         event.registerEntityRenderer(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        event.registerEntityRenderer(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneRenderer::new);
         event.registerBlockEntityRenderer(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
     }
 
@@ -74,6 +77,9 @@ public final class SilenceTurretsNeoForgeClient {
             event.registerLayerDefinition(entry.layer(), entry.supplier());
         }
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
+            event.registerLayerDefinition(entry.layer(), entry.supplier());
+        }
+        for (DroneModels.ModelEntry entry : DroneModels.all().values()) {
             event.registerLayerDefinition(entry.layer(), entry.supplier());
         }
     }
