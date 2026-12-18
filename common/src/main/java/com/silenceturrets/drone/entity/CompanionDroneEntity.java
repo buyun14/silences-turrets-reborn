@@ -9,6 +9,7 @@ import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
 import com.silenceturrets.drone.DroneOrder;
+import com.silenceturrets.drone.PlayerReviveCompat;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.LaserDesignatorTracker;
@@ -123,6 +124,18 @@ public class CompanionDroneEntity extends PathfinderMob {
     private int outOfCombatTicks = 0;
     private int shieldPulseTicks = 0;
     private int orphanedTicks = 0;
+
+    // Smart world-space lazy tether & crosshair aim-brake state (never snaps to head yaw!)
+    private double anchorAzimuthRad = Double.NaN;
+    private double swarmPhaseRad = 0.0;
+    @Nullable
+    private Vec3 lastOwnerPos = null;
+
+    // Optional PlayerRevive medic rescue state
+    @Nullable
+    private UUID revivingPlayerUuid = null;
+    private int reviveChannelTicks = 0;
+    private int reviveCooldownTicks = 0;
 
     public CompanionDroneEntity(EntityType<? extends CompanionDroneEntity> type, Level level) {
         super(type, level);
@@ -333,19 +346,34 @@ public class CompanionDroneEntity extends PathfinderMob {
         if (outOfCombatTicks > 80 && this.tickCount % 20 == 0 && this.getHealth() < this.getMaxHealth()) {
             this.heal(1.5F);
         }
-
-        // 2. Smooth 3D hover & formation flight controller
-        tickFlightControl(serverLevel, owner);
-
-        // 3. Execute role-specific combat / defense / utility AI
-        if (actionCooldown > 0) {
-            actionCooldown--;
-            return;
+        if (reviveCooldownTicks > 0) {
+            reviveCooldownTicks--;
         }
+
+        // 2. Medic Repair Drone optional PlayerRevive emergency auto-rescue (runs every tick for smooth progress!)
         DroneDefinition def = getDefinition();
         TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
         double speedScale = Math.max(0.4, 1.0 + (tech.attackSpeedMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveSpeed)
                 * cachedChipMods.multSpeed;
+        ServerPlayer activeRescuePatient = null;
+        if ("medic_repair_drone".equals(def.id().getPath()) && PlayerReviveCompat.isLoaded()) {
+            activeRescuePatient = tickMedicPlayerRevive(serverLevel, owner, def, tech, speedScale);
+        } else {
+            revivingPlayerUuid = null;
+            reviveChannelTicks = 0;
+        }
+
+        // 3. Smooth world-space lazy-tether flight controller (with aim hover-lock & rescue swoop!)
+        tickFlightControl(serverLevel, owner, activeRescuePatient);
+
+        // 4. Execute role-specific combat / defense / utility AI
+        if (activeRescuePatient != null) {
+            return;
+        }
+        if (actionCooldown > 0) {
+            actionCooldown--;
+            return;
+        }
         int effectiveCd = Math.max(3, (int) Math.round(def.cooldownTicks() / speedScale));
 
         boolean acted = tickArchetypeBehavior(serverLevel, owner, def, tech);
@@ -380,67 +408,287 @@ public class CompanionDroneEntity extends PathfinderMob {
         }
     }
 
-    private void tickFlightControl(ServerLevel level, ServerPlayer owner) {
+    /**
+     * World-space lazy-tether flight controller designed for effortless interaction and natural feel:
+     * 1. NEVER snaps to owner.yBodyRot when turning your head/body — turning to look at your drone leaves it right in front of you!
+     * 2. Crosshair Gaze Hover-Lock: looking directly at the drone (or approaching with Shift / a Chip / Wrench) gently brakes it at eye level!
+     * 3. Travel-Vector Trailing: only drifts behind the owner's actual movement direction while walking/sprinting, with a wide hysteresis comfort zone.
+     * 4. Soft Drone-to-Drone Repulsion: multiple active pods naturally fan out without overlapping.
+     */
+    private void tickFlightControl(ServerLevel level, ServerPlayer owner, @Nullable ServerPlayer rescuePatient) {
         DroneDefinition def = getDefinition();
         DroneOrder order = getOrder();
-        Vec3 desired;
 
-        if (order == DroneOrder.HOLD_POSITION && holdAnchor != null) {
-            double bob = Math.sin((this.tickCount + swarmIndex * 11) * 0.10) * 0.12;
-            desired = holdAnchor.add(0.0, bob, 0.0);
-        } else {
-            // Evenly space multiple active pods around owner's shoulder/back hemisphere
+        // Measure owner's actual world-space horizontal travel (NOT head/body yaw!)
+        Vec3 ownerPos = owner.position();
+        Vec3 ownerMove = lastOwnerPos != null ? ownerPos.subtract(lastOwnerPos) : Vec3.ZERO;
+        lastOwnerPos = ownerPos;
+        double ownerHorizSpeed = Math.hypot(ownerMove.x, ownerMove.z);
+
+        // Initialize world-space azimuth once on first tick behind owner's initial facing
+        if (Double.isNaN(anchorAzimuthRad)) {
             int podSlot = ownerUuid != null && podId != null
                     ? CompanionDroneManager.getPodSlotIndex(ownerUuid, podId)
                     : 0;
             int totalPods = ownerUuid != null ? Math.max(1, CompanionDroneManager.countActivePods(ownerUuid)) : 1;
-            double baseYawRad = Math.toRadians(owner.yBodyRot + 180.0);
-            double spreadAngle = totalPods == 1 ? 0.55 : ((podSlot - (totalPods - 1) * 0.5) * 1.15);
-            double swarmAngle = def.swarmCount() > 1
-                    ? (this.tickCount * 0.055) + (swarmIndex * (Math.PI * 2.0 / def.swarmCount()))
-                    : 0.0;
-            double angle = baseYawRad + spreadAngle + swarmAngle;
-            double r = def.orbitRadius();
-            double bob = Math.sin((this.tickCount + podSlot * 13 + swarmIndex * 7) * 0.11) * 0.14;
-            desired = new Vec3(
-                    owner.getX() + Math.cos(angle) * r,
-                    owner.getY() + def.orbitHeight() + bob,
-                    owner.getZ() + Math.sin(angle) * r
-            );
-
-            // Teleport safety leash if owner flies away with elytra / teleports > 48m
-            double distSqr = this.position().distanceToSqr(owner.position());
-            if (distSqr > 48.0 * 48.0) {
-                this.setPos(desired.x, desired.y + 0.5, desired.z);
-                this.setDeltaMovement(Vec3.ZERO);
-                level.sendParticles(ParticleTypes.END_ROD, desired.x, desired.y + 0.3, desired.z,
-                        6, 0.2, 0.2, 0.2, 0.02);
-                return;
-            }
+            double spread = totalPods == 1 ? 0.55 : ((podSlot - (totalPods - 1) * 0.5) * 1.15);
+            anchorAzimuthRad = Math.toRadians(owner.yBodyRot + 180.0) + spread;
         }
 
+        // Priority A: Medic Drone swooping directly above a downed PlayerRevive patient!
+        if (rescuePatient != null) {
+            double bob = Math.sin(this.tickCount * 0.16) * 0.08;
+            Vec3 desired = rescuePatient.position().add(0.0, 1.65 + bob, 0.0);
+            steerSmoothlyToward(desired, 0.20, 0.65, true);
+            faceTarget(rescuePatient.position());
+            return;
+        }
+
+        // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips, cycle orders, or recall effortless!
+        if (isOwnerFocusingDrone(owner)) {
+            double bob = Math.sin((this.tickCount + swarmIndex * 7) * 0.09) * 0.05;
+            double targetY = Mth.clamp(this.getY(), owner.getY() + 1.15, owner.getY() + 2.15);
+            // Gently lower high drones closer to comfortable eye-level while keeping horizontal X/Z rock-steady!
+            double desiredY = Mth.lerp(0.08, targetY, owner.getY() + 1.50) + bob;
+            Vec3 brakeVel = new Vec3(
+                    this.getDeltaMovement().x * 0.55,
+                    Mth.clamp((desiredY - this.getY()) * 0.16, -0.14, 0.14),
+                    this.getDeltaMovement().z * 0.55
+            );
+            this.setDeltaMovement(brakeVel);
+            this.move(MoverType.SELF, brakeVel);
+            faceTarget(owner.getEyePosition());
+            return;
+        }
+
+        // Priority C: Hold Position order
+        if (order == DroneOrder.HOLD_POSITION && holdAnchor != null) {
+            double bob = Math.sin((this.tickCount + swarmIndex * 11) * 0.10) * 0.10;
+            steerSmoothlyToward(holdAnchor.add(0.0, bob, 0.0), 0.14, 0.45, false);
+            return;
+        }
+
+        // Priority D: Teleport safety leash if owner uses elytra / teleports > 48m away
+        double distToOwnerSqr = this.position().distanceToSqr(ownerPos);
+        if (distToOwnerSqr > 48.0 * 48.0) {
+            double rx = owner.getX() + Math.cos(anchorAzimuthRad) * def.orbitRadius();
+            double ry = owner.getY() + def.orbitHeight() + 0.5;
+            double rz = owner.getZ() + Math.sin(anchorAzimuthRad) * def.orbitRadius();
+            this.setPos(rx, ry, rz);
+            this.setDeltaMovement(Vec3.ZERO);
+            level.sendParticles(ParticleTypes.END_ROD, rx, ry + 0.3, rz, 6, 0.2, 0.2, 0.2, 0.02);
+            return;
+        }
+
+        int podSlot = ownerUuid != null && podId != null
+                ? CompanionDroneManager.getPodSlotIndex(ownerUuid, podId)
+                : 0;
+        int totalPods = ownerUuid != null ? Math.max(1, CompanionDroneManager.countActivePods(ownerUuid)) : 1;
+        double podSpread = totalPods == 1 ? 0.52 : ((podSlot - (totalPods - 1) * 0.5) * 1.15);
+
+        // Only update world-space formation azimuth when the owner is actually moving across the world!
+        if (ownerHorizSpeed > 0.065) {
+            double behindTravelRad = Math.atan2(-ownerMove.z, -ownerMove.x) + podSpread;
+            double diff = wrapRadians(behindTravelRad - anchorAzimuthRad);
+            anchorAzimuthRad = wrapRadians(anchorAzimuthRad + diff * 0.06);
+        }
+
+        // Swarm micro-drones orbit slowly & gracefully around the owner
+        if (def.swarmCount() > 1) {
+            swarmPhaseRad = wrapRadians(swarmPhaseRad + 0.028);
+        }
+
+        double horizDist = Math.hypot(this.getX() - owner.getX(), this.getZ() - owner.getZ());
+        double idealR = def.orbitRadius();
+        double minComfort = Math.max(2.0, idealR - 0.85);
+        double maxComfort = idealR + 1.45;
+        double bob = Math.sin((this.tickCount + podSlot * 13 + swarmIndex * 7) * 0.095) * 0.13;
+
+        Vec3 desired;
+        boolean ownerIdle = ownerHorizSpeed < 0.04;
+        if (ownerIdle && def.swarmCount() <= 1 && horizDist >= minComfort && horizDist <= maxComfort) {
+            // Comfort deadzone: stay calmly hovering in current world spot with subtle organic drift!
+            double curAngle = Math.atan2(this.getZ() - owner.getZ(), this.getX() - owner.getX());
+            anchorAzimuthRad = curAngle;
+            desired = new Vec3(this.getX(), owner.getY() + def.orbitHeight() + bob, this.getZ());
+        } else {
+            double angle = anchorAzimuthRad + (def.swarmCount() > 1
+                    ? swarmPhaseRad + (swarmIndex * (Math.PI * 2.0 / def.swarmCount()))
+                    : 0.0);
+            desired = new Vec3(
+                    owner.getX() + Math.cos(angle) * idealR,
+                    owner.getY() + def.orbitHeight() + bob,
+                    owner.getZ() + Math.sin(angle) * idealR
+            );
+        }
+
+        // Soft drone-to-drone repulsion so multiple pods spread cleanly instead of stacking
+        Vec3 repulsion = Vec3.ZERO;
+        List<CompanionDroneEntity> neighbors = level.getEntitiesOfClass(
+                CompanionDroneEntity.class, this.getBoundingBox().inflate(1.35), other -> other != this && other.isAlive());
+        for (CompanionDroneEntity other : neighbors) {
+            Vec3 away = this.position().subtract(other.position());
+            double d = away.length();
+            if (d > 0.01 && d < 1.35) {
+                repulsion = repulsion.add(away.scale((1.35 - d) * 0.12 / d));
+            }
+        }
+        desired = desired.add(repulsion);
+
+        double dist = desired.distanceTo(this.position());
+        double gain = dist > 10.0 ? 0.22 : (ownerIdle ? 0.075 : 0.12);
+        double maxSpeed = dist > 10.0 ? 1.10 : (ownerIdle ? 0.24 : 0.52);
+        steerSmoothlyToward(desired, gain, maxSpeed, false);
+    }
+
+    private boolean isOwnerFocusingDrone(ServerPlayer owner) {
+        double distSqr = this.distanceToSqr(owner);
+        if (distSqr > 7.5 * 7.5) {
+            return false;
+        }
+        Vec3 eye = owner.getEyePosition();
+        Vec3 toDrone = this.getBoundingBox().getCenter().subtract(eye);
+        double len = toDrone.length();
+        if (len < 0.01) {
+            return true;
+        }
+        double lookDot = owner.getLookAngle().normalize().dot(toDrone.scale(1.0 / len));
+        if (lookDot > 0.86) {
+            return true;
+        }
+        // Also brake softly when owner sneaks near us or holds a Chip / Wrench to interact!
+        if (distSqr <= 5.2 * 5.2 && lookDot > 0.60) {
+            ItemStack main = owner.getMainHandItem();
+            if (owner.isShiftKeyDown() || main.getItem() instanceof ITurretModule || main.getItem() instanceof TurretToolItem) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void steerSmoothlyToward(Vec3 desired, double gain, double maxSpeed, boolean keepFacing) {
         Vec3 toDesired = desired.subtract(this.position());
-        double dist = toDesired.length();
-        double gain = dist > 12.0 ? 0.24 : 0.14;
-        Vec3 nextVel = this.getDeltaMovement().scale(0.74).add(toDesired.scale(gain));
-        double maxSpeed = dist > 12.0 ? 1.15 : 0.55;
+        Vec3 nextVel = this.getDeltaMovement().scale(0.76).add(toDesired.scale(gain));
         if (nextVel.lengthSqr() > maxSpeed * maxSpeed) {
             nextVel = nextVel.normalize().scale(maxSpeed);
         }
-        // Gentle upward clearance nudge if colliding horizontally with a wall
         if (this.horizontalCollision) {
-            nextVel = nextVel.add(0.0, 0.18, 0.0);
+            nextVel = nextVel.add(0.0, 0.16, 0.0);
         }
         this.setDeltaMovement(nextVel);
         this.move(MoverType.SELF, nextVel);
 
-        // Smooth facing yaw along flight velocity or owner look when idle
-        if (nextVel.horizontalDistanceSqr() > 0.0025) {
+        if (!keepFacing && nextVel.horizontalDistanceSqr() > 0.004) {
             float yaw = (float) (Mth.atan2(nextVel.z, nextVel.x) * (180.0 / Math.PI)) - 90.0F;
             this.setYRot(yaw);
             this.yBodyRot = yaw;
             this.yHeadRot = yaw;
         }
+    }
+
+    private static double wrapRadians(double rad) {
+        while (rad > Math.PI) rad -= Math.PI * 2.0;
+        while (rad < -Math.PI) rad += Math.PI * 2.0;
+        return rad;
+    }
+
+    /**
+     * Optional PlayerRevive integration for Medic Repair Drone:
+     * Detects downed owner (highest priority) or nearby downed allied players, swoops overhead,
+     * locks a 3D emerald defibrillation beam, mirrors live progress to PlayerRevive's HUD,
+     * and performs an official PlayerRevive revival!
+     */
+    @Nullable
+    private ServerPlayer tickMedicPlayerRevive(ServerLevel level, ServerPlayer owner, DroneDefinition def,
+                                               TurretTechSavedData tech, double speedScale) {
+        if (reviveCooldownTicks > 0) {
+            revivingPlayerUuid = null;
+            reviveChannelTicks = 0;
+            return null;
+        }
+        double rescueRange = def.range() + 4.0 + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+        ServerPlayer patient = null;
+        if (owner.isAlive() && PlayerReviveCompat.isBleeding(owner)) {
+            patient = owner;
+        } else {
+            AABB scan = this.getBoundingBox().inflate(rescueRange);
+            patient = level.getEntitiesOfClass(ServerPlayer.class, scan,
+                            p -> p.isAlive() && !p.isSpectator()
+                                    && (owner.getTeam() == null || owner.isAlliedTo(p))
+                                    && PlayerReviveCompat.isBleeding(p))
+                    .stream()
+                    .min(Comparator.comparingDouble(p -> p.distanceToSqr(this)))
+                    .orElse(null);
+        }
+
+        if (patient == null) {
+            revivingPlayerUuid = null;
+            reviveChannelTicks = 0;
+            return null;
+        }
+
+        if (!patient.getUUID().equals(revivingPlayerUuid)) {
+            revivingPlayerUuid = patient.getUUID();
+            reviveChannelTicks = 0;
+            TacticalNotice.send(patient, TacticalNotice.Kind.HINT,
+                    Component.translatable("message.silence_turrets.drone_reviving", getDisplayName()));
+        }
+
+        // Wait until within 4.5 blocks to begin active defibrillation channel
+        if (this.distanceToSqr(patient) > 4.5 * 4.5) {
+            setBeamVisual(patient.getId(), 0x50FFAA, 6);
+            return patient;
+        }
+
+        int requiredTicks = Math.max(45, (int) Math.round(100.0 / Math.min(2.2, speedScale)));
+        reviveChannelTicks++;
+        float fraction = Math.min(1.0F, reviveChannelTicks / (float) requiredTicks);
+
+        setBeamVisual(patient.getId(), 0x50FFAA, 8);
+        if (this.tickCount % 4 == 0) {
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    patient.getX(), patient.getY() + 0.65, patient.getZ(),
+                    3, 0.35, 0.25, 0.35, 0.03);
+            level.sendParticles(ParticleTypes.END_ROD,
+                    patient.getX(), patient.getY() + 0.55, patient.getZ(),
+                    2, 0.25, 0.35, 0.25, 0.02);
+        }
+        if (this.tickCount % 18 == 0 && !TurretConfig.muteTurretSounds()) {
+            level.playSound(null, patient.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                    SoundSource.PLAYERS, 0.65F, 1.15F + fraction * 0.65F);
+        }
+        if (cachedChipMods.energyShield && this.tickCount % 20 == 0) {
+            patient.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 30, 0, true, false));
+        }
+
+        boolean revived = PlayerReviveCompat.advanceDroneRevive(patient, fraction, this.tickCount % 4 == 0);
+        if (revived) {
+            patient.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 1, true, false));
+            patient.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140,
+                    cachedChipMods.energyShield ? 1 : 0, true, false));
+            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+                    patient.getX(), patient.getY() + 1.0, patient.getZ(),
+                    24, 0.5, 0.6, 0.5, 0.22);
+            level.sendParticles(ParticleTypes.HEART,
+                    patient.getX(), patient.getY() + 1.4, patient.getZ(),
+                    8, 0.4, 0.3, 0.4, 0.04);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, patient.blockPosition(), SoundEvents.PLAYER_LEVELUP,
+                        SoundSource.PLAYERS, 0.8F, 1.35F);
+            }
+            TacticalNotice.send(patient, TacticalNotice.Kind.DONE,
+                    Component.translatable("message.silence_turrets.drone_revived_player", getDisplayName()));
+            if (patient != owner) {
+                TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.drone_revived_ally",
+                                getDisplayName(), patient.getDisplayName()));
+            }
+            revivingPlayerUuid = null;
+            reviveChannelTicks = 0;
+            reviveCooldownTicks = 120; // 6s defibrillator capacitor recharge
+            return null;
+        }
+        return patient;
     }
 
     private boolean tickArchetypeBehavior(ServerLevel level, ServerPlayer owner, DroneDefinition def, TurretTechSavedData tech) {

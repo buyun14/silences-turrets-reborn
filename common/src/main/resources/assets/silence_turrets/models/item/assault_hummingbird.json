@@ -2345,7 +2345,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/assault_hummingbird",
-    "particle": "silence_turrets:entity/drone/assault_hummingbird"
+    "0": "silence_turrets:block/drone_assault_hummingbird_item",
+    "particle": "silence_turrets:block/drone_assault_hummingbird_item"
   }
 }

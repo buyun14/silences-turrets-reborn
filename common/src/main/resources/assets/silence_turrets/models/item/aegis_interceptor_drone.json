@@ -2413,7 +2413,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/aegis_interceptor_drone",
-    "particle": "silence_turrets:entity/drone/aegis_interceptor_drone"
+    "0": "silence_turrets:block/drone_aegis_interceptor_drone_item",
+    "particle": "silence_turrets:block/drone_aegis_interceptor_drone_item"
   }
 }

@@ -2277,7 +2277,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/medic_repair_drone",
-    "particle": "silence_turrets:entity/drone/medic_repair_drone"
+    "0": "silence_turrets:block/drone_medic_repair_drone_item",
+    "particle": "silence_turrets:block/drone_medic_repair_drone_item"
   }
 }

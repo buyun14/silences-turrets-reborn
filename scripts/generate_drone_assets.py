@@ -36,6 +36,7 @@ from sculpt_turret_models import (
 
 JAVA_OUT = ROOT / "common/src/main/java/com/silenceturrets/client/model/DroneModels.java"
 DRONE_TEX_DIR = ASSETS / "textures/entity/drone"
+BLOCK_TEX_DIR = ASSETS / "textures/block"
 ITEM_MODEL_DIR = ASSETS / "models/item"
 ITEMS_DEF_DIR = ASSETS / "items"
 RECIPE_DIR = ROOT / "common/src/main/resources/data/silence_turrets/recipe"
@@ -450,6 +451,7 @@ def emit_java(specs: List[DroneSpec]) -> None:
 
 def main() -> None:
     DRONE_TEX_DIR.mkdir(parents=True, exist_ok=True)
+    BLOCK_TEX_DIR.mkdir(parents=True, exist_ok=True)
     ITEM_MODEL_DIR.mkdir(parents=True, exist_ok=True)
     ITEMS_DEF_DIR.mkdir(parents=True, exist_ok=True)
     RECIPE_DIR.mkdir(parents=True, exist_ok=True)
@@ -470,14 +472,17 @@ def main() -> None:
 
         albedo_path = DRONE_TEX_DIR / f"{spec.drone_id}.png"
         glow_path = DRONE_TEX_DIR / f"{spec.drone_id}_glow.png"
+        # Also mirror into textures/block/ so Minecraft's block/item atlas always stitches the 3D item texture!
+        item_atlas_path = BLOCK_TEX_DIR / f"drone_{spec.drone_id}_item.png"
         albedo.save(albedo_path)
         glow.save(glow_path)
+        albedo.save(item_atlas_path)
 
-        # Build synced 3D item model JSON referencing textures/entity/drone/<id>.png
+        # Build synced 3D item model JSON referencing textures/block/drone_<id>_item.png
         item_model = build_item_model_json(bp)
         item_model["textures"] = {
-            "0": f"silence_turrets:entity/drone/{spec.drone_id}",
-            "particle": f"silence_turrets:entity/drone/{spec.drone_id}",
+            "0": f"silence_turrets:block/drone_{spec.drone_id}_item",
+            "particle": f"silence_turrets:block/drone_{spec.drone_id}_item",
         }
         # Center nicely vertically for airborne drones in GUI & hand
         item_model["display"]["gui"] = {"rotation": [32, 225, 0], "translation": [0, 1.5, 0], "scale": [0.92, 0.92, 0.92]}

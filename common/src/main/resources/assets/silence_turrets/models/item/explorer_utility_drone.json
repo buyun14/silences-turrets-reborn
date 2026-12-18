@@ -2277,7 +2277,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/explorer_utility_drone",
-    "particle": "silence_turrets:entity/drone/explorer_utility_drone"
+    "0": "silence_turrets:block/drone_explorer_utility_drone_item",
+    "particle": "silence_turrets:block/drone_explorer_utility_drone_item"
   }
 }

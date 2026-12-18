@@ -257,7 +257,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         EntityType<ClockworkGuardEntity> guardEntity = entity("clockwork_guard", ClockworkGuardEntity::new, 0.65F, 1.15F, 64, 2);
         EntityType<SpikePileEntity> spikeEntity = entity("spike_pile", SpikePileEntity::new, 0.75F, 0.35F, 64, 4);
         EntityType<RollingLogEntity> logEntity = entity("rolling_log", RollingLogEntity::new, 1.6F, 0.85F, 64, 1);
-        EntityType<CompanionDroneEntity> companionDroneEntity = entity("companion_drone", CompanionDroneEntity::new, 0.65F, 0.55F, 64, 1);
+        EntityType<CompanionDroneEntity> companionDroneEntity = entity("companion_drone", CompanionDroneEntity::new, 0.76F, 0.64F, 64, 1);
         ModContent.TURRET_ENTITY = () -> turretEntity;
         ModContent.TURRET_PROJECTILE = () -> projEntity;
         ModContent.FIELD_ORB_ENTITY = () -> orbEntity;

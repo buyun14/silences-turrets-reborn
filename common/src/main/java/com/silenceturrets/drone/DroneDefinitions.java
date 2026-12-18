@@ -15,35 +15,35 @@ public final class DroneDefinitions {
 
     public static final DroneDefinition ASSAULT_HUMMINGBIRD = register(
             "assault_hummingbird", DroneRole.OFFENSE,
-            28.0, 4.5, 10, 16.0, 1.85, 1.45, 1, 0x3CE0FF
+            28.0, 4.5, 10, 16.0, 2.95, 1.95, 1, 0x3CE0FF
     );
     public static final DroneDefinition PRISM_LASER_DRONE = register(
             "prism_laser_drone", DroneRole.OFFENSE,
-            30.0, 3.8, 8, 15.0, 2.00, 1.65, 1, 0xFF8C2E
+            30.0, 3.8, 8, 15.0, 3.10, 2.15, 1, 0xFF8C2E
     );
     public static final DroneDefinition CRYO_MIST_DRONE = register(
             "cryo_mist_drone", DroneRole.OFFENSE,
-            32.0, 3.4, 18, 10.5, 1.75, 1.30, 1, 0x72EAFF
+            32.0, 3.4, 18, 10.5, 2.85, 1.80, 1, 0x72EAFF
     );
     public static final DroneDefinition MICRO_SWARM_POD = register(
             "micro_swarm_pod", DroneRole.SWARM,
-            18.0, 2.8, 14, 18.0, 2.25, 1.75, 3, 0xFFB833
+            18.0, 2.8, 14, 18.0, 3.25, 2.10, 3, 0xFFB833
     );
     public static final DroneDefinition MEDIC_REPAIR_DRONE = register(
             "medic_repair_drone", DroneRole.DEFENSE,
-            34.0, 2.2, 24, 12.0, 1.65, 1.55, 1, 0x45F096
+            34.0, 2.2, 24, 12.0, 2.75, 1.90, 1, 0x45F096
     );
     public static final DroneDefinition AEGIS_INTERCEPTOR_DRONE = register(
             "aegis_interceptor_drone", DroneRole.DEFENSE,
-            38.0, 3.0, 5, 8.0, 1.55, 1.35, 1, 0x4E8BFF
+            38.0, 3.0, 5, 8.0, 2.65, 1.85, 1, 0x4E8BFF
     );
     public static final DroneDefinition EXPLORER_UTILITY_DRONE = register(
             "explorer_utility_drone", DroneRole.UTILITY,
-            30.0, 0.0, 20, 6.0, 1.75, 1.80, 1, 0xFFD84D
+            30.0, 0.0, 20, 6.0, 2.85, 2.20, 1, 0xFFD84D
     );
     public static final DroneDefinition SCAVENGER_AURA_DRONE = register(
             "scavenger_aura_drone", DroneRole.UTILITY,
-            32.0, 0.0, 8, 9.0, 1.90, 1.15, 1, 0x38E8C8
+            32.0, 0.0, 8, 9.0, 3.00, 1.65, 1, 0x38E8C8
     );
 
     private DroneDefinitions() {

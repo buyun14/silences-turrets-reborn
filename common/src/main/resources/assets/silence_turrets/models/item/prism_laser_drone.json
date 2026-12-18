@@ -2277,7 +2277,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/prism_laser_drone",
-    "particle": "silence_turrets:entity/drone/prism_laser_drone"
+    "0": "silence_turrets:block/drone_prism_laser_drone_item",
+    "particle": "silence_turrets:block/drone_prism_laser_drone_item"
   }
 }

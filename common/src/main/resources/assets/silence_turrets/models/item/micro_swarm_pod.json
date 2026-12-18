@@ -1053,7 +1053,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/micro_swarm_pod",
-    "particle": "silence_turrets:entity/drone/micro_swarm_pod"
+    "0": "silence_turrets:block/drone_micro_swarm_pod_item",
+    "particle": "silence_turrets:block/drone_micro_swarm_pod_item"
   }
 }

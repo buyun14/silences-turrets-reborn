@@ -2141,7 +2141,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/scavenger_aura_drone",
-    "particle": "silence_turrets:entity/drone/scavenger_aura_drone"
+    "0": "silence_turrets:block/drone_scavenger_aura_drone_item",
+    "particle": "silence_turrets:block/drone_scavenger_aura_drone_item"
   }
 }

@@ -2345,7 +2345,7 @@
     }
   },
   "textures": {
-    "0": "silence_turrets:entity/drone/cryo_mist_drone",
-    "particle": "silence_turrets:entity/drone/cryo_mist_drone"
+    "0": "silence_turrets:block/drone_cryo_mist_drone_item",
+    "particle": "silence_turrets:block/drone_cryo_mist_drone_item"
   }
 }

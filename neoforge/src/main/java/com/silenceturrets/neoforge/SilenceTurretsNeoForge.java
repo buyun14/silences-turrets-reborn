@@ -288,7 +288,7 @@ public final class SilenceTurretsNeoForge {
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("rolling_log"))));
         DeferredHolder<EntityType<?>, EntityType<CompanionDroneEntity>> companionDroneEntity = ENTITIES.register("companion_drone", () ->
                 EntityType.Builder.of(CompanionDroneEntity::new, MobCategory.MISC)
-                        .sized(0.65F, 0.55F)
+                        .sized(0.76F, 0.64F)
                         .clientTrackingRange(64)
                         .updateInterval(1)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("companion_drone"))));
