@@ -197,6 +197,41 @@ public final class CompanionDroneManager {
     }
 
     /**
+     * Server-level leash watchdog run periodically per level:
+     * Ensures following drones are NEVER stranded by chunk-border tick throttling, Elytra sprints,
+     * Ender Pearls, or /tp commands — warps lagging loaded drones directly to their owner,
+     * and safely recalls drones left in a previous dimension!
+     */
+    public static void tickLevel(ServerLevel level) {
+        if (ACTIVE_PODS.isEmpty() || level.getGameTime() % 10L != 0L) {
+            return;
+        }
+        var playerList = level.getServer().getPlayerList();
+        for (Map.Entry<UUID, Map<UUID, Set<UUID>>> ownerEntry : ACTIVE_PODS.entrySet()) {
+            ServerPlayer owner = playerList.getPlayer(ownerEntry.getKey());
+            if (owner == null || !owner.isAlive()) {
+                continue;
+            }
+            for (Map.Entry<UUID, Set<UUID>> podEntry : new ArrayList<>(ownerEntry.getValue().entrySet())) {
+                for (UUID entityId : new ArrayList<>(podEntry.getValue())) {
+                    Entity e = level.getEntity(entityId);
+                    if (!(e instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
+                        continue;
+                    }
+                    if (owner.level() != level) {
+                        recallPod(level, drone, owner, false);
+                        break;
+                    }
+                    if (drone.getOrder() != DroneOrder.HOLD_POSITION
+                            && drone.distanceToSqr(owner) > 22.0 * 22.0) {
+                        drone.warpSafelyNear(level, owner, drone.getDefinition());
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Safety hook called on player logout or dimension change so deployed drones return safely
      * to the player's inventory instead of being stranded in unloaded chunks!
      */

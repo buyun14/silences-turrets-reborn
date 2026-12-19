@@ -519,6 +519,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);
             DefenseRaidManager.tickLevel(serverLevel);
+            CompanionDroneManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {

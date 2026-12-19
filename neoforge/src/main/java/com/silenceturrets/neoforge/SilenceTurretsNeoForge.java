@@ -556,6 +556,7 @@ public final class SilenceTurretsNeoForge {
             TempZeroGravity.tickLevel(serverLevel);
             com.silenceturrets.raid.LaserDesignatorTracker.tickLevel(serverLevel);
             com.silenceturrets.raid.DefenseRaidManager.tickLevel(serverLevel);
+            CompanionDroneManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
         }
     }

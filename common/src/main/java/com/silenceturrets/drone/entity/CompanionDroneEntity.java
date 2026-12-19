@@ -125,11 +125,15 @@ public class CompanionDroneEntity extends PathfinderMob {
     private int shieldPulseTicks = 0;
     private int orphanedTicks = 0;
 
-    // Smart world-space lazy tether & crosshair aim-brake state (never snaps to head yaw!)
+    // Smart world-space lazy tether, aim-brake & anti-stuck obstacle navigation state
     private double anchorAzimuthRad = Double.NaN;
     private double swarmPhaseRad = 0.0;
     @Nullable
     private Vec3 lastOwnerPos = null;
+    @Nullable
+    private Vec3 lastSelfPos = null;
+    private int stuckTicks = 0;
+    private int phaseSlipTicks = 0;
 
     // Optional PlayerRevive medic rescue state
     @Nullable
@@ -409,11 +413,12 @@ public class CompanionDroneEntity extends PathfinderMob {
     }
 
     /**
-     * World-space lazy-tether flight controller designed for effortless interaction and natural feel:
+     * World-space lazy-tether flight controller with 4-layer anti-stuck navigation:
      * 1. NEVER snaps to owner.yBodyRot when turning your head/body — turning to look at your drone leaves it right in front of you!
-     * 2. Crosshair Gaze Hover-Lock: looking directly at the drone (or approaching with Shift / a Chip / Wrench) gently brakes it at eye level!
-     * 3. Travel-Vector Trailing: only drifts behind the owner's actual movement direction while walking/sprinting, with a wide hysteresis comfort zone.
-     * 4. Soft Drone-to-Drone Repulsion: multiple active pods naturally fan out without overlapping.
+     * 2. Crosshair Gaze Hover-Lock: looking directly at the drone (or approaching with Shift / Chip / Wrench) gently brakes it at eye level!
+     * 3. Safe-Air Target Projection + Doorway/Ceiling Evasion + Temporary Phase-Slip: if blocked by terrain/trees/doorframes for >0.9s,
+     *    glides smoothly through the obstacle back into clear air near the owner instead of getting pinned.
+     * 4. Tight 22m Safe-Air Warp Leash (well inside simulation distance) so drones never get abandoned in unloaded chunks!
      */
     private void tickFlightControl(ServerLevel level, ServerPlayer owner, @Nullable ServerPlayer rescuePatient) {
         DroneDefinition def = getDefinition();
@@ -435,17 +440,40 @@ public class CompanionDroneEntity extends PathfinderMob {
             anchorAzimuthRad = Math.toRadians(owner.yBodyRot + 180.0) + spread;
         }
 
+        // Manage active phase-slip timer (restores solid collision as soon as drone is back in open air!)
+        if (phaseSlipTicks > 0) {
+            phaseSlipTicks--;
+            this.noPhysics = true;
+            if (this.tickCount % 3 == 0) {
+                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 0.25, this.getZ(),
+                        1, 0.12, 0.12, 0.12, 0.01);
+            }
+            if (phaseSlipTicks == 0 && !isInSolidBlock(level, this.position())) {
+                this.noPhysics = false;
+            } else if (phaseSlipTicks == 0) {
+                // Keep slipping a tiny bit longer until fully clear of blocks
+                phaseSlipTicks = 6;
+            }
+        } else {
+            this.noPhysics = false;
+        }
+
         // Priority A: Medic Drone swooping directly above a downed PlayerRevive patient!
         if (rescuePatient != null) {
+            if (this.distanceToSqr(rescuePatient) > 18.0 * 18.0) {
+                warpSafelyNear(level, rescuePatient, def);
+                return;
+            }
             double bob = Math.sin(this.tickCount * 0.16) * 0.08;
             Vec3 desired = rescuePatient.position().add(0.0, 1.65 + bob, 0.0);
-            steerSmoothlyToward(desired, 0.20, 0.65, true);
+            steerWithObstacleAvoidance(level, rescuePatient, desired, 0.20, 0.68, true);
             faceTarget(rescuePatient.position());
             return;
         }
 
         // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips, cycle orders, or recall effortless!
         if (isOwnerFocusingDrone(owner)) {
+            stuckTicks = 0;
             double bob = Math.sin((this.tickCount + swarmIndex * 7) * 0.09) * 0.05;
             double targetY = Mth.clamp(this.getY(), owner.getY() + 1.15, owner.getY() + 2.15);
             // Gently lower high drones closer to comfortable eye-level while keeping horizontal X/Z rock-steady!
@@ -458,25 +486,23 @@ public class CompanionDroneEntity extends PathfinderMob {
             this.setDeltaMovement(brakeVel);
             this.move(MoverType.SELF, brakeVel);
             faceTarget(owner.getEyePosition());
+            lastSelfPos = this.position();
             return;
         }
 
         // Priority C: Hold Position order
         if (order == DroneOrder.HOLD_POSITION && holdAnchor != null) {
+            stuckTicks = 0;
             double bob = Math.sin((this.tickCount + swarmIndex * 11) * 0.10) * 0.10;
             steerSmoothlyToward(holdAnchor.add(0.0, bob, 0.0), 0.14, 0.45, false);
+            lastSelfPos = this.position();
             return;
         }
 
-        // Priority D: Teleport safety leash if owner uses elytra / teleports > 48m away
+        // Priority D: Tight 22m safe-air warp leash (well inside simulation distance so drones NEVER unload & vanish!)
         double distToOwnerSqr = this.position().distanceToSqr(ownerPos);
-        if (distToOwnerSqr > 48.0 * 48.0) {
-            double rx = owner.getX() + Math.cos(anchorAzimuthRad) * def.orbitRadius();
-            double ry = owner.getY() + def.orbitHeight() + 0.5;
-            double rz = owner.getZ() + Math.sin(anchorAzimuthRad) * def.orbitRadius();
-            this.setPos(rx, ry, rz);
-            this.setDeltaMovement(Vec3.ZERO);
-            level.sendParticles(ParticleTypes.END_ROD, rx, ry + 0.3, rz, 6, 0.2, 0.2, 0.2, 0.02);
+        if (distToOwnerSqr > 22.0 * 22.0 || (stuckTicks >= 45 && distToOwnerSqr > 11.0 * 11.0)) {
+            warpSafelyNear(level, owner, def);
             return;
         }
 
@@ -490,7 +516,7 @@ public class CompanionDroneEntity extends PathfinderMob {
         if (ownerHorizSpeed > 0.065) {
             double behindTravelRad = Math.atan2(-ownerMove.z, -ownerMove.x) + podSpread;
             double diff = wrapRadians(behindTravelRad - anchorAzimuthRad);
-            anchorAzimuthRad = wrapRadians(anchorAzimuthRad + diff * 0.06);
+            anchorAzimuthRad = wrapRadians(anchorAzimuthRad + diff * 0.08);
         }
 
         // Swarm micro-drones orbit slowly & gracefully around the owner
@@ -506,7 +532,9 @@ public class CompanionDroneEntity extends PathfinderMob {
 
         Vec3 desired;
         boolean ownerIdle = ownerHorizSpeed < 0.04;
-        if (ownerIdle && def.swarmCount() <= 1 && horizDist >= minComfort && horizDist <= maxComfort) {
+        if (ownerIdle && def.swarmCount() <= 1 && horizDist >= minComfort && horizDist <= maxComfort
+                && Math.abs(this.getY() - (owner.getY() + def.orbitHeight())) < 1.8
+                && !isInSolidBlock(level, this.position())) {
             // Comfort deadzone: stay calmly hovering in current world spot with subtle organic drift!
             double curAngle = Math.atan2(this.getZ() - owner.getZ(), this.getX() - owner.getX());
             anchorAzimuthRad = curAngle;
@@ -515,11 +543,13 @@ public class CompanionDroneEntity extends PathfinderMob {
             double angle = anchorAzimuthRad + (def.swarmCount() > 1
                     ? swarmPhaseRad + (swarmIndex * (Math.PI * 2.0 / def.swarmCount()))
                     : 0.0);
-            desired = new Vec3(
+            Vec3 candidate = new Vec3(
                     owner.getX() + Math.cos(angle) * idealR,
                     owner.getY() + def.orbitHeight() + bob,
                     owner.getZ() + Math.sin(angle) * idealR
             );
+            // Project desired point into clear air so the drone never rams into walls/ceilings/doorframes!
+            desired = findClearHoverSpot(level, owner, candidate, angle, def.orbitHeight() + bob);
         }
 
         // Soft drone-to-drone repulsion so multiple pods spread cleanly instead of stacking
@@ -536,9 +566,101 @@ public class CompanionDroneEntity extends PathfinderMob {
         desired = desired.add(repulsion);
 
         double dist = desired.distanceTo(this.position());
-        double gain = dist > 10.0 ? 0.22 : (ownerIdle ? 0.075 : 0.12);
-        double maxSpeed = dist > 10.0 ? 1.10 : (ownerIdle ? 0.24 : 0.52);
-        steerSmoothlyToward(desired, gain, maxSpeed, false);
+        double gain = dist > 9.0 ? 0.24 : (ownerIdle ? 0.08 : 0.14);
+        double maxSpeed = dist > 9.0 ? 1.15 : (ownerIdle ? 0.28 : 0.58);
+        steerWithObstacleAvoidance(level, owner, desired, gain, maxSpeed, false);
+    }
+
+    /**
+     * Public safe warp callable both from the drone's own flight controller and from
+     * CompanionDroneManager's server-level watchdog (prevents drones from EVER being lost on /tp or fast travel!).
+     */
+    public void warpSafelyNear(ServerLevel level, ServerPlayer targetPlayer, DroneDefinition def) {
+        double angle = Double.isNaN(anchorAzimuthRad)
+                ? Math.toRadians(targetPlayer.yBodyRot + 180.0)
+                : anchorAzimuthRad;
+        Vec3 raw = new Vec3(
+                targetPlayer.getX() + Math.cos(angle) * Math.min(2.4, def.orbitRadius()),
+                targetPlayer.getY() + Math.min(1.85, def.orbitHeight()),
+                targetPlayer.getZ() + Math.sin(angle) * Math.min(2.4, def.orbitRadius())
+        );
+        Vec3 safe = findClearHoverSpot(level, targetPlayer, raw, angle, 1.55);
+        this.noPhysics = false;
+        this.stuckTicks = 0;
+        this.phaseSlipTicks = 0;
+        this.setPos(safe.x, safe.y, safe.z);
+        this.setDeltaMovement(Vec3.ZERO);
+        this.lastSelfPos = safe;
+        level.sendParticles(ParticleTypes.END_ROD, safe.x, safe.y + 0.3, safe.z, 8, 0.22, 0.22, 0.22, 0.03);
+    }
+
+    private Vec3 findClearHoverSpot(ServerLevel level, ServerPlayer anchor, Vec3 primary, double baseAngle, double desiredHeight) {
+        if (!isInSolidBlock(level, primary)) {
+            return primary;
+        }
+        // Try closer / doorway-friendly heights & angles around anchor
+        double[] radii = { 1.65, 2.2, 1.15 };
+        double[] heights = { Math.min(1.55, desiredHeight), 1.35, 2.15, 0.85 };
+        double[] angleOffsets = { 0.0, 0.75, -0.75, 1.6, -1.6, Math.PI };
+        for (double h : heights) {
+            for (double r : radii) {
+                for (double ao : angleOffsets) {
+                    Vec3 pt = new Vec3(
+                            anchor.getX() + Math.cos(baseAngle + ao) * r,
+                            anchor.getY() + h,
+                            anchor.getZ() + Math.sin(baseAngle + ao) * r
+                    );
+                    if (!isInSolidBlock(level, pt)) {
+                        return pt;
+                    }
+                }
+            }
+        }
+        // Guaranteed safe fallback: right around player's chest/head space (where player stands!)
+        return anchor.position().add(0.0, 1.35, 0.0);
+    }
+
+    private boolean isInSolidBlock(ServerLevel level, Vec3 pos) {
+        AABB testBox = this.getDimensions(this.getPose()).makeBoundingBox(pos);
+        return !level.noCollision(this, testBox.deflate(0.06));
+    }
+
+    private void steerWithObstacleAvoidance(ServerLevel level, ServerPlayer anchor, Vec3 desired,
+                                            double gain, double maxSpeed, boolean keepFacing) {
+        Vec3 before = this.position();
+        double distToGoal = desired.distanceTo(before);
+        double movedLastTick = lastSelfPos != null ? before.distanceTo(lastSelfPos) : 1.0;
+
+        boolean blocked = this.horizontalCollision || this.verticalCollision || isInSolidBlock(level, before);
+        if (distToGoal > 2.0 && (blocked || movedLastTick < 0.045)) {
+            stuckTicks++;
+        } else if (distToGoal <= 1.8 && !blocked) {
+            stuckTicks = Math.max(0, stuckTicks - 3);
+        } else {
+            stuckTicks = Math.max(0, stuckTicks - 1);
+        }
+
+        // Engage temporary phase-slip if stuck on terrain/trees/doorways for ~0.9s!
+        if (stuckTicks >= 18 && phaseSlipTicks <= 0) {
+            phaseSlipTicks = 28;
+            this.noPhysics = true;
+        }
+
+        Vec3 targetGoal = desired;
+        if (!this.noPhysics && blocked && distToGoal > 1.8) {
+            // Smart doorway/tree evasion: if ceiling above is open, climb over; if under ceiling/doorway, duck to owner's eye corridor!
+            Vec3 above = before.add(0.0, 1.05, 0.0);
+            if (!isInSolidBlock(level, above) && !this.verticalCollision) {
+                targetGoal = desired.add(0.0, 1.25, 0.0);
+            } else {
+                // Duck smoothly toward owner's doorway height (owner.y + 1.2)
+                targetGoal = new Vec3(anchor.getX(), anchor.getY() + 1.2, anchor.getZ());
+            }
+        }
+
+        steerSmoothlyToward(targetGoal, this.noPhysics ? Math.max(0.20, gain) : gain,
+                this.noPhysics ? Math.max(0.62, maxSpeed) : maxSpeed, keepFacing);
+        lastSelfPos = this.position();
     }
 
     private boolean isOwnerFocusingDrone(ServerPlayer owner) {
@@ -572,8 +694,8 @@ public class CompanionDroneEntity extends PathfinderMob {
         if (nextVel.lengthSqr() > maxSpeed * maxSpeed) {
             nextVel = nextVel.normalize().scale(maxSpeed);
         }
-        if (this.horizontalCollision) {
-            nextVel = nextVel.add(0.0, 0.16, 0.0);
+        if (!this.noPhysics && this.horizontalCollision && !this.verticalCollision) {
+            nextVel = nextVel.add(0.0, 0.10, 0.0);
         }
         this.setDeltaMovement(nextVel);
         this.move(MoverType.SELF, nextVel);
