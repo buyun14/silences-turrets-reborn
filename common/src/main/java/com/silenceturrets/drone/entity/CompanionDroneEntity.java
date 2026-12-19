@@ -733,7 +733,7 @@ public class CompanionDroneEntity extends PathfinderMob {
     }
 
     private boolean isValidEnemy(LivingEntity e) {
-        if (!e.isAlive() || e instanceof Player || e instanceof CompanionDroneEntity) {
+        if (!e.isAlive() || com.silenceturrets.turret.ai.TurretTargeting.isProtectedAlly(e)) {
             return false;
         }
         if (e instanceof BaseTurretEntity bt) {
@@ -804,6 +804,7 @@ public class CompanionDroneEntity extends PathfinderMob {
 
         target.setInvulnerableTime(0);
         if (target.hurtServer(level, cryo ? level.damageSources().freeze() : level.damageSources().inFire(), finalDmg)) {
+            com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(level, target);
             if (cryo) {
                 target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
                 target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze() + 40, target.getTicksFrozen() + 30));
@@ -862,6 +863,7 @@ public class CompanionDroneEntity extends PathfinderMob {
             if (toMob.scale(1.0 / d).dot(forward) < 0.78) continue;
             mob.setInvulnerableTime(0);
             if (mob.hurtServer(level, level.damageSources().freeze(), dmg)) {
+                com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(level, mob);
                 mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 70, 1));
                 if (ModContent.HYPOTHERMIA != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, 0));

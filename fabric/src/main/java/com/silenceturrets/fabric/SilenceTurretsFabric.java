@@ -54,6 +54,7 @@ import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.DefenseRaidManager;
 import com.silenceturrets.raid.LaserDesignatorTracker;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.CombatKillTracker;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
@@ -74,6 +75,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -518,6 +520,11 @@ public final class SilenceTurretsFabric implements ModInitializer {
             LaserDesignatorTracker.tickLevel(serverLevel);
             DefenseRaidManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            if (entity.level() instanceof ServerLevel serverLevel) {
+                CombatKillTracker.onEntityDeath(serverLevel, entity, damageSource, null);
+            }
         });
     }
 

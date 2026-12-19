@@ -4,6 +4,7 @@ import com.silenceturrets.block.CatalystFieldManager;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.config.TurretConfig;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.ai.TurretTargeting;
 import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.ProjectileStyle;
 import com.silenceturrets.turret.combat.TempZeroGravity;
@@ -740,13 +741,7 @@ public class TurretProjectileEntity extends AbstractArrow {
             }
             return target instanceof LivingEntity;
         }
-        if (target instanceof Player || target instanceof TurretSubmarineEntity) {
-            return false;
-        }
-        if (target instanceof BaseTurretEntity other) {
-            return other.getDefinition().hostile() || other.getDefinition().trainingDummy();
-        }
-        return target instanceof LivingEntity;
+        return TurretTargeting.canFriendlyProjectileDamage(this.getOwner(), target);
     }
 
     @Override
@@ -1290,13 +1285,7 @@ public class TurretProjectileEntity extends AbstractArrow {
                     serverLevel.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.2, center.z, 5, 1.4, 0.2, 1.4, 0.04);
                     AABB zone = new AABB(center, center).inflate(3.2, 1.6, 3.2);
                     for (LivingEntity victim : serverLevel.getEntitiesOfClass(LivingEntity.class, zone)) {
-                        if (!victim.isAlive() || victim instanceof Player) {
-                            continue;
-                        }
-                        if (victim instanceof BaseTurretEntity t && !t.getDefinition().hostile() && !t.getDefinition().trainingDummy()) {
-                            continue;
-                        }
-                        if (!(victim instanceof net.minecraft.world.entity.monster.Enemy) && !(victim instanceof BaseTurretEntity)) {
+                        if (!TurretTargeting.canFriendlyProjectileDamage(turret, victim)) {
                             continue;
                         }
                         victim.igniteForSeconds(3);

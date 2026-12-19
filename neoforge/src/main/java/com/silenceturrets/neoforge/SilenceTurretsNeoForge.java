@@ -53,6 +53,7 @@ import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.CombatKillTracker;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
@@ -92,6 +93,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -145,6 +147,7 @@ public final class SilenceTurretsNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(this::onLivingDeath);
     }
 
     private void registerContent() {
@@ -531,6 +534,12 @@ public final class SilenceTurretsNeoForge {
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+        }
+    }
+
+    private void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity().level() instanceof ServerLevel serverLevel) {
+            CombatKillTracker.onEntityDeath(serverLevel, event.getEntity(), event.getSource(), null);
         }
     }
 

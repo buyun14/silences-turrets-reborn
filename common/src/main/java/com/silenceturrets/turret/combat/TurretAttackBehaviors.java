@@ -1166,8 +1166,7 @@ public final class TurretAttackBehaviors {
         Vec3 firstHitPos = null;
         for (LivingEntity entity : candidates) {
             if (hits >= maxHits) break;
-            if (entity instanceof Player || !entity.isAlive()) continue;
-            if (entity instanceof BaseTurretEntity other && !other.getDefinition().hostile() && !other.getDefinition().trainingDummy()) {
+            if (!com.silenceturrets.turret.ai.TurretTargeting.canFriendlyProjectileDamage(turret, entity)) {
                 continue;
             }
             if (entity.getBoundingBox().inflate(0.65).clip(from, end).isPresent()) {
@@ -1295,6 +1294,7 @@ public final class TurretAttackBehaviors {
                         float drainDmg = (float) (2.4 * techMult);
                         mob.setInvulnerableTime(0);
                         if (mob.hurtServer(level, level.damageSources().magic(), drainDmg)) {
+                            turret.notifyTargetHit(level, mob, drainDmg);
                             turret.heal(drainDmg);
                             spawnBeamParticles(level, mob.getBoundingBox().getCenter(), pylonCore, ParticleTypes.CRIMSON_SPORE, 8);
                             if (!mob.isAlive()) {
@@ -1576,7 +1576,14 @@ public final class TurretAttackBehaviors {
             mob.needsSync = true;
             if (stats.damage() > 0.0) {
                 mob.setInvulnerableTime(0);
-                mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage());
+                if (mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage())) {
+                    turret.notifyTargetHit(level, mob, stats.damage());
+                    if (!mob.isAlive()) {
+                        turret.onTurretKill(level, mob);
+                    }
+                }
+            } else {
+                CombatKillTracker.recordTurretHit(level, turret, mob, 1.0);
             }
             if (stats.dryIceLevel() > 0) {
                 mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel() - 1)));
@@ -1716,6 +1723,7 @@ public final class TurretAttackBehaviors {
 
             mob.setInvulnerableTime(0);
             if (mob.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+                turret.notifyTargetHit(level, mob, dmg);
                 if (ModContent.FRAILTY != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 160, 3)); // +40% vuln!
                 }
