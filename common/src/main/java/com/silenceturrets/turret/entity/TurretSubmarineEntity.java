@@ -20,7 +20,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
@@ -36,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * Grants the pilot Water Breathing & Night Vision underwater, responsive 3D submerged propulsion,
  * and automatic underwater electro-torpedo defense against nearby aquatic hostiles.
  */
-public class TurretSubmarineEntity extends PathfinderMob {
+public class TurretSubmarineEntity extends MechanicalMob {
     private int torpedoCooldown = 0;
 
     public TurretSubmarineEntity(EntityType<? extends TurretSubmarineEntity> type, Level level) {
@@ -189,7 +188,7 @@ public class TurretSubmarineEntity extends PathfinderMob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL) || source.is(DamageTypes.IN_WALL)) {
+        if (!source.is(DamageTypes.GENERIC_KILL) && !isHostileHit(source)) {
             return false;
         }
         return super.hurtServer(level, source, amount);

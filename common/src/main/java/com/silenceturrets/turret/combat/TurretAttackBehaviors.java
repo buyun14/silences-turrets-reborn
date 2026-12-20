@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -1175,7 +1176,7 @@ public final class TurretAttackBehaviors {
                 double falloff = Math.max(0.6, 1.0 - 0.15 * Math.floor(dist / 10.0));
                 float dmg = (float) (stats.damage() * falloff);
                 entity.setInvulnerableTime(0);
-                if (entity.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+                if (entity.hurtServer(level, new DamageSource(level.damageSources().lightningBolt().typeHolder(), turret), dmg)) {
                     int paraTicks = (int) Math.round((dmg * 2.5 - entity.getMaxHealth() / 8.0) * (1.0 + stats.paralysisBonus()));
                     if (paraTicks > 0 && ModContent.PARALYSIS != null) {
                         entity.addEffect(new MobEffectInstance(ModContent.PARALYSIS, paraTicks, 5));
@@ -1294,7 +1295,7 @@ public final class TurretAttackBehaviors {
                         drainedOne = true;
                         float drainDmg = (float) (2.4 * techMult);
                         mob.setInvulnerableTime(0);
-                        if (mob.hurtServer(level, level.damageSources().magic(), drainDmg)) {
+                        if (mob.hurtServer(level, new DamageSource(level.damageSources().magic().typeHolder(), turret), drainDmg)) {
                             turret.heal(drainDmg);
                             spawnBeamParticles(level, mob.getBoundingBox().getCenter(), pylonCore, ParticleTypes.CRIMSON_SPORE, 8);
                             if (!mob.isAlive()) {
@@ -1576,7 +1577,7 @@ public final class TurretAttackBehaviors {
             mob.needsSync = true;
             if (stats.damage() > 0.0) {
                 mob.setInvulnerableTime(0);
-                mob.hurtServer(level, level.damageSources().magic(), (float) stats.damage());
+                mob.hurtServer(level, new DamageSource(level.damageSources().magic().typeHolder(), turret), (float) stats.damage());
             }
             if (stats.dryIceLevel() > 0) {
                 mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, Math.min(3, stats.dryIceLevel() - 1)));
@@ -1715,7 +1716,7 @@ public final class TurretAttackBehaviors {
             }
 
             mob.setInvulnerableTime(0);
-            if (mob.hurtServer(level, level.damageSources().lightningBolt(), dmg)) {
+            if (mob.hurtServer(level, new DamageSource(level.damageSources().lightningBolt().typeHolder(), turret), dmg)) {
                 if (ModContent.FRAILTY != null) {
                     mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 160, 3)); // +40% vuln!
                 }
