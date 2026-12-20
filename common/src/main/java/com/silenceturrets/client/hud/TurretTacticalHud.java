@@ -10,6 +10,9 @@ import com.silenceturrets.block.TeslaTowerBlock;
 import com.silenceturrets.client.ui.TurretUiPrimitives;
 import com.silenceturrets.client.ui.TurretUiTheme;
 import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.drone.DroneDefinition;
+import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import net.minecraft.client.DeltaTracker;
@@ -81,6 +84,12 @@ public final class TurretTacticalHud {
             if (alpha > 0.04F) {
                 renderTurretCard(graphics, mc, target, alpha);
             }
+            return;
+        }
+
+        // 1b. Companion Drone entity crosshair readout
+        if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof CompanionDroneEntity drone && drone.isAlive()) {
+            renderDroneCard(graphics, mc, drone);
             return;
         }
 
@@ -197,6 +206,55 @@ public final class TurretTacticalHud {
             g.text(font, font.plainSubstrByWidth(hint.getString(), maxX - pillX),
                     pillX, y + 40, TurretUiTheme.withAlpha(TurretUiTheme.TEXT_MUTED, alpha), false);
         }
+    }
+
+    private static void renderDroneCard(GuiGraphicsExtractor g, Minecraft mc, CompanionDroneEntity drone) {
+        Font font = mc.font;
+        DroneDefinition def = drone.getDefinition();
+        int accent = def.accentRgb();
+        int w = 216;
+        int h = 54;
+        int x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
+        int y = topAnchorY(mc);
+
+        TurretUiPrimitives.drawPanel(g, x, y, w, h, accent, 0.96F);
+
+        // Name + Role tag
+        String clippedName = font.plainSubstrByWidth(drone.getDisplayName().getString(), 132);
+        g.text(font, clippedName, x + 7, y + 5, TurretUiTheme.TEXT_PRIMARY, false);
+        Component roleTag = Component.translatable(def.role().translationKey());
+        int rtw = font.width(roleTag);
+        g.text(font, roleTag, x + w - 7 - rtw, y + 5, accent, false);
+
+        // HP bar + readout
+        float hpRatio = drone.getMaxHealth() > 0.0F ? drone.getHealth() / drone.getMaxHealth() : 0.0F;
+        int hpColor = TurretUiTheme.healthColor(hpRatio);
+        TurretUiPrimitives.drawSegmentedGauge(g, x + 7, y + 16, 122, 4, 24, hpRatio, hpColor,
+                TurretUiTheme.withAlpha(0x36425C, 0.45F));
+        String hpStr = String.format("%.0f/%.0f HP", drone.getHealth(), drone.getMaxHealth());
+        g.text(font, hpStr, x + 133, y + 14, hpColor, false);
+
+        // Tactical Order + Range
+        String statusLine = String.format("%s · R%.0fm",
+                drone.getOrder().displayName().getString(), def.range());
+        g.text(font, font.plainSubstrByWidth(statusLine, w - 14), x + 7, y + 24, TurretUiTheme.TEXT_SECONDARY, false);
+
+        // Bottom row: 2 miniature chip slots + quick control hint
+        ItemStack[] chips = drone.getDisplayChipItems();
+        int sx = x + 7;
+        int sy = y + 34;
+        for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
+            int bx = sx + i * 19;
+            g.fill(bx, sy, bx + 17, sy + 17, TurretUiTheme.BG_SLOT);
+            TurretUiPrimitives.drawOutline(g, bx, sy, 17, 17,
+                    chips[i].isEmpty() ? TurretUiTheme.BORDER_SUBTLE : accent);
+            if (!chips[i].isEmpty()) {
+                g.item(chips[i], bx + 1, sy + 1);
+            }
+        }
+        Component hint = Component.translatable("hud.silence_turrets.drone_hint");
+        g.text(font, font.plainSubstrByWidth(hint.getString(), w - 56),
+                x + 50, y + 39, TurretUiTheme.TEXT_MUTED, false);
     }
 
     private static int drawHudPill(GuiGraphicsExtractor g, Font font, int bx, int by, int maxX,

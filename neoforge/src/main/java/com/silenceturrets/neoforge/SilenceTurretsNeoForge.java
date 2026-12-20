@@ -16,6 +16,12 @@ import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.command.TurretCommands;
+import com.silenceturrets.drone.CompanionDroneManager;
+import com.silenceturrets.drone.DroneDefinition;
+import com.silenceturrets.drone.DroneDefinitions;
+import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
+import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.effect.AcidEtchingMobEffect;
 import com.silenceturrets.effect.FrailtyMobEffect;
 import com.silenceturrets.effect.HatredMobEffect;
@@ -47,6 +53,7 @@ import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.CombatKillTracker;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
@@ -86,6 +93,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -137,6 +145,9 @@ public final class SilenceTurretsNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(this::onLivingDeath);
     }
 
     private void registerContent() {
@@ -278,6 +289,12 @@ public final class SilenceTurretsNeoForge {
                         .clientTrackingRange(64)
                         .updateInterval(1)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("rolling_log"))));
+        DeferredHolder<EntityType<?>, EntityType<CompanionDroneEntity>> companionDroneEntity = ENTITIES.register("companion_drone", () ->
+                EntityType.Builder.of(CompanionDroneEntity::new, MobCategory.MISC)
+                        .sized(0.76F, 0.64F)
+                        .clientTrackingRange(64)
+                        .updateInterval(1)
+                        .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("companion_drone"))));
         ModContent.TURRET_ENTITY = turretEntity;
         ModContent.TURRET_PROJECTILE = projEntity;
         ModContent.FIELD_ORB_ENTITY = orbEntity;
@@ -288,6 +305,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.CLOCKWORK_GUARD_ENTITY = guardEntity;
         ModContent.SPIKE_PILE_ENTITY = spikeEntity;
         ModContent.ROLLING_LOG_ENTITY = logEntity;
+        ModContent.COMPANION_DRONE_ENTITY = companionDroneEntity;
 
         // Mob Effects (9 refactored effects)
         ModContent.PARALYSIS = MOB_EFFECTS.register("paralysis", ParalysisMobEffect::new);
@@ -313,6 +331,13 @@ public final class SilenceTurretsNeoForge {
             DeferredItem<Item> placer = ITEMS.registerItem(def.id().getPath() + "_placer",
                     props -> new TurretPlacerItem(def, props));
             ModContent.TURRET_PLACERS.put(def.id(), placer);
+        }
+
+        // All 8 Phase 1 Portable Companion Drones auto-registered from DroneDefinitions!
+        for (DroneDefinition def : DroneDefinitions.all()) {
+            DeferredItem<Item> droneItem = ITEMS.registerItem(def.id().getPath(),
+                    props -> new CompanionDroneItem(def, props));
+            ModContent.DRONE_ITEMS.put(def.id(), droneItem);
         }
 
         // All 11 Cores
@@ -458,6 +483,8 @@ public final class SilenceTurretsNeoForge {
                 builder -> builder.persistent(TurretLoadoutData.CODEC).networkSynchronized(TurretLoadoutData.STREAM_CODEC));
         ModContent.DATA_TURRET_PRESET = DATA_COMPONENTS.registerComponentType("turret_preset",
                 builder -> builder.persistent(TurretConfigPreset.CODEC).networkSynchronized(TurretConfigPreset.STREAM_CODEC));
+        ModContent.DATA_DRONE_LOADOUT = DATA_COMPONENTS.registerComponentType("drone_loadout",
+                builder -> builder.persistent(DroneLoadoutData.CODEC).networkSynchronized(DroneLoadoutData.STREAM_CODEC));
 
         // Creative Tab
         CREATIVE_TABS.register("main", () -> CreativeModeTab.builder()
@@ -473,6 +500,7 @@ public final class SilenceTurretsNeoForge {
         event.put(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
         event.put(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneEntity.createAttributes().build());
         event.put(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardEntity.createAttributes().build());
+        event.put(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneEntity.createAttributes().build());
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
@@ -497,6 +525,24 @@ public final class SilenceTurretsNeoForge {
         }
     }
 
+    private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+        }
+    }
+
+    private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+        }
+    }
+
+    private void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity().level() instanceof ServerLevel serverLevel) {
+            CombatKillTracker.onEntityDeath(serverLevel, event.getEntity(), event.getSource(), null);
+        }
+    }
+
     private void onRegisterCommands(RegisterCommandsEvent event) {
         TurretCommands.register(event.getDispatcher());
     }
@@ -510,6 +556,7 @@ public final class SilenceTurretsNeoForge {
             TempZeroGravity.tickLevel(serverLevel);
             com.silenceturrets.raid.LaserDesignatorTracker.tickLevel(serverLevel);
             com.silenceturrets.raid.DefenseRaidManager.tickLevel(serverLevel);
+            CompanionDroneManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
         }
     }

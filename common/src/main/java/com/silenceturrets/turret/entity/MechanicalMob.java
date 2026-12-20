@@ -9,7 +9,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 
 /** Shared environmental immunity for turrets and their mobile machines. */
-abstract class MechanicalMob extends PathfinderMob {
+public abstract class MechanicalMob extends PathfinderMob {
     protected MechanicalMob(EntityType<? extends MechanicalMob> type, Level level) {
         super(type, level);
     }

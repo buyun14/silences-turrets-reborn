@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HPH",
+    "RCR",
+    "GGG"
+  ],
+  "key": {
+    "H": "minecraft:honeycomb",
+    "P": "silence_turrets:precision_components_1",
+    "R": "minecraft:redstone",
+    "C": "silence_turrets:driving_core_2",
+    "G": "minecraft:gold_ingot"
+  },
+  "result": {
+    "id": "silence_turrets:micro_swarm_pod"
+  }
+}

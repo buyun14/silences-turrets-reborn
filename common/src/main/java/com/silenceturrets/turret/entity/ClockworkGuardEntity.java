@@ -137,6 +137,9 @@ public class ClockworkGuardEntity extends MechanicalMob {
                     attackCooldown = 18;
                     nearest.setInvulnerableTime(0);
                     boolean hit = nearest.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(this), slashDamage);
+                    if (hit) {
+                        com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(serverLevel, nearest);
+                    }
                     if (nearest.isAlive()) {
                         nearest.setInvulnerableTime(0);
                     }

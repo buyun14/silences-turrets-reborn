@@ -16,6 +16,12 @@ import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
 import com.silenceturrets.command.TurretCommands;
+import com.silenceturrets.drone.CompanionDroneManager;
+import com.silenceturrets.drone.DroneDefinition;
+import com.silenceturrets.drone.DroneDefinitions;
+import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
+import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.effect.AcidEtchingMobEffect;
 import com.silenceturrets.effect.FrailtyMobEffect;
 import com.silenceturrets.effect.HatredMobEffect;
@@ -48,6 +54,7 @@ import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.DefenseRaidManager;
 import com.silenceturrets.raid.LaserDesignatorTracker;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.CombatKillTracker;
 import com.silenceturrets.turret.combat.TempZeroGravity;
 import com.silenceturrets.turret.data.TurretDefinition;
 import com.silenceturrets.turret.data.TurretDefinitionReloadListener;
@@ -68,6 +75,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -251,6 +259,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         EntityType<ClockworkGuardEntity> guardEntity = entity("clockwork_guard", ClockworkGuardEntity::new, 0.65F, 1.15F, 64, 2);
         EntityType<SpikePileEntity> spikeEntity = entity("spike_pile", SpikePileEntity::new, 0.75F, 0.35F, 64, 4);
         EntityType<RollingLogEntity> logEntity = entity("rolling_log", RollingLogEntity::new, 1.6F, 0.85F, 64, 1);
+        EntityType<CompanionDroneEntity> companionDroneEntity = entity("companion_drone", CompanionDroneEntity::new, 0.76F, 0.64F, 64, 1);
         ModContent.TURRET_ENTITY = () -> turretEntity;
         ModContent.TURRET_PROJECTILE = () -> projEntity;
         ModContent.FIELD_ORB_ENTITY = () -> orbEntity;
@@ -261,6 +270,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.CLOCKWORK_GUARD_ENTITY = () -> guardEntity;
         ModContent.SPIKE_PILE_ENTITY = () -> spikeEntity;
         ModContent.ROLLING_LOG_ENTITY = () -> logEntity;
+        ModContent.COMPANION_DRONE_ENTITY = () -> companionDroneEntity;
 
         // Mob Effects (10)
         ModContent.PARALYSIS = effect("paralysis", new ParalysisMobEffect());
@@ -290,6 +300,12 @@ public final class SilenceTurretsFabric implements ModInitializer {
         for (TurretDefinition def : TurretDefinitions.all()) {
             Item placer = item(def.id().getPath() + "_placer", props -> new TurretPlacerItem(def, props));
             ModContent.TURRET_PLACERS.put(def.id(), supplier(placer));
+        }
+
+        // All 8 Phase 1 Portable Companion Drones auto-registered from DroneDefinitions
+        for (DroneDefinition def : DroneDefinitions.all()) {
+            Item droneItem = item(def.id().getPath(), props -> new CompanionDroneItem(def, props));
+            ModContent.DRONE_ITEMS.put(def.id(), supplier(droneItem));
         }
 
         // All 11 Cores
@@ -449,6 +465,16 @@ public final class SilenceTurretsFabric implements ModInitializer {
         );
         ModContent.DATA_TURRET_PRESET = () -> presetType;
 
+        DataComponentType<DroneLoadoutData> droneLoadoutType = Registry.register(
+                BuiltInRegistries.DATA_COMPONENT_TYPE,
+                SilenceTurrets.id("drone_loadout"),
+                DataComponentType.<DroneLoadoutData>builder()
+                        .persistent(DroneLoadoutData.CODEC)
+                        .networkSynchronized(DroneLoadoutData.STREAM_CODEC)
+                        .build()
+        );
+        ModContent.DATA_DRONE_LOADOUT = () -> droneLoadoutType;
+
         // Creative Tab
         CreativeModeTab tab = FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.silence_turrets.main"))
@@ -473,6 +499,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 TurretTechSavedData.syncToPlayer(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                CompanionDroneManager.onPlayerLeaveOrDimensionChange(handler.player));
     }
 
     private void registerCommands() {
@@ -491,7 +519,13 @@ public final class SilenceTurretsFabric implements ModInitializer {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);
             DefenseRaidManager.tickLevel(serverLevel);
+            CompanionDroneManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            if (entity.level() instanceof ServerLevel serverLevel) {
+                CombatKillTracker.onEntityDeath(serverLevel, entity, damageSource, null);
+            }
         });
     }
 
@@ -501,6 +535,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         FabricDefaultAttributeRegistry.register(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
         FabricDefaultAttributeRegistry.register(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneEntity.createAttributes().build());
         FabricDefaultAttributeRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardEntity.createAttributes().build());
+        FabricDefaultAttributeRegistry.register(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneEntity.createAttributes().build());
     }
 
 }
