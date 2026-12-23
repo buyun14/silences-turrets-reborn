@@ -182,6 +182,7 @@ public final class ModContent {
     public static Supplier<Item> HAMMER;
     public static Supplier<Item> TARGET_DESIGNATOR;
     public static Supplier<Item> SUBMARINE_PLACER;
+    public static Supplier<Item> DRONE_CONTROLLER;
 
     // Global Tech Upgrades & Shards
     public static Supplier<Item> TECH_DAMAGE_1;

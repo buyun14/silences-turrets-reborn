@@ -20,4 +20,5 @@ public class CompanionDroneRenderState extends LivingEntityRenderState {
     @Nullable
     public Vec3 beamTargetOffset = null;
     public int beamColorRgb = 0xFF8C2E;
+    public boolean hideBodyForFirstPersonFpv = false;
 }

@@ -20,8 +20,10 @@ import com.silenceturrets.drone.CompanionDroneManager;
 import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.DronePilotManager;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.drone.item.CompanionDroneItem;
+import com.silenceturrets.drone.item.DroneControllerItem;
 import com.silenceturrets.effect.AcidEtchingMobEffect;
 import com.silenceturrets.effect.FrailtyMobEffect;
 import com.silenceturrets.effect.HatredMobEffect;
@@ -46,6 +48,9 @@ import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.neoforge.config.NeoForgeTurretConfig;
+import com.silenceturrets.network.DronePilotControlPayload;
+import com.silenceturrets.network.DronePilotInputPayload;
+import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
@@ -93,6 +98,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -147,6 +153,7 @@ public final class SilenceTurretsNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(this::onLivingDamagePost);
         NeoForge.EVENT_BUS.addListener(this::onLivingDeath);
     }
 
@@ -292,7 +299,7 @@ public final class SilenceTurretsNeoForge {
         DeferredHolder<EntityType<?>, EntityType<CompanionDroneEntity>> companionDroneEntity = ENTITIES.register("companion_drone", () ->
                 EntityType.Builder.of(CompanionDroneEntity::new, MobCategory.MISC)
                         .sized(0.76F, 0.64F)
-                        .clientTrackingRange(64)
+                        .clientTrackingRange(144)
                         .updateInterval(1)
                         .build(ResourceKey.create(Registries.ENTITY_TYPE, SilenceTurrets.id("companion_drone"))));
         ModContent.TURRET_ENTITY = turretEntity;
@@ -464,6 +471,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.HAMMER = ITEMS.registerItem("hammer", p -> new TurretToolItem(TurretToolItem.Kind.HAMMER, p));
         ModContent.TARGET_DESIGNATOR = ITEMS.registerItem("target_designator", TargetDesignatorItem::new);
         ModContent.SUBMARINE_PLACER = ITEMS.registerItem("submarine_placer", TurretSubmarinePlacerItem::new);
+        ModContent.DRONE_CONTROLLER = ITEMS.registerItem("drone_controller", DroneControllerItem::new);
 
         // Global Tech Upgrades & Shards
         ModContent.TECH_DAMAGE_1 = ITEMS.registerItem("tech_damage", p -> new TechUpgradeItem(TechUpgradeItem.Stat.DAMAGE, p));
@@ -515,8 +523,19 @@ public final class SilenceTurretsNeoForge {
                 ctx.enqueueWork(() -> WorkstationActionPayload.handleServer(payload, serverPlayer));
             }
         });
+        registrar.playToServer(DronePilotControlPayload.TYPE, DronePilotControlPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> DronePilotControlPayload.handleServer(payload, serverPlayer));
+            }
+        });
+        registrar.playToServer(DronePilotInputPayload.TYPE, DronePilotInputPayload.STREAM_CODEC, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> DronePilotInputPayload.handleServer(payload, serverPlayer));
+            }
+        });
         registrar.playToClient(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
         registrar.playToClient(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
+        registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -537,7 +556,16 @@ public final class SilenceTurretsNeoForge {
         }
     }
 
+    private void onLivingDamagePost(LivingDamageEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            DronePilotManager.onPlayerDamaged(serverPlayer, event.getHealthDamage());
+        }
+    }
+
     private void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            DronePilotManager.onPlayerLeaveOrDeath(serverPlayer);
+        }
         if (event.getEntity().level() instanceof ServerLevel serverLevel) {
             CombatKillTracker.onEntityDeath(serverLevel, event.getEntity(), event.getSource(), null);
         }
@@ -556,6 +584,7 @@ public final class SilenceTurretsNeoForge {
             TempZeroGravity.tickLevel(serverLevel);
             com.silenceturrets.raid.LaserDesignatorTracker.tickLevel(serverLevel);
             com.silenceturrets.raid.DefenseRaidManager.tickLevel(serverLevel);
+            DronePilotManager.tickLevel(serverLevel);
             CompanionDroneManager.tickLevel(serverLevel);
             TurretTechSavedData.tickServerSync(serverLevel);
         }

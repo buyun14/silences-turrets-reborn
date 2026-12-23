@@ -9,11 +9,14 @@ import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
 import com.silenceturrets.drone.DroneOrder;
+import com.silenceturrets.drone.DronePilotManager;
+import com.silenceturrets.drone.DronePilotProfile;
 import com.silenceturrets.drone.PlayerReviveCompat;
 import com.silenceturrets.item.TurretToolItem;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.LaserDesignatorTracker;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.turret.combat.CombatKillTracker;
 import com.silenceturrets.turret.combat.ElementalReactionHandler;
 import com.silenceturrets.turret.combat.ProjectileStyle;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -21,7 +24,9 @@ import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.util.TacticalNotice;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
@@ -63,10 +68,22 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -124,6 +141,9 @@ public class CompanionDroneEntity extends MechanicalMob {
     private int outOfCombatTicks = 0;
     private int shieldPulseTicks = 0;
     private int orphanedTicks = 0;
+    private int secondaryCooldown = 0;
+    private int secondaryMaxCooldown = 40;
+    private int passiveSupportTick = 0;
 
     // Smart world-space lazy tether, aim-brake & anti-stuck obstacle navigation state
     private double anchorAzimuthRad = Double.NaN;
@@ -206,6 +226,17 @@ public class CompanionDroneEntity extends MechanicalMob {
     @Nullable
     public UUID getPodId() {
         return podId;
+    }
+
+    public int getSwarmIndex() {
+        return swarmIndex;
+    }
+
+    public float getSecondaryCooldownRatio() {
+        if (secondaryCooldown <= 0 || secondaryMaxCooldown <= 0) {
+            return 0.0F;
+        }
+        return Mth.clamp(secondaryCooldown / (float) secondaryMaxCooldown, 0.0F, 1.0F);
     }
 
     public DroneOrder getOrder() {
@@ -302,13 +333,41 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
     }
 
+    // Only populated on the local camera entity. Network interpolation still drives the model.
+    private boolean localPilotView;
+    private boolean hidePilotParticles;
+    private float localYaw;
+    private float localPitch;
+
+    public void setLocalPilotView(float yaw, float pitch, boolean firstPerson) {
+        localPilotView = true;
+        localYaw = yaw;
+        localPitch = pitch;
+        hidePilotParticles = firstPerson;
+    }
+
+    public void clearLocalPilotView() {
+        localPilotView = false;
+        hidePilotParticles = false;
+    }
+
+    @Override
+    public float getViewYRot(float partialTick) {
+        return localPilotView ? localYaw : super.getViewYRot(partialTick);
+    }
+
+    @Override
+    public float getViewXRot(float partialTick) {
+        return localPilotView ? localPitch : super.getViewXRot(partialTick);
+    }
+
     @Override
     public void tick() {
         super.tick();
         this.setNoGravity(true);
 
         if (this.level().isClientSide()) {
-            tickClientParticles();
+            if (!hidePilotParticles) tickClientParticles();
             return;
         }
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
@@ -353,12 +412,51 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (reviveCooldownTicks > 0) {
             reviveCooldownTicks--;
         }
+        if (secondaryCooldown > 0) {
+            secondaryCooldown--;
+        }
 
-        // 2. Medic Repair Drone optional PlayerRevive emergency auto-rescue (runs every tick for smooth progress!)
         DroneDefinition def = getDefinition();
         TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
         double speedScale = Math.max(0.4, 1.0 + (tech.attackSpeedMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveSpeed)
                 * cachedChipMods.multSpeed;
+
+        // 1b. Manual FPV piloting mode (lead drone or swarm wingman formation)
+        DronePilotManager.PilotSession pilotSession = DronePilotManager.getSessionForDrone(this.getUUID());
+        if (pilotSession != null) {
+            tickPilotedFlight(serverLevel, def, pilotSession);
+            // Keep passive utility auras (Aegis CIWS / Scavenger vacuum) active around the drone!
+            passiveSupportTick++;
+            String defPath = def.id().getPath();
+            if ("aegis_interceptor_drone".equals(defPath) && passiveSupportTick >= 6) {
+                passiveSupportTick = 0;
+                double aegisRange = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+                runAegisInterceptorAt(serverLevel, owner, this.position(), aegisRange);
+            } else if ("scavenger_aura_drone".equals(defPath) && passiveSupportTick >= 8) {
+                passiveSupportTick = 0;
+                double scavRange = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+                runScavengerVacuumAt(serverLevel, owner, this.position(), scavRange);
+            }
+            if (actionCooldown > 0) {
+                actionCooldown--;
+            } else if (pilotSession.primaryHeld) {
+                int effCd = Math.max(3, (int) Math.round(def.cooldownTicks() / speedScale));
+                int usedCd = executePilotedPrimary(serverLevel, owner, def, tech, pilotSession, effCd);
+                if (usedCd > 0) {
+                    actionCooldown = usedCd;
+                }
+            }
+            return;
+        }
+        if (podId != null && DronePilotManager.isPodPiloted(podId)) {
+            UUID leadUuid = DronePilotManager.getPilotedDroneUuidForPod(podId);
+            if (leadUuid != null && serverLevel.getEntity(leadUuid) instanceof CompanionDroneEntity lead && lead.isAlive()) {
+                tickSwarmWingmanFlight(lead);
+                return;
+            }
+        }
+
+        // 2. Medic Repair Drone optional PlayerRevive emergency auto-rescue (runs every tick for smooth progress!)
         ServerPlayer activeRescuePatient = null;
         if ("medic_repair_drone".equals(def.id().getPath()) && PlayerReviveCompat.isLoaded()) {
             activeRescuePatient = tickMedicPlayerRevive(serverLevel, owner, def, tech, speedScale);
@@ -1178,6 +1276,594 @@ public class CompanionDroneEntity extends MechanicalMob {
             }
         }
         return pulled;
+    }
+
+    // =========================================================================
+    // Manual FPV Piloting: Flight, Wingman Formation, Primary/Secondary/Designate
+    // =========================================================================
+
+    private void tickPilotedFlight(ServerLevel level, DroneDefinition def, DronePilotManager.PilotSession session) {
+        DronePilotProfile profile = DronePilotProfile.forDefinition(def);
+        this.noPhysics = false;
+        this.stuckTicks = 0;
+        this.phaseSlipTicks = 0;
+
+        float yaw = session.yaw;
+        float pitch = Mth.clamp(session.pitch, -85.0F, 85.0F);
+        this.setYRot(yaw);
+        this.yRotO = yaw;
+        this.yBodyRot = yaw;
+        this.yBodyRotO = yaw;
+        this.yHeadRot = yaw;
+        this.yHeadRotO = yaw;
+        this.setXRot(pitch);
+        this.xRotO = pitch;
+
+        double yawRad = Math.toRadians(yaw);
+        Vec3 forward = new Vec3(-Math.sin(yawRad), 0.0, Math.cos(yawRad));
+        Vec3 right = new Vec3(-Math.cos(yawRad), 0.0, -Math.sin(yawRad));
+        Vec3 desiredDir = forward.scale(session.forward)
+                .add(right.scale(session.strafe))
+                .add(0.0, session.vertical, 0.0);
+
+        double speedMult = session.sprintBoost ? 1.28 : 1.0;
+        if (this.isInWater() && !profile.underwaterBoost()) {
+            speedMult *= 0.62;
+        }
+        double maxSpd = profile.maxSpeed() * speedMult;
+        Vec3 vel = this.getDeltaMovement();
+        if (desiredDir.lengthSqr() > 0.001) {
+            Vec3 accelVec = desiredDir.normalize().scale(profile.accel() * speedMult);
+            vel = vel.scale(0.78).add(accelVec);
+        } else {
+            vel = vel.scale(0.70);
+            if (vel.lengthSqr() < 0.0002) {
+                vel = Vec3.ZERO;
+            }
+        }
+        if (vel.lengthSqr() > maxSpd * maxSpd) {
+            vel = vel.normalize().scale(maxSpd);
+        }
+        this.setDeltaMovement(vel);
+        this.move(MoverType.SELF, vel);
+        this.holdAnchor = this.position();
+        lastSelfPos = this.position();
+    }
+
+    private void tickSwarmWingmanFlight(CompanionDroneEntity lead) {
+        this.noPhysics = false;
+        double yawRad = Math.toRadians(lead.getYRot());
+        Vec3 back = new Vec3(Math.sin(yawRad), 0.0, -Math.cos(yawRad));
+        Vec3 right = new Vec3(-Math.cos(yawRad), 0.0, -Math.sin(yawRad));
+        double sideSign = (swarmIndex % 2 == 1) ? -1.0 : 1.0;
+        double rankOffset = swarmIndex <= 2 ? 1.0 : 1.65;
+        Vec3 desired = lead.position()
+                .add(back.scale(0.95 * rankOffset))
+                .add(right.scale(sideSign * 1.35))
+                .add(0.0, 0.25 + Math.sin((this.tickCount + swarmIndex * 9) * 0.14) * 0.08, 0.0);
+        if (this.distanceToSqr(lead) > 18.0 * 18.0) {
+            this.setPos(desired.x, desired.y, desired.z);
+            this.setDeltaMovement(Vec3.ZERO);
+        } else {
+            steerSmoothlyToward(desired, 0.22, 0.72, true);
+        }
+        float yaw = lead.getYRot();
+        float pitch = lead.getXRot();
+        this.setYRot(yaw);
+        this.yBodyRot = yaw;
+        this.yHeadRot = yaw;
+        this.setXRot(pitch);
+    }
+
+    private Vec3 getPilotEyePos() {
+        return this.position().add(0.0, 0.34, 0.0);
+    }
+
+    private static Vec3 getPilotLookVec(float yaw, float pitch) {
+        return Vec3.directionFromRotation(pitch, yaw).normalize();
+    }
+
+    private Vec3 getPilotAimPoint(ServerLevel level, DronePilotManager.PilotSession session, double maxDist) {
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+        Vec3 end = eye.add(look.scale(maxDist));
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this));
+        Vec3 effectiveEnd = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getLocation();
+
+        AABB search = new AABB(eye, effectiveEnd).inflate(1.2);
+        LivingEntity bestEntity = null;
+        Vec3 bestHit = effectiveEnd;
+        double bestDistSq = eye.distanceToSqr(effectiveEnd);
+        for (LivingEntity cand : level.getEntitiesOfClass(LivingEntity.class, search,
+                e -> e != this && e.isAlive() && isValidEnemy(e))) {
+            Optional<Vec3> hit = cand.getBoundingBox().inflate(0.45).clip(eye, effectiveEnd);
+            if (hit.isPresent()) {
+                double d2 = eye.distanceToSqr(hit.get());
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    bestHit = hit.get();
+                    bestEntity = cand;
+                }
+            }
+        }
+        return bestEntity != null ? bestEntity.getBoundingBox().getCenter() : bestHit;
+    }
+
+    @Nullable
+    private LivingEntity raycastPilotEntity(ServerLevel level, DronePilotManager.PilotSession session,
+                                            double maxDist, Predicate<LivingEntity> filter) {
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+        Vec3 end = eye.add(look.scale(maxDist));
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 effectiveEnd = blockHit.getType() == HitResult.Type.MISS ? end : blockHit.getLocation();
+
+        AABB search = new AABB(eye, effectiveEnd).inflate(1.4);
+        LivingEntity best = null;
+        double bestDistSq = eye.distanceToSqr(effectiveEnd);
+        for (LivingEntity cand : level.getEntitiesOfClass(LivingEntity.class, search, filter)) {
+            if (cand == this || !cand.isAlive()) {
+                continue;
+            }
+            Optional<Vec3> hit = cand.getBoundingBox().inflate(0.55).clip(eye, effectiveEnd);
+            if (hit.isPresent()) {
+                double d2 = eye.distanceToSqr(hit.get());
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    best = cand;
+                }
+            }
+        }
+        return best;
+    }
+
+    private int executePilotedPrimary(ServerLevel level, ServerPlayer owner, DroneDefinition def,
+                                      TurretTechSavedData tech, DronePilotManager.PilotSession session, int baseCooldown) {
+        String path = def.id().getPath();
+        double range = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+        double dmgScale = Math.max(0.3, 1.0 + (tech.damageMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveDamage)
+                * cachedChipMods.multDamage;
+        float effDmg = (float) Math.max(0.5, def.baseDamage() * dmgScale);
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+
+        switch (path) {
+            case "assault_hummingbird" -> {
+                fireKineticShot(level, eye, look, effDmg, 0.0F, false);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 0.45F, 1.65F);
+                }
+                return baseCooldown;
+            }
+            case "prism_laser_drone" -> {
+                firePrismLaserManual(level, owner, session, range + 4.0, effDmg, 1.0F);
+                return baseCooldown;
+            }
+            case "cryo_mist_drone" -> {
+                fireCryoConeManual(level, eye, look, range, effDmg);
+                return baseCooldown;
+            }
+            case "micro_swarm_pod" -> {
+                Vec3 aimPoint = getPilotAimPoint(level, session, range + 6.0);
+                fireSwarmBoltAt(level, aimPoint, effDmg, 2.0F);
+                for (CompanionDroneEntity sibling : getPodSiblings(level)) {
+                    if (sibling != this && sibling.isAlive()) {
+                        sibling.fireSwarmBoltAt(level, aimPoint, effDmg, 2.4F);
+                    }
+                }
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.BEE_STING, SoundSource.NEUTRAL, 0.45F, 1.75F);
+                }
+                return baseCooldown;
+            }
+            case "medic_repair_drone" -> {
+                LivingEntity ally = raycastPilotEntity(level, session, range + 3.0, e -> {
+                    if (e == owner) return true;
+                    if (e instanceof BaseTurretEntity bt) {
+                        return !bt.getDefinition().hostile() && !bt.getDefinition().trainingDummy()
+                                && bt.getHealth() < bt.getMaxHealth() - 0.1F;
+                    }
+                    if (e instanceof Player p) {
+                        return (owner.getTeam() == null || owner.isAlliedTo(p))
+                                && (p.getHealth() < p.getMaxHealth() - 0.1F || PlayerReviveCompat.isBleeding(p));
+                    }
+                    return false;
+                });
+                if (ally != null) {
+                    float healAmt = (float) Math.max(2.0, def.baseDamage() * 1.45 * (1.0 + cachedChipMods.additiveDamage * 0.5));
+                    if (ally instanceof ServerPlayer sp && PlayerReviveCompat.isLoaded() && PlayerReviveCompat.isBleeding(sp)) {
+                        PlayerReviveCompat.advanceDroneRevive(sp, 0.18F, true);
+                    }
+                    ally.heal(healAmt);
+                    setBeamVisual(ally.getId(), 0x45F096, 14);
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            ally.getX(), ally.getY() + ally.getBbHeight() * 0.65, ally.getZ(),
+                            4, 0.25, 0.25, 0.25, 0.03);
+                    if (!TurretConfig.muteTurretSounds()) {
+                        level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.4F, 1.55F);
+                    }
+                    return Math.max(10, baseCooldown);
+                }
+                fireDefensePulse(level, eye, look);
+                return 16;
+            }
+            default -> {
+                // Weak self-defense spark pulse for Aegis / Explorer / Scavenger
+                fireDefensePulse(level, eye, look);
+                return 16;
+            }
+        }
+    }
+
+    private void fireKineticShot(ServerLevel level, Vec3 eye, Vec3 look, float dmg, float extraSpread, boolean forceSingle) {
+        Vec3 muzzle = eye.add(look.scale(0.55));
+        int count = (!forceSingle && cachedChipMods.multishot) ? 3 : 1;
+        for (int i = 0; i < count; i++) {
+            double spread = count == 1 ? 0.0 : (i - 1) * 0.09;
+            Vec3 side = new Vec3(-look.z, 0.0, look.x);
+            if (side.lengthSqr() > 0.001) {
+                side = side.normalize().scale(spread);
+            }
+            Vec3 shotDir = look.add(side).normalize();
+            TurretProjectileEntity proj = TurretProjectileEntity.create(level, this, muzzle.x, muzzle.y, muzzle.z)
+                    .setStyle(cachedChipMods.lightningChainCount > 0 ? ProjectileStyle.ELECTRO_BOLT : ProjectileStyle.BOLT)
+                    .configure(dmg, cachedChipMods.bonusKnockback, cachedChipMods.pierce,
+                            (float) cachedChipMods.explosiveRatio, cachedChipMods.fireSeconds,
+                            cachedChipMods.dryIceLevel, cachedChipMods.frailtyPercent, 0,
+                            0, cachedChipMods.lifesteal)
+                    .setMaxLifeTicks(46);
+            if (cachedChipMods.lightningChainCount > 0) {
+                proj.setElectricProfile(cachedChipMods.paralysisBonus, cachedChipMods.lightningChainCount, 15.0, 10, 0);
+            }
+            proj.shoot(shotDir.x, shotDir.y, shotDir.z, 2.25F, Math.max(0.5F, cachedChipMods.spreadDegrees + extraSpread));
+            level.addFreshEntity(proj);
+        }
+    }
+
+    private void fireSwarmBoltAt(ServerLevel level, Vec3 aimPoint, float dmg, float inaccuracy) {
+        Vec3 muzzle = getPilotEyePos();
+        Vec3 dir = aimPoint.subtract(muzzle);
+        if (dir.lengthSqr() < 0.01) {
+            dir = getPilotLookVec(this.getYRot(), this.getXRot());
+        }
+        TurretProjectileEntity bolt = TurretProjectileEntity.create(level, this, muzzle.x, muzzle.y, muzzle.z)
+                .setStyle(cachedChipMods.lightningChainCount > 0 ? ProjectileStyle.ELECTRO_BOLT : ProjectileStyle.DART)
+                .configure(dmg, 0, cachedChipMods.pierce, (float) cachedChipMods.explosiveRatio,
+                        cachedChipMods.fireSeconds, cachedChipMods.dryIceLevel, cachedChipMods.frailtyPercent,
+                        0, 0, cachedChipMods.lifesteal)
+                .setMaxLifeTicks(44);
+        if (cachedChipMods.lightningChainCount > 0) {
+            bolt.setElectricProfile(cachedChipMods.paralysisBonus, cachedChipMods.lightningChainCount, 15.0, 10, 0);
+        }
+        bolt.shoot(dir.x, dir.y, dir.z, 2.15F, inaccuracy);
+        level.addFreshEntity(bolt);
+    }
+
+    private void fireDefensePulse(ServerLevel level, Vec3 eye, Vec3 look) {
+        Vec3 muzzle = eye.add(look.scale(0.55));
+        TurretProjectileEntity pulse = TurretProjectileEntity.create(level, this, muzzle.x, muzzle.y, muzzle.z)
+                .setStyle(ProjectileStyle.ELECTRO_BOLT)
+                .configure(1.8F, 1, 0, 0.0F, 0, 0, 0, 0, 0, 0.0)
+                .setMaxLifeTicks(28);
+        pulse.shoot(look.x, look.y, look.z, 1.85F, 1.5F);
+        level.addFreshEntity(pulse);
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.NEUTRAL, 0.35F, 1.85F);
+        }
+    }
+
+    private void firePrismLaserManual(ServerLevel level, ServerPlayer owner, DronePilotManager.PilotSession session,
+                                      double maxDist, float baseDmg, float burstMult) {
+        boolean cryo = isCryoVariant();
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+        LivingEntity target = raycastPilotEntity(level, session, maxDist, this::isValidEnemy);
+        if (target == null) {
+            laserLockTargetId = -1;
+            laserLockTicks = 0;
+            Vec3 end = eye.add(look.scale(Math.min(18.0, maxDist)));
+            BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            Vec3 stop = hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+            int steps = Math.min(24, Math.max(6, (int) (eye.distanceTo(stop) * 1.4)));
+            for (int i = 1; i <= steps; i++) {
+                Vec3 p = eye.lerp(stop, i / (double) steps);
+                level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                        p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+            }
+            return;
+        }
+        if (target.getId() == laserLockTargetId) {
+            laserLockTicks = Math.min(80, laserLockTicks + 8);
+        } else {
+            laserLockTargetId = target.getId();
+            laserLockTicks = 0;
+        }
+        float rampMult = (1.0F + (laserLockTicks / 80.0F) * 1.55F) * burstMult;
+        float finalDmg = baseDmg * rampMult;
+        target.setInvulnerableTime(0);
+        if (target.hurtServer(level, cryo ? new DamageSource(level.damageSources().freeze().typeHolder(), this) : level.damageSources().inFire(), finalDmg)) {
+            CombatKillTracker.recordAllyHit(level, target);
+            if (cryo) {
+                target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
+                target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze() + 40, target.getTicksFrozen() + 30));
+            } else {
+                target.igniteForSeconds(3.0F);
+            }
+            if (cachedChipMods.lifesteal > 0.0) {
+                owner.heal((float) (cachedChipMods.lifesteal * 0.45));
+            }
+            ElementalReactionHandler.tryReact(level, null, target, finalDmg,
+                    cryo ? ElementalReactionHandler.Element.CRYO : ElementalReactionHandler.Element.FIRE);
+        }
+        setBeamVisual(target.getId(), cryo ? 0x52E6FF : 0xFF8C2E, 12);
+        level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
+                target.getX(), target.getY() + target.getBbHeight() * 0.55, target.getZ(),
+                burstMult > 1.2F ? 10 : 4, 0.22, 0.22, 0.22, 0.04);
+        if (!TurretConfig.muteTurretSounds() && (burstMult > 1.2F || this.tickCount % 12 == 0)) {
+            level.playSound(null, this.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.NEUTRAL, 0.35F, cryo ? 1.85F : 1.45F);
+        }
+    }
+
+    private void fireCryoConeManual(ServerLevel level, Vec3 origin, Vec3 forward, double range, float dmg) {
+        for (int i = 0; i < 16; i++) {
+            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
+            Vec3 jitter = new Vec3(
+                    (this.random.nextDouble() - 0.5) * 0.65,
+                    (this.random.nextDouble() - 0.5) * 0.45,
+                    (this.random.nextDouble() - 0.5) * 0.65
+            ).scale(dist * 0.38);
+            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
+            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
+                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
+        }
+        AABB box = this.getBoundingBox().inflate(range);
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, this::isValidEnemy)) {
+            Vec3 toMob = mob.getBoundingBox().getCenter().subtract(origin);
+            double d = toMob.length();
+            if (d > range || d < 0.01) continue;
+            if (toMob.scale(1.0 / d).dot(forward) < 0.78) continue;
+            mob.setInvulnerableTime(0);
+            if (mob.hurtServer(level, new DamageSource(level.damageSources().freeze().typeHolder(), this), dmg)) {
+                CombatKillTracker.recordAllyHit(level, mob);
+                mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 70, 1));
+                if (ModContent.HYPOTHERMIA != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.HYPOTHERMIA, 80, 0));
+                }
+                if (ModContent.FRAILTY != null) {
+                    mob.addEffect(new MobEffectInstance(ModContent.FRAILTY, 80, 1));
+                }
+                ElementalReactionHandler.tryReact(level, null, mob, dmg, ElementalReactionHandler.Element.CRYO);
+            }
+        }
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, this.blockPosition(), SoundEvents.POWDER_SNOW_PLACE, SoundSource.NEUTRAL, 0.55F, 1.55F);
+        }
+    }
+
+    public void executePilotedSecondary(ServerLevel level, ServerPlayer owner, DronePilotManager.PilotSession session) {
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+
+        // Step A: Context-sensitive remote block interaction within 5.5m (all 8 drones!)
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, eye.add(look.scale(5.5)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this));
+        if (blockHit.getType() == HitResult.Type.BLOCK) {
+            BlockPos pos = blockHit.getBlockPos();
+            BlockState state = level.getBlockState(pos);
+            Block block = state.getBlock();
+            if (block instanceof LeverBlock || block instanceof ButtonBlock || block instanceof DoorBlock
+                    || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
+                    || block instanceof BellBlock || block instanceof NoteBlock) {
+                state.useWithoutItem(level, owner, blockHit);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                        8, 0.25, 0.25, 0.25, 0.04);
+                return;
+            }
+        }
+
+        // Step B: Archetype tactical secondary skill
+        DroneDefinition def = getDefinition();
+        DronePilotProfile profile = DronePilotProfile.forDefinition(def);
+        if (secondaryCooldown > 0) {
+            return;
+        }
+        TurretTechSavedData tech = TurretTechSavedData.get(level);
+        double range = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
+        double dmgScale = Math.max(0.3, 1.0 + (tech.damageMultiplier() - 1.0) * 0.6 + cachedChipMods.additiveDamage)
+                * cachedChipMods.multDamage;
+        float effDmg = (float) Math.max(0.5, def.baseDamage() * dmgScale);
+
+        String path = def.id().getPath();
+        switch (path) {
+            case "assault_hummingbird" -> {
+                for (int i = 0; i < 3; i++) {
+                    fireKineticShot(level, eye, look, effDmg * 1.15F, 1.5F, true);
+                }
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 0.7F, 1.25F);
+                }
+            }
+            case "prism_laser_drone" -> {
+                firePrismLaserManual(level, owner, session, range + 6.0, effDmg, 1.75F);
+            }
+            case "cryo_mist_drone" -> {
+                AABB area = this.getBoundingBox().inflate(5.5);
+                for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, area, this::isValidEnemy)) {
+                    Vec3 away = mob.position().subtract(this.position());
+                    if (away.lengthSqr() > 0.01) {
+                        Vec3 push = away.normalize().scale(0.85);
+                        mob.push(push.x, 0.35, push.z);
+                    }
+                    mob.hurtServer(level, new DamageSource(level.damageSources().freeze().typeHolder(), this), effDmg * 1.35F);
+                    mob.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 90, 2));
+                }
+                level.sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY() + 0.3, this.getZ(),
+                        28, 1.6, 0.6, 1.6, 0.08);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 0.65F, 1.55F);
+                }
+            }
+            case "micro_swarm_pod" -> {
+                Vec3 aimPoint = getPilotAimPoint(level, session, range + 8.0);
+                for (CompanionDroneEntity m : getPodSiblings(level)) {
+                    if (m.isAlive()) {
+                        m.fireSwarmBoltAt(level, aimPoint, effDmg * 1.1F, 1.5F);
+                        m.fireSwarmBoltAt(level, aimPoint, effDmg * 1.1F, 3.0F);
+                    }
+                }
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.BEE_STING, SoundSource.NEUTRAL, 0.7F, 1.4F);
+                }
+            }
+            case "medic_repair_drone" -> {
+                AABB area = this.getBoundingBox().inflate(7.0);
+                float healAmt = (float) Math.max(4.0, def.baseDamage() * 2.2);
+                for (LivingEntity ally : level.getEntitiesOfClass(LivingEntity.class, area,
+                        e -> e.isAlive() && ((e instanceof Player p && (owner.getTeam() == null || owner.isAlliedTo(p)))
+                                || (e instanceof BaseTurretEntity bt && !bt.getDefinition().hostile() && !bt.getDefinition().trainingDummy())))) {
+                    ally.heal(healAmt);
+                    level.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + ally.getBbHeight() * 0.7, ally.getZ(),
+                            4, 0.3, 0.3, 0.3, 0.03);
+                }
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.35, this.getZ(),
+                        24, 2.0, 0.6, 2.0, 0.05);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.45F, 1.65F);
+                }
+            }
+            case "aegis_interceptor_drone" -> {
+                AABB scan = this.getBoundingBox().inflate(10.0);
+                int cleared = 0;
+                for (Projectile proj : level.getEntitiesOfClass(Projectile.class, scan, p -> isHostileProjectile(p, owner))) {
+                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, proj.getX(), proj.getY(), proj.getZ(),
+                            6, 0.15, 0.15, 0.15, 0.06);
+                    proj.discard();
+                    cleared++;
+                }
+                for (Player ally : level.getEntitiesOfClass(Player.class, scan,
+                        p -> p.isAlive() && (owner.getTeam() == null || owner.isAlliedTo(p)))) {
+                    ally.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, true, false));
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, this.getX(), this.getY() + 0.3, this.getZ(),
+                        26, 2.2, 0.9, 2.2, 0.08);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS,
+                            0.7F, cleared > 0 ? 1.85F : 1.35F);
+                }
+            }
+            case "explorer_utility_drone" -> {
+                DronePilotManager.toggleNightVision(owner, this, session);
+            }
+            case "scavenger_aura_drone" -> {
+                runScavengerVacuumAt(level, owner, this.position(), 12.0);
+                level.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 0.3, this.getZ(),
+                        18, 1.8, 0.6, 1.8, 0.06);
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.65F, 1.45F);
+                }
+            }
+            default -> {
+            }
+        }
+        secondaryMaxCooldown = Math.max(10, profile.secondaryCooldownTicks());
+        secondaryCooldown = secondaryMaxCooldown;
+    }
+
+    public void executePilotedDesignate(ServerLevel level, ServerPlayer owner, DronePilotManager.PilotSession session) {
+        Vec3 eye = getPilotEyePos();
+        LivingEntity target = raycastPilotEntity(level, session, 48.0, e -> {
+            if (!e.isAlive() || e instanceof Player) return false;
+            if (e instanceof BaseTurretEntity bt) {
+                return bt.getDefinition().hostile() || bt.getDefinition().trainingDummy();
+            }
+            return e instanceof Enemy;
+        });
+        if (target == null) {
+            TacticalNotice.send(owner, TacticalNotice.Kind.HINT,
+                    Component.translatable("message.silence_turrets.designator_no_target"));
+            return;
+        }
+        LaserDesignatorTracker.designate(level, target, 140);
+        Vec3 end = target.getBoundingBox().getCenter();
+        int steps = Math.min(40, Math.max(8, (int) (eye.distanceTo(end) * 1.3)));
+        for (int i = 1; i <= steps; i++) {
+            Vec3 p = eye.lerp(end, i / (double) steps);
+            level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+        }
+        TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
+                Component.translatable("message.silence_turrets.designator_locked", target.getDisplayName()));
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, this.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 1.6F);
+        }
+    }
+
+    private boolean isHostileProjectile(Projectile proj, ServerPlayer owner) {
+        if (!proj.isAlive()) return false;
+        Entity shooter = proj.getOwner();
+        if (shooter == owner || shooter == this) return false;
+        if (proj instanceof TurretProjectileEntity tp) {
+            return tp.isShooterHostile();
+        }
+        if (proj instanceof AbstractArrow arrow) {
+            return !arrow.onGround() && !(shooter instanceof Player);
+        }
+        return proj instanceof AbstractHurtingProjectile || proj instanceof ShulkerBullet;
+    }
+
+    private void runAegisInterceptorAt(ServerLevel level, ServerPlayer owner, Vec3 center, double range) {
+        AABB scan = new AABB(center, center).inflate(range);
+        Projectile threat = level.getEntitiesOfClass(Projectile.class, scan, p -> isHostileProjectile(p, owner))
+                .stream()
+                .min(Comparator.comparingDouble(p -> p.distanceToSqr(center)))
+                .orElse(null);
+        if (threat == null) {
+            return;
+        }
+        Vec3 from = this.position().add(0.0, 0.25, 0.0);
+        Vec3 to = threat.position();
+        for (int s = 1; s <= 7; s++) {
+            Vec3 p = from.lerp(to, s / 7.0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+        }
+        level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
+        threat.discard();
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, BlockPos.containing(to), SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, 0.55F, 1.75F);
+        }
+    }
+
+    private void runScavengerVacuumAt(ServerLevel level, ServerPlayer owner, Vec3 center, double range) {
+        AABB box = new AABB(center, center).inflate(range);
+        for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, box,
+                ie -> ie.isAlive() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay())) {
+            ItemStack stack = itemEntity.getItem();
+            int before = stack.getCount();
+            if (owner.getInventory().add(stack)) {
+                stack.setCount(0);
+            } else if (!stack.isEmpty()) {
+                ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), stack);
+            }
+            if (stack.getCount() < before) {
+                Vec3 from = itemEntity.position().add(0.0, 0.25, 0.0);
+                Vec3 to = this.position().add(0.0, 0.25, 0.0);
+                for (int s = 1; s <= 4; s++) {
+                    Vec3 p = from.lerp(to, s / 4.0);
+                    level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+                }
+                if (stack.isEmpty()) {
+                    itemEntity.discard();
+                } else {
+                    itemEntity.setItem(stack);
+                }
+            }
+        }
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, box, Entity::isAlive)) {
+            Vec3 pull = this.position().add(0.0, 0.25, 0.0).subtract(orb.position());
+            if (pull.lengthSqr() > 0.25) {
+                orb.setDeltaMovement(pull.normalize().scale(0.6));
+            }
+        }
     }
 
     private void setBeamVisual(int targetId, int rgb, int durationTicks) {

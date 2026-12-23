@@ -1,6 +1,7 @@
 package com.silenceturrets.drone;
 
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
+import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.registry.ModContent;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -95,6 +96,34 @@ public final class CompanionDroneManager {
     }
 
     /**
+     * Returns one representative lead drone (lowest swarmIndex) per active pod for {@code ownerUuid},
+     * ordered deterministically by pod UUID for stable FPV channel switching.
+     */
+    public static List<CompanionDroneEntity> getOrderedPodLeads(ServerLevel level, UUID ownerUuid) {
+        Map<UUID, Set<UUID>> pods = ACTIVE_PODS.get(ownerUuid);
+        if (pods == null || pods.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<UUID> orderedPods = new ArrayList<>(pods.keySet());
+        orderedPods.sort(UUID::compareTo);
+        List<CompanionDroneEntity> leads = new ArrayList<>(orderedPods.size());
+        for (UUID podId : orderedPods) {
+            List<CompanionDroneEntity> members = findPodEntities(level, ownerUuid, podId);
+            if (members.isEmpty()) {
+                continue;
+            }
+            CompanionDroneEntity best = members.get(0);
+            for (CompanionDroneEntity m : members) {
+                if (m.getSwarmIndex() < best.getSwarmIndex()) {
+                    best = m;
+                }
+            }
+            leads.add(best);
+        }
+        return leads;
+    }
+
+    /**
      * Losslessly recalls an entire drone pod (1 drone, or all 3 micro-drones of a Swarm Pod)
      * into a single CompanionDroneItem preserving chips, order, and durability!
      */
@@ -141,6 +170,11 @@ public final class CompanionDroneManager {
 
         // Discard all pod members cleanly
         for (CompanionDroneEntity member : members) {
+            DronePilotManager.onDroneRecalledOrRemoved(
+                    member.getUUID(),
+                    owner,
+                    destroyed ? DronePilotStatePayload.NOTICE_DRONE_DAMAGED : DronePilotStatePayload.NOTICE_NONE
+            );
             level.sendParticles(ParticleTypes.END_ROD, member.getX(), member.getY() + 0.35, member.getZ(),
                     6, 0.2, 0.2, 0.2, 0.03);
             if (ownerUuid != null && podId != null) {
@@ -213,6 +247,9 @@ public final class CompanionDroneManager {
                 continue;
             }
             for (Map.Entry<UUID, Set<UUID>> podEntry : new ArrayList<>(ownerEntry.getValue().entrySet())) {
+                if (DronePilotManager.isPodPiloted(podEntry.getKey())) {
+                    continue;
+                }
                 for (UUID entityId : new ArrayList<>(podEntry.getValue())) {
                     Entity e = level.getEntity(entityId);
                     if (!(e instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
@@ -236,6 +273,7 @@ public final class CompanionDroneManager {
      * to the player's inventory instead of being stranded in unloaded chunks!
      */
     public static void onPlayerLeaveOrDimensionChange(ServerPlayer player) {
+        DronePilotManager.onPlayerLeaveOrDeath(player);
         recallAllForOwner(player, null);
     }
 }

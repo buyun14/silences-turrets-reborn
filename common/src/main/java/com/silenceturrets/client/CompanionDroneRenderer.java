@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.client.drone.ClientDronePilotManager;
 import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -75,6 +77,8 @@ public class CompanionDroneRenderer extends MobRenderer<CompanionDroneEntity, Co
         state.texture = def.textureId();
         state.glowTexture = def.glowTextureId();
         state.modelScale = def.swarmCount() > 1 ? 0.72F : 0.88F;
+        state.hideBodyForFirstPersonFpv = ClientDronePilotManager.isPilotingEntity(entity)
+                && Minecraft.getInstance().options.getCameraType().isFirstPerson();
 
         // Compute subtle forward pitch & roll banking relative to drone facing yaw
         Vec3 vel = entity.getDeltaMovement();
@@ -126,7 +130,9 @@ public class CompanionDroneRenderer extends MobRenderer<CompanionDroneEntity, Co
     @Override
     public void submit(CompanionDroneRenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         this.model = models.getOrDefault(state.modelId, fallbackModel);
-        super.submit(state, poseStack, collector, camera);
+        if (!state.hideBodyForFirstPersonFpv) {
+            super.submit(state, poseStack, collector, camera);
+        }
 
         if (state.beamTargetOffset != null) {
             submitDroneBeam(state, poseStack, collector);

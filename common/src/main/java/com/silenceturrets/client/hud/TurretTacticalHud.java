@@ -7,6 +7,7 @@ import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.TacticalTerminalBlock;
 import com.silenceturrets.block.TeslaTowerBlock;
+import com.silenceturrets.client.drone.ClientDronePilotManager;
 import com.silenceturrets.client.ui.TurretUiPrimitives;
 import com.silenceturrets.client.ui.TurretUiTheme;
 import com.silenceturrets.config.TurretConfig;
@@ -50,6 +51,10 @@ public final class TurretTacticalHud {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.gui.screen() != null) {
+            return;
+        }
+        if (ClientDronePilotManager.isPiloting()) {
+            DroneFpvHud.render(graphics, deltaTracker);
             return;
         }
 
