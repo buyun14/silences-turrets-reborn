@@ -22,6 +22,7 @@ import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
@@ -68,6 +69,8 @@ public final class SilenceTurretsNeoForgeClient {
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
         event.register(DronePilotStatePayload.TYPE, (payload, ctx) ->
                 ctx.enqueueWork(() -> DronePilotStatePayload.handleClient(payload)));
+        event.register(DroneSonarPulsePayload.TYPE, (payload, ctx) ->
+                ctx.enqueueWork(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
 
     private void onRegisterGuiLayers(RegisterGuiLayersEvent event) {

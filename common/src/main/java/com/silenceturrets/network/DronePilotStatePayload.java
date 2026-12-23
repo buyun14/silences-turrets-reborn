@@ -8,7 +8,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * S2C FPV link state and telemetry snapshot keeping client camera & HUD synchronized.
+ * S2C FPV link state and telemetry snapshot keeping client camera & HUD synchronized
+ * (including Phase 2 cargo bay, remote mining progress/tier, and special ability cooldown).
  */
 public record DronePilotStatePayload(
         boolean active,
@@ -21,7 +22,13 @@ public record DronePilotStatePayload(
         int bodyDangerTicks,
         boolean nightVision,
         float secondaryCooldownRatio,
-        int noticeCode
+        int noticeCode,
+        int cargoUsedSlots,
+        int cargoMaxSlots,
+        int cargoItemCount,
+        float miningProgress,
+        int miningTier,
+        float specialCooldownRatio
 ) implements CustomPacketPayload {
     public static final int NOTICE_NONE = 0;
     public static final int NOTICE_CONNECTED = 1;
@@ -47,8 +54,15 @@ public record DronePilotStatePayload(
             boolean nv = buf.readBoolean();
             float secCd = buf.readFloat();
             int notice = ByteBufCodecs.VAR_INT.decode(buf);
+            int cargoUsed = ByteBufCodecs.VAR_INT.decode(buf);
+            int cargoMax = ByteBufCodecs.VAR_INT.decode(buf);
+            int cargoItems = ByteBufCodecs.VAR_INT.decode(buf);
+            float mineProg = buf.readFloat();
+            int mineTier = ByteBufCodecs.VAR_INT.decode(buf);
+            float specCd = buf.readFloat();
             return new DronePilotStatePayload(active, entityId, chIdx, chCnt, sigRatio, maxRange,
-                    oorTicks, dangerTicks, nv, secCd, notice);
+                    oorTicks, dangerTicks, nv, secCd, notice,
+                    cargoUsed, cargoMax, cargoItems, mineProg, mineTier, specCd);
         }
 
         @Override
@@ -64,11 +78,18 @@ public record DronePilotStatePayload(
             buf.writeBoolean(p.nightVision);
             buf.writeFloat(p.secondaryCooldownRatio);
             ByteBufCodecs.VAR_INT.encode(buf, p.noticeCode);
+            ByteBufCodecs.VAR_INT.encode(buf, p.cargoUsedSlots);
+            ByteBufCodecs.VAR_INT.encode(buf, p.cargoMaxSlots);
+            ByteBufCodecs.VAR_INT.encode(buf, p.cargoItemCount);
+            buf.writeFloat(p.miningProgress);
+            ByteBufCodecs.VAR_INT.encode(buf, p.miningTier);
+            buf.writeFloat(p.specialCooldownRatio);
         }
     };
 
     public static DronePilotStatePayload inactive(int noticeCode) {
-        return new DronePilotStatePayload(false, -1, 0, 0, 0.0F, 0.0F, 0, 0, false, 0.0F, noticeCode);
+        return new DronePilotStatePayload(false, -1, 0, 0, 0.0F, 0.0F, 0, 0, false, 0.0F, noticeCode,
+                0, 0, 0, 0.0F, 0, 0.0F);
     }
 
     @Override

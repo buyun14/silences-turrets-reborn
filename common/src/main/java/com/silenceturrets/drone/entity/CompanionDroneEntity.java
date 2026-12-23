@@ -13,6 +13,8 @@ import com.silenceturrets.drone.DronePilotManager;
 import com.silenceturrets.drone.DronePilotProfile;
 import com.silenceturrets.drone.PlayerReviveCompat;
 import com.silenceturrets.item.TurretToolItem;
+import com.silenceturrets.network.DroneSonarPulsePayload;
+import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.raid.LaserDesignatorTracker;
 import com.silenceturrets.registry.ModContent;
@@ -22,9 +24,12 @@ import com.silenceturrets.turret.combat.ProjectileStyle;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
 import com.silenceturrets.turret.entity.TurretProjectileEntity;
 import com.silenceturrets.util.TacticalNotice;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -40,6 +45,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
@@ -68,15 +74,20 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -107,6 +118,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CRYO_VARIANT =
             SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_CARGO_USED =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
 
     private final SimpleContainer chipInventory = new SimpleContainer(DroneLoadoutData.MAX_CHIPS) {
         @Override
@@ -119,6 +132,14 @@ public class CompanionDroneEntity extends MechanicalMob {
             super.setChanged();
             CompanionDroneEntity.this.chipsDirty = true;
             CompanionDroneEntity.this.syncChipSummary();
+        }
+    };
+
+    private final SimpleContainer cargoInventory = new SimpleContainer(DroneLoadoutData.MAX_CARGO_SLOTS) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            CompanionDroneEntity.this.syncCargoSummary();
         }
     };
 
@@ -144,6 +165,12 @@ public class CompanionDroneEntity extends MechanicalMob {
     private int secondaryCooldown = 0;
     private int secondaryMaxCooldown = 40;
     private int passiveSupportTick = 0;
+    private int sonarCooldown = 0;
+    private int sonarMaxCooldown = 120;
+    @Nullable
+    private BlockPos miningPos = null;
+    private float miningProgress = 0.0F;
+    private int miningWarnCooldown = 0;
 
     // Smart world-space lazy tether, aim-brake & anti-stuck obstacle navigation state
     private double anchorAzimuthRad = Double.NaN;
@@ -184,6 +211,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         builder.define(DATA_BEAM_TARGET_ID, -1);
         builder.define(DATA_BEAM_COLOR, 0xFF8C2E);
         builder.define(DATA_CRYO_VARIANT, false);
+        builder.define(DATA_CARGO_USED, 0);
     }
 
     public void configure(DroneDefinition def, UUID ownerUuid, UUID podId, int swarmIndex,
@@ -199,6 +227,10 @@ public class CompanionDroneEntity extends MechanicalMob {
             for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
                 chipInventory.setItem(i, chips.get(i));
             }
+            List<ItemStack> cargo = loadout.copyCargo();
+            for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+                cargoInventory.setItem(i, cargo.get(i));
+            }
         }
         AttributeInstance maxHp = this.getAttribute(Attributes.MAX_HEALTH);
         if (maxHp != null) {
@@ -207,6 +239,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         this.chipsDirty = true;
         syncChipSummary();
+        syncCargoSummary();
         CompanionDroneManager.registerDrone(ownerUuid, podId, this.getUUID());
     }
 
@@ -237,6 +270,67 @@ public class CompanionDroneEntity extends MechanicalMob {
             return 0.0F;
         }
         return Mth.clamp(secondaryCooldown / (float) secondaryMaxCooldown, 0.0F, 1.0F);
+    }
+
+    public float getSpecialCooldownRatio() {
+        if (sonarCooldown <= 0 || sonarMaxCooldown <= 0) {
+            return 0.0F;
+        }
+        return Mth.clamp(sonarCooldown / (float) sonarMaxCooldown, 0.0F, 1.0F);
+    }
+
+    public float getMiningProgress() {
+        return Mth.clamp(miningProgress, 0.0F, 1.0F);
+    }
+
+    public int getCargoCapacity() {
+        return DronePilotProfile.forDefinition(getDefinition()).cargoSlots();
+    }
+
+    public int getCargoUsedSlots() {
+        int used = 0;
+        int cap = Math.min(DroneLoadoutData.MAX_CARGO_SLOTS, Math.max(getCargoCapacity(), DroneLoadoutData.MAX_CARGO_SLOTS));
+        for (int i = 0; i < cap; i++) {
+            if (!cargoInventory.getItem(i).isEmpty()) {
+                used++;
+            }
+        }
+        return used;
+    }
+
+    public int getCargoTotalItems() {
+        int total = 0;
+        for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+            ItemStack s = cargoInventory.getItem(i);
+            if (!s.isEmpty()) {
+                total += s.getCount();
+            }
+        }
+        return total;
+    }
+
+    public int getSyncedCargoUsed() {
+        return this.entityData.get(DATA_CARGO_USED);
+    }
+
+    public int getEffectiveMiningTier(ServerLevel level) {
+        int baseTier = DronePilotProfile.forDefinition(getDefinition()).miningTier();
+        if (baseTier <= 0) {
+            return 0;
+        }
+        TurretTechSavedData tech = TurretTechSavedData.get(level);
+        if (tech.damageBonusPercent() >= 25 || cachedChipMods.pierce > 0 || cachedChipMods.lootSiphon
+                || cachedChipMods.drivingCore3Count > 0 || cachedChipMods.additiveDamage >= 0.39) {
+            return Math.max(baseTier, 3);
+        }
+        return baseTier;
+    }
+
+    private void syncCargoSummary() {
+        if (this.level().isClientSide()) {
+            return;
+        }
+        this.entityData.set(DATA_CARGO_USED, getCargoUsedSlots());
     }
 
     public DroneOrder getOrder() {
@@ -312,7 +406,11 @@ public class CompanionDroneEntity extends MechanicalMob {
         for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
             chips.set(i, chipInventory.getItem(i).copy());
         }
-        return new DroneLoadoutData(chips, getOrder().id());
+        NonNullList<ItemStack> cargo = NonNullList.withSize(DroneLoadoutData.MAX_CARGO_SLOTS, ItemStack.EMPTY);
+        for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+            cargo.set(i, cargoInventory.getItem(i).copy());
+        }
+        return new DroneLoadoutData(chips, getOrder().id(), cargo);
     }
 
     private void refreshChipModifiers() {
@@ -415,6 +513,12 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (secondaryCooldown > 0) {
             secondaryCooldown--;
         }
+        if (sonarCooldown > 0) {
+            sonarCooldown--;
+        }
+        if (miningWarnCooldown > 0) {
+            miningWarnCooldown--;
+        }
 
         DroneDefinition def = getDefinition();
         TurretTechSavedData tech = TurretTechSavedData.get(serverLevel);
@@ -437,9 +541,37 @@ public class CompanionDroneEntity extends MechanicalMob {
                 double scavRange = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
                 runScavengerVacuumAt(serverLevel, owner, this.position(), scavRange);
             }
+            // Auto-unload Scavenger cargo when flying back close to owner
+            if ("scavenger_aura_drone".equals(defPath) && this.tickCount % 20 == 0
+                    && getCargoUsedSlots() > 0 && this.distanceToSqr(owner) <= 7.5 * 7.5) {
+                int unloaded = unloadCargo(serverLevel, owner, true);
+                if (unloaded > 0) {
+                    TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
+                            Component.translatable("message.silence_turrets.drone_cargo_unloaded", unloaded));
+                    if (!TurretConfig.muteTurretSounds()) {
+                        serverLevel.playSound(null, owner.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                                SoundSource.PLAYERS, 0.5F, 1.4F);
+                    }
+                }
+            }
             if (actionCooldown > 0) {
                 actionCooldown--;
-            } else if (pilotSession.primaryHeld) {
+            }
+            if ("scavenger_aura_drone".equals(defPath)) {
+                if (pilotSession.primaryHeld) {
+                    boolean mining = tickPilotedMining(serverLevel, owner, pilotSession, speedScale);
+                    if (!mining && actionCooldown <= 0) {
+                        clearMiningProgress(serverLevel);
+                        int effCd = Math.max(3, (int) Math.round(def.cooldownTicks() / speedScale));
+                        int usedCd = executePilotedPrimary(serverLevel, owner, def, tech, pilotSession, effCd);
+                        if (usedCd > 0) {
+                            actionCooldown = usedCd;
+                        }
+                    }
+                } else {
+                    clearMiningProgress(serverLevel);
+                }
+            } else if (actionCooldown <= 0 && pilotSession.primaryHeld) {
                 int effCd = Math.max(3, (int) Math.round(def.cooldownTicks() / speedScale));
                 int usedCd = executePilotedPrimary(serverLevel, owner, def, tech, pilotSession, effCd);
                 if (usedCd > 0) {
@@ -447,6 +579,12 @@ public class CompanionDroneEntity extends MechanicalMob {
                 }
             }
             return;
+        }
+        clearMiningProgress(serverLevel);
+        // Autonomous Scavenger drones deliver buffered cargo back to owner or nearby Armory Bench
+        if ("scavenger_aura_drone".equals(def.id().getPath()) && this.tickCount % 20 == 0 && getCargoUsedSlots() > 0) {
+            boolean nearOwner = this.distanceToSqr(owner) <= 7.0 * 7.0;
+            unloadCargo(serverLevel, owner, nearOwner);
         }
         if (podId != null && DronePilotManager.isPodPiloted(podId)) {
             UUID leadUuid = DronePilotManager.getPilotedDroneUuidForPod(podId);
@@ -1833,16 +1971,341 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
     }
 
+    public boolean addToCargo(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        int cap = Math.min(DroneLoadoutData.MAX_CARGO_SLOTS, getCargoCapacity());
+        if (cap <= 0) {
+            return false;
+        }
+        int before = stack.getCount();
+        // Pass 1: merge into existing matching stacks
+        for (int i = 0; i < cap && !stack.isEmpty(); i++) {
+            ItemStack slot = cargoInventory.getItem(i);
+            if (!slot.isEmpty() && ItemStack.isSameItemSameComponents(slot, stack)) {
+                int space = slot.getMaxStackSize() - slot.getCount();
+                if (space > 0) {
+                    int move = Math.min(space, stack.getCount());
+                    slot.grow(move);
+                    stack.shrink(move);
+                    cargoInventory.setChanged();
+                }
+            }
+        }
+        // Pass 2: fill empty cargo slots
+        for (int i = 0; i < cap && !stack.isEmpty(); i++) {
+            if (cargoInventory.getItem(i).isEmpty()) {
+                int move = Math.min(stack.getMaxStackSize(), stack.getCount());
+                cargoInventory.setItem(i, stack.split(move));
+            }
+        }
+        return stack.getCount() < before;
+    }
+
+    public int unloadCargo(ServerLevel level, @Nullable ServerPlayer owner, boolean preferPlayerFirst) {
+        int unloaded = 0;
+        for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+            ItemStack slot = cargoInventory.getItem(i);
+            if (slot.isEmpty()) {
+                continue;
+            }
+            int before = slot.getCount();
+            if (preferPlayerFirst && owner != null && owner.isAlive()) {
+                if (owner.getInventory().add(slot)) {
+                    slot.setCount(0);
+                } else if (!slot.isEmpty()) {
+                    ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, owner.position(), slot);
+                }
+            } else {
+                ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), slot);
+                if (!slot.isEmpty() && owner != null && owner.isAlive() && this.distanceToSqr(owner) <= 10.0 * 10.0) {
+                    if (owner.getInventory().add(slot)) {
+                        slot.setCount(0);
+                    }
+                }
+            }
+            int moved = before - slot.getCount();
+            if (moved > 0) {
+                unloaded += moved;
+                cargoInventory.setItem(i, slot.isEmpty() ? ItemStack.EMPTY : slot);
+            }
+        }
+        if (unloaded > 0) {
+            syncCargoSummary();
+        }
+        return unloaded;
+    }
+
+    public void clearMiningProgress(ServerLevel level) {
+        if (miningPos != null) {
+            level.destroyBlockProgress(this.getId(), miningPos, -1);
+            miningPos = null;
+        }
+        miningProgress = 0.0F;
+    }
+
+    private boolean tickPilotedMining(ServerLevel level, ServerPlayer owner,
+                                      DronePilotManager.PilotSession session, double speedScale) {
+        int tier = getEffectiveMiningTier(level);
+        if (tier <= 0) {
+            return false;
+        }
+        Vec3 eye = getPilotEyePos();
+        Vec3 look = getPilotLookVec(session.yaw, session.pitch);
+        double reach = 7.0;
+        Vec3 end = eye.add(look.scale(reach));
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, end,
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, this));
+        if (blockHit.getType() != HitResult.Type.BLOCK) {
+            return false;
+        }
+        double blockDistSq = eye.distanceToSqr(blockHit.getLocation());
+        LivingEntity closerEnemy = raycastPilotEntity(level, session, Math.sqrt(blockDistSq), this::isValidEnemy);
+        if (closerEnemy != null) {
+            return false;
+        }
+
+        BlockPos pos = blockHit.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) {
+            return false;
+        }
+        float destroySpeed = state.getDestroySpeed(level, pos);
+        if (destroySpeed < 0.0F) {
+            return true; // Unbreakable (e.g., bedrock) — consume primary without firing self-defense pulse
+        }
+        if (tier < 3 && state.is(BlockTags.INCORRECT_FOR_IRON_TOOL)) {
+            clearMiningProgress(level);
+            if (miningWarnCooldown <= 0) {
+                miningWarnCooldown = 40;
+                TacticalNotice.send(owner, TacticalNotice.Kind.WARN,
+                        Component.translatable("message.silence_turrets.drone_mining_tier_low"));
+            }
+            return true;
+        }
+
+        if (miningPos == null || !miningPos.equals(pos)) {
+            if (miningPos != null) {
+                level.destroyBlockProgress(this.getId(), miningPos, -1);
+            }
+            miningPos = pos.immutable();
+            miningProgress = 0.0F;
+        }
+
+        if (destroySpeed == 0.0F) {
+            miningProgress = 1.0F;
+        } else {
+            float effectiveSpeed = 5.5F * (float) Math.clamp(speedScale, 0.75, 1.65);
+            miningProgress += effectiveSpeed / Math.max(8.0F, destroySpeed * 32.0F);
+        }
+
+        if (this.tickCount % 2 == 0) {
+            Vec3 hitPos = blockHit.getLocation();
+            int steps = Math.min(14, Math.max(4, (int) (eye.distanceTo(hitPos) * 2.0)));
+            for (int i = 1; i <= steps; i++) {
+                Vec3 p = eye.lerp(hitPos, i / (double) steps);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.x, p.y, p.z, 1, 0.01, 0.01, 0.01, 0.0);
+            }
+        }
+        if (this.tickCount % 6 == 0 && !TurretConfig.muteTurretSounds()) {
+            level.playSound(null, pos, state.getSoundType().getHitSound(), SoundSource.BLOCKS, 0.45F, 1.15F);
+        }
+
+        int stage = Mth.clamp((int) (miningProgress * 10.0F), 0, 9);
+        level.destroyBlockProgress(this.getId(), pos, stage);
+
+        if (miningProgress >= 1.0F) {
+            ItemStack virtualTool = createVirtualMiningTool(state, tier);
+            List<ItemStack> drops = Block.getDrops(state, level, pos, level.getBlockEntity(pos), owner, virtualTool);
+            state.spawnAfterBreak(level, pos, virtualTool, true);
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.7F, 1.0F);
+            }
+            level.destroyBlock(pos, false, owner);
+            boolean directAllow = this.distanceToSqr(owner) <= 16.0 * 16.0 || cachedChipMods.lootSiphon;
+            for (ItemStack drop : drops) {
+                if (drop.isEmpty()) continue;
+                addToCargo(drop);
+                if (!drop.isEmpty() && directAllow) {
+                    if (owner.getInventory().add(drop)) {
+                        drop.setCount(0);
+                    } else if (!drop.isEmpty()) {
+                        ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), drop);
+                    }
+                }
+                if (!drop.isEmpty()) {
+                    Block.popResource(level, pos, drop);
+                }
+            }
+            clearMiningProgress(level);
+        }
+        return true;
+    }
+
+    private static ItemStack createVirtualMiningTool(BlockState state, int tier) {
+        if (state.is(BlockTags.MINEABLE_WITH_AXE)) {
+            return new ItemStack(tier >= 3 ? Items.DIAMOND_AXE : Items.IRON_AXE);
+        }
+        if (state.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
+            return new ItemStack(tier >= 3 ? Items.DIAMOND_SHOVEL : Items.IRON_SHOVEL);
+        }
+        return new ItemStack(tier >= 3 ? Items.DIAMOND_PICKAXE : Items.IRON_PICKAXE);
+    }
+
+    public void executePilotedSpecial(ServerLevel level, ServerPlayer owner, DronePilotManager.PilotSession session) {
+        String path = getDefinition().id().getPath();
+        if ("explorer_utility_drone".equals(path)) {
+            if (sonarCooldown > 0) {
+                return;
+            }
+            sonarMaxCooldown = 120;
+            sonarCooldown = 120;
+            TurretTechSavedData tech = TurretTechSavedData.get(level);
+            double mobRadius = Math.min(32.0, 24.0 + tech.rangeBonus() * 0.5);
+            List<DroneSonarPulsePayload.SonarPing> pings = new ArrayList<>();
+
+            // 1. Hostile mobs / hostile turrets (closest 20)
+            List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class,
+                    this.getBoundingBox().inflate(mobRadius), this::isValidEnemy);
+            hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
+            for (int i = 0; i < Math.min(20, hostiles.size()); i++) {
+                LivingEntity h = hostiles.get(i);
+                pings.add(new DroneSonarPulsePayload.SonarPing(
+                        h.getX(), h.getY() + h.getBbHeight() * 0.5, h.getZ(),
+                        DroneSonarPulsePayload.KIND_HOSTILE, h.getName().getString()));
+            }
+
+            // 2. Ores (deduplicated per 3x3x3 vein cluster) and POIs within 14m cube
+            BlockPos center = this.blockPosition();
+            int blockRad = 14;
+            Set<Long> seenCells = new HashSet<>();
+            List<DroneSonarPulsePayload.SonarPing> rareOres = new ArrayList<>();
+            List<DroneSonarPulsePayload.SonarPing> commonOres = new ArrayList<>();
+            List<DroneSonarPulsePayload.SonarPing> pois = new ArrayList<>();
+            BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
+            for (int dx = -blockRad; dx <= blockRad; dx++) {
+                for (int dy = -blockRad; dy <= blockRad; dy++) {
+                    for (int dz = -blockRad; dz <= blockRad; dz++) {
+                        mpos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                        if (!level.isLoaded(mpos)) continue;
+                        BlockState st = level.getBlockState(mpos);
+                        if (st.isAir()) continue;
+                        byte kind = classifySonarBlock(st);
+                        if (kind < 0) continue;
+                        long cellKey = packCellKey(Math.floorDiv(mpos.getX(), 3), Math.floorDiv(mpos.getY(), 3),
+                                Math.floorDiv(mpos.getZ(), 3), kind);
+                        if (!seenCells.add(cellKey)) continue;
+                        DroneSonarPulsePayload.SonarPing ping = new DroneSonarPulsePayload.SonarPing(
+                                mpos.getX() + 0.5, mpos.getY() + 0.5, mpos.getZ() + 0.5,
+                                kind, shortBlockLabel(st));
+                        if (kind == DroneSonarPulsePayload.KIND_ORE_RARE) {
+                            rareOres.add(ping);
+                        } else if (kind == DroneSonarPulsePayload.KIND_ORE_COMMON) {
+                            commonOres.add(ping);
+                        } else if (kind == DroneSonarPulsePayload.KIND_POI) {
+                            pois.add(ping);
+                        }
+                    }
+                }
+            }
+            Comparator<DroneSonarPulsePayload.SonarPing> byDist = Comparator.comparingDouble(
+                    p -> this.distanceToSqr(p.x(), p.y(), p.z()));
+            rareOres.sort(byDist);
+            commonOres.sort(byDist);
+            pois.sort(byDist);
+            for (int i = 0; i < Math.min(14, rareOres.size()); i++) pings.add(rareOres.get(i));
+            for (int i = 0; i < Math.min(10, commonOres.size()); i++) pings.add(commonOres.get(i));
+            for (int i = 0; i < Math.min(12, pois.size()); i++) pings.add(pois.get(i));
+
+            // Expanding ring particles + sonar audio cue
+            for (int i = 0; i < 24; i++) {
+                double ang = (Math.PI * 2.0 * i) / 24.0;
+                level.sendParticles(ParticleTypes.END_ROD,
+                        this.getX() + Math.cos(ang) * 1.4, this.getY() + 0.3, this.getZ() + Math.sin(ang) * 1.4,
+                        1, Math.cos(ang) * 0.28, 0.0, Math.sin(ang) * 0.28, 0.18);
+            }
+            if (!TurretConfig.muteTurretSounds()) {
+                level.playSound(null, this.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 1.45F);
+                level.playSound(null, this.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.5F, 1.8F);
+            }
+            Services.PLATFORM.sendToPlayer(owner, new DroneSonarPulsePayload(120, pings));
+            TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
+                    Component.translatable("message.silence_turrets.drone_sonar_scan", pings.size()));
+            return;
+        }
+        if ("scavenger_aura_drone".equals(path)) {
+            if (getCargoUsedSlots() <= 0) {
+                TacticalNotice.send(owner, TacticalNotice.Kind.HINT,
+                        Component.translatable("message.silence_turrets.drone_cargo_empty"));
+                return;
+            }
+            int unloaded = unloadCargo(level, owner, this.distanceToSqr(owner) <= 10.0 * 10.0);
+            if (unloaded > 0) {
+                TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
+                        Component.translatable("message.silence_turrets.drone_cargo_unloaded", unloaded));
+                if (!TurretConfig.muteTurretSounds()) {
+                    level.playSound(null, this.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                            SoundSource.PLAYERS, 0.65F, 1.35F);
+                }
+            } else {
+                TacticalNotice.send(owner, TacticalNotice.Kind.WARN,
+                        Component.translatable("message.silence_turrets.drone_cargo_unload_far"));
+            }
+        }
+    }
+
+    private static byte classifySonarBlock(BlockState st) {
+        Block b = st.getBlock();
+        if (b == Blocks.DIAMOND_ORE || b == Blocks.DEEPSLATE_DIAMOND_ORE
+                || b == Blocks.EMERALD_ORE || b == Blocks.DEEPSLATE_EMERALD_ORE
+                || b == Blocks.ANCIENT_DEBRIS
+                || b == Blocks.GOLD_ORE || b == Blocks.DEEPSLATE_GOLD_ORE || b == Blocks.NETHER_GOLD_ORE) {
+            return DroneSonarPulsePayload.KIND_ORE_RARE;
+        }
+        if (b == Blocks.IRON_ORE || b == Blocks.DEEPSLATE_IRON_ORE
+                || b == Blocks.REDSTONE_ORE || b == Blocks.DEEPSLATE_REDSTONE_ORE
+                || b == Blocks.LAPIS_ORE || b == Blocks.DEEPSLATE_LAPIS_ORE
+                || b == Blocks.COPPER_ORE || b == Blocks.DEEPSLATE_COPPER_ORE
+                || b == Blocks.COAL_ORE || b == Blocks.DEEPSLATE_COAL_ORE
+                || b == Blocks.NETHER_QUARTZ_ORE) {
+            return DroneSonarPulsePayload.KIND_ORE_COMMON;
+        }
+        if (b == Blocks.SPAWNER || b == Blocks.TRIAL_SPAWNER
+                || b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof ShulkerBoxBlock) {
+            return DroneSonarPulsePayload.KIND_POI;
+        }
+        return -1;
+    }
+
+    private static long packCellKey(int cx, int cy, int cz, byte kind) {
+        return (((long) cx & 0xFFFFFL) << 42)
+                | (((long) cy & 0xFFFFL) << 26)
+                | (((long) cz & 0xFFFFFL) << 6)
+                | (kind & 0x3FL);
+    }
+
+    private static String shortBlockLabel(BlockState st) {
+        return st.getBlock().getName().getString();
+    }
+
     private void runScavengerVacuumAt(ServerLevel level, ServerPlayer owner, Vec3 center, double range) {
         AABB box = new AABB(center, center).inflate(range);
+        boolean hasCargo = getCargoCapacity() > 0;
+        boolean directOverflow = this.distanceToSqr(owner) <= 16.0 * 16.0 || cachedChipMods.lootSiphon;
         for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, box,
                 ie -> ie.isAlive() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay())) {
             ItemStack stack = itemEntity.getItem();
             int before = stack.getCount();
-            if (owner.getInventory().add(stack)) {
-                stack.setCount(0);
-            } else if (!stack.isEmpty()) {
-                ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), stack);
+            if (hasCargo) {
+                addToCargo(stack);
+            }
+            if (!stack.isEmpty() && (!hasCargo || directOverflow)) {
+                if (owner.getInventory().add(stack)) {
+                    stack.setCount(0);
+                } else if (!stack.isEmpty()) {
+                    ArmoryLogisticsBlockEntity.tryRouteNearbyLoot(level, this.position(), stack);
+                }
             }
             if (stack.getCount() < before) {
                 Vec3 from = itemEntity.position().add(0.0, 0.25, 0.0);
@@ -1989,6 +2452,9 @@ public class CompanionDroneEntity extends MechanicalMob {
 
     @Override
     public void remove(RemovalReason reason) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            clearMiningProgress(serverLevel);
+        }
         if (!this.level().isClientSide() && ownerUuid != null && podId != null) {
             CompanionDroneManager.unregisterDrone(ownerUuid, podId, this.getUUID());
         }
@@ -2031,6 +2497,11 @@ public class CompanionDroneEntity extends MechanicalMob {
             chips.set(i, chipInventory.getItem(i));
         }
         ContainerHelper.saveAllItems(output.child("DroneChips"), chips, false);
+        NonNullList<ItemStack> cargo = NonNullList.withSize(DroneLoadoutData.MAX_CARGO_SLOTS, ItemStack.EMPTY);
+        for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+            cargo.set(i, cargoInventory.getItem(i));
+        }
+        ContainerHelper.saveAllItems(output.child("DroneCargo"), cargo, false);
     }
 
     @Override
@@ -2052,7 +2523,13 @@ public class CompanionDroneEntity extends MechanicalMob {
         for (int i = 0; i < DroneLoadoutData.MAX_CHIPS; i++) {
             chipInventory.setItem(i, chips.get(i));
         }
+        NonNullList<ItemStack> cargo = NonNullList.withSize(DroneLoadoutData.MAX_CARGO_SLOTS, ItemStack.EMPTY);
+        input.child("DroneCargo").ifPresent(sub -> ContainerHelper.loadAllItems(sub, cargo));
+        for (int i = 0; i < DroneLoadoutData.MAX_CARGO_SLOTS; i++) {
+            cargoInventory.setItem(i, cargo.get(i));
+        }
         this.chipsDirty = true;
         syncChipSummary();
+        syncCargoSummary();
     }
 }

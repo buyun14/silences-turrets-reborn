@@ -239,10 +239,17 @@ public final class TurretTacticalHud {
         String hpStr = String.format("%.0f/%.0f HP", drone.getHealth(), drone.getMaxHealth());
         g.text(font, hpStr, x + 133, y + 14, hpColor, false);
 
-        // Tactical Order + Range
+        // Tactical Order + Range (+ optional Cargo badge)
         String statusLine = String.format("%s · R%.0fm",
                 drone.getOrder().displayName().getString(), def.range());
         g.text(font, font.plainSubstrByWidth(statusLine, w - 14), x + 7, y + 24, TurretUiTheme.TEXT_SECONDARY, false);
+        int cargoUsed = drone.getSyncedCargoUsed();
+        if (cargoUsed > 0) {
+            Component cargoBadge = Component.translatable("hud.silence_turrets.drone_cargo_badge",
+                    cargoUsed, DroneLoadoutData.MAX_CARGO_SLOTS);
+            int cbw = font.width(cargoBadge) + 6;
+            TurretUiPrimitives.drawBadge(g, font, x + w - 7 - cbw, y + 22, cargoBadge, TurretUiTheme.ACCENT_GOLD, false);
+        }
 
         // Bottom row: 2 miniature chip slots + quick control hint
         ItemStack[] chips = drone.getDisplayChipItems();

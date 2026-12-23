@@ -7,6 +7,8 @@ import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DronePilotManager;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
+import java.util.List;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -49,6 +51,9 @@ public final class DroneFpvHud {
         int accent = 0xFF000000 | def.accentRgb();
         boolean bodyDanger = state.bodyDangerTicks() > 0;
         boolean signalWeak = state.signalRatio() > 0.82F || state.outOfRangeTicks() > 0;
+
+        // 1b. Explorer AR Sonar / Radar Markers
+        renderSonarPings(g, mc, font, w, h, now);
 
         // 2. Weak signal edge interference blocks
         if (signalWeak) {
@@ -154,6 +159,45 @@ public final class DroneFpvHud {
                     TurretUiTheme.withAlpha(TurretUiTheme.TEXT_PRIMARY, 0.80F), false);
         }
 
+        // 7b. Remote mining laser progress gauge (Scavenger drone)
+        if (state.miningProgress() > 0.01F) {
+            int mw = 106;
+            int mx = cx - mw / 2;
+            int my = cy + gap + 24;
+            int pct = Math.round(Mth.clamp(state.miningProgress(), 0.0F, 1.0F) * 100.0F);
+            Component mineLabel = Component.translatable("hud.silence_turrets.fpv.mining_label",
+                    pct, state.miningTier() >= 3 ? "T3" : "T2");
+            g.fill(mx - 4, my - 2, mx + mw + 4, my + 16, TurretUiTheme.withAlpha(0x0A0E18, 0.78F));
+            TurretUiPrimitives.drawOutline(g, mx - 4, my - 2, mw + 8, 18, TurretUiTheme.withAlpha(accent, 0.75F));
+            g.text(font, mineLabel, cx - font.width(mineLabel) / 2, my, accent, false);
+            TurretUiPrimitives.drawSegmentedGauge(g, mx, my + 10, mw, 4, 16, state.miningProgress(), accent, 0x442E3B52);
+        }
+
+        // 7c. Scavenger onboard cargo bay side panel
+        String defPath = def.id().getPath();
+        if (state.cargoMaxSlots() > 0) {
+            int cw = 108;
+            int ch = 40;
+            int cxPanel = w - margin - cw - 6;
+            int cyPanel = h / 2 - ch / 2;
+            boolean cargoFull = state.cargoUsedSlots() >= state.cargoMaxSlots();
+            int cargoAccent = cargoFull ? TurretUiTheme.ACCENT_GOLD : accent;
+            TurretUiPrimitives.drawPanel(g, cxPanel, cyPanel, cw, ch, cargoAccent, 0.84F);
+            Component cargoTitle = Component.translatable("hud.silence_turrets.fpv.cargo_title",
+                    state.cargoUsedSlots(), state.cargoMaxSlots());
+            g.text(font, cargoTitle, cxPanel + 7, cyPanel + 5, TurretUiTheme.TEXT_PRIMARY, false);
+            String tierBadge = state.miningTier() >= 3 ? "T3" : "T2";
+            g.text(font, tierBadge, cxPanel + cw - 7 - font.width(tierBadge), cyPanel + 5, cargoAccent, false);
+            float fillRatio = state.cargoUsedSlots() / (float) Math.max(1, state.cargoMaxSlots());
+            TurretUiPrimitives.drawSegmentedGauge(g, cxPanel + 7, cyPanel + 17, cw - 14, 5, 12,
+                    fillRatio, cargoAccent, 0x442E3B52);
+            Component subLine = cargoFull
+                    ? Component.translatable("hud.silence_turrets.fpv.cargo_full")
+                    : Component.literal(state.cargoItemCount() + " items");
+            g.text(font, subLine, cxPanel + 7, cyPanel + 26,
+                    cargoFull ? TurretUiTheme.ACCENT_GOLD : TurretUiTheme.TEXT_SECONDARY, false);
+        }
+
         // 8. Connection handshake, signal warning, or body-under-attack banner
         long sinceConnect = now - ClientDronePilotManager.uplinkStartMs();
         if (bodyDanger) {
@@ -184,16 +228,70 @@ public final class DroneFpvHud {
         String hpText = String.format("%.0f/%.0f", drone.getHealth(), drone.getMaxHealth());
         g.text(font, hpText, botX + 123, botY + 4, hpCol, false);
 
-        // Secondary ability readiness meter
-        float readyRatio = 1.0F - Mth.clamp(state.secondaryCooldownRatio(), 0.0F, 1.0F);
+        // Secondary / Special ability readiness meter
+        boolean isExplorer = "explorer_utility_drone".equals(defPath);
+        float readyRatio = isExplorer
+                ? 1.0F - Mth.clamp(state.specialCooldownRatio(), 0.0F, 1.0F)
+                : 1.0F - Mth.clamp(state.secondaryCooldownRatio(), 0.0F, 1.0F);
         int secCol = readyRatio >= 0.99F ? accent : TurretUiTheme.TEXT_MUTED;
-        TurretUiPrimitives.drawSegmentedGauge(g, botX + botW - 108, botY + 6, 68, 4, 12, readyRatio, secCol, 0x442E3B52);
-        String rmbTag = readyRatio >= 0.99F ? "RMB RDY" : "RMB CD";
-        g.text(font, rmbTag, botX + botW - 36, botY + 4, secCol, false);
+        TurretUiPrimitives.drawSegmentedGauge(g, botX + botW - 118, botY + 6, 62, 4, 12, readyRatio, secCol, 0x442E3B52);
+        Component rmbTag = isExplorer
+                ? Component.translatable(readyRatio >= 0.99F ? "hud.silence_turrets.fpv.sonar_rdy" : "hud.silence_turrets.fpv.sonar_cd")
+                : Component.literal(readyRatio >= 0.99F ? "RMB RDY" : "RMB CD");
+        g.text(font, rmbTag, botX + botW - 52, botY + 4, secCol, false);
 
-        Component keys = Component.translatable("hud.silence_turrets.fpv.keys");
+        String keysKey = switch (defPath) {
+            case "explorer_utility_drone" -> "hud.silence_turrets.fpv.keys.explorer";
+            case "scavenger_aura_drone" -> "hud.silence_turrets.fpv.keys.scavenger";
+            default -> "hud.silence_turrets.fpv.keys";
+        };
+        Component keys = Component.translatable(keysKey);
         String clippedKeys = font.plainSubstrByWidth(keys.getString(), botW - 16);
         g.text(font, clippedKeys, botX + (botW - font.width(clippedKeys)) / 2, botY + 15, TurretUiTheme.TEXT_SECONDARY, false);
+    }
+
+    private static void renderSonarPings(GuiGraphicsExtractor g, Minecraft mc, Font font, int w, int h, long now) {
+        List<DroneSonarPulsePayload.SonarPing> pings = ClientDronePilotManager.activeSonarPings();
+        long expireMs = ClientDronePilotManager.sonarExpireMs();
+        if (pings.isEmpty() || now >= expireMs) {
+            return;
+        }
+        float fade = Mth.clamp((expireMs - now) / 1200.0F, 0.0F, 1.0F);
+        Vec3 camPos = mc.gameRenderer.mainCamera().position();
+        Vec3 camFwd = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
+        int margin = 18;
+        for (DroneSonarPulsePayload.SonarPing ping : pings) {
+            Vec3 worldPos = new Vec3(ping.x(), ping.y(), ping.z());
+            Vec3 rel = worldPos.subtract(camPos);
+            double dist = rel.length();
+            if (dist < 0.8 || rel.normalize().dot(camFwd) <= 0.15) {
+                continue;
+            }
+            Vec3 ndc = mc.gameRenderer.projectPointToScreen(worldPos);
+            if (!Double.isFinite(ndc.x) || !Double.isFinite(ndc.y)) {
+                continue;
+            }
+            int sx = Math.round((float) ((ndc.x * 0.5 + 0.5) * w));
+            int sy = Math.round((float) ((0.5 - ndc.y * 0.5) * h));
+            if (sx < margin || sx > w - margin || sy < margin || sy > h - margin) {
+                continue;
+            }
+            int baseColor = switch (ping.kind()) {
+                case DroneSonarPulsePayload.KIND_HOSTILE -> 0xFFFF4D5E;
+                case DroneSonarPulsePayload.KIND_ORE_RARE -> 0xFF42F5FF;
+                case DroneSonarPulsePayload.KIND_ORE_COMMON -> 0xFFFFC94A;
+                default -> 0xFFC084FC;
+            };
+            int col = TurretUiTheme.withAlpha(baseColor, 0.88F * fade);
+            TurretUiPrimitives.drawCorners(g, sx - 5, sy - 5, 11, 11, 3, col);
+            g.fill(sx, sy, sx + 1, sy + 1, col);
+            String distStr = String.format("%.0fm", dist);
+            if (dist <= 18.0 && ping.label() != null && !ping.label().isEmpty()) {
+                String shortLbl = font.plainSubstrByWidth(ping.label(), 54);
+                g.text(font, shortLbl, sx - font.width(shortLbl) / 2, sy - 14, col, false);
+            }
+            g.text(font, distStr, sx - font.width(distStr) / 2, sy + 7, col, false);
+        }
     }
 
     private static void drawCenterBanner(GuiGraphicsExtractor g, Font font, int screenW, int y, Component text, int color) {

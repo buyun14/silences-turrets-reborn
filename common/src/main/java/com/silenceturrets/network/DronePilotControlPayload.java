@@ -20,6 +20,7 @@ public record DronePilotControlPayload(int action, int param) implements CustomP
     public static final int ACTION_TOGGLE_NIGHT_VISION = 4;
     public static final int ACTION_DESIGNATE_TARGET = 5;
     public static final int ACTION_SECONDARY_CLICK = 6;
+    public static final int ACTION_SPECIAL = 7;
 
     public static final Type<DronePilotControlPayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_control"));
 

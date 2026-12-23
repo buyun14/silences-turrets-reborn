@@ -5,7 +5,9 @@ import com.silenceturrets.drone.item.DroneControllerItem;
 import com.silenceturrets.network.DronePilotControlPayload;
 import com.silenceturrets.network.DronePilotInputPayload;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.platform.Services;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.util.Mth;
@@ -31,6 +33,9 @@ public final class ClientDronePilotManager {
     private static boolean suppressSecondary;
     private static boolean wasSecondaryDown = false;
     private static DronePilotStatePayload telemetry = DronePilotStatePayload.inactive(DronePilotStatePayload.NOTICE_NONE);
+    private static List<DroneSonarPulsePayload.SonarPing> activeSonarPings = List.of();
+    private static long sonarStartMs = 0L;
+    private static long sonarExpireMs = 0L;
 
     private ClientDronePilotManager() {
     }
@@ -67,6 +72,28 @@ public final class ClientDronePilotManager {
         return pilotPitch;
     }
 
+    public static List<DroneSonarPulsePayload.SonarPing> activeSonarPings() {
+        return activeSonarPings;
+    }
+
+    public static long sonarStartMs() {
+        return sonarStartMs;
+    }
+
+    public static long sonarExpireMs() {
+        return sonarExpireMs;
+    }
+
+    public static void applySonarPulse(DroneSonarPulsePayload payload) {
+        if (!active) {
+            return;
+        }
+        long now = Util.getMillis();
+        sonarStartMs = now;
+        sonarExpireMs = now + Math.max(20, payload.durationTicks()) * 50L;
+        activeSonarPings = payload.pings();
+    }
+
     public static void applyServerState(DronePilotStatePayload payload) {
         Minecraft mc = Minecraft.getInstance();
         telemetry = payload;
@@ -89,6 +116,8 @@ public final class ClientDronePilotManager {
             if (cameraDrone != null) {
                 cameraDrone.clearLocalPilotView();
                 channelSwitchMs = Util.getMillis();
+                activeSonarPings = List.of();
+                sonarExpireMs = 0L;
             } else {
                 uplinkStartMs = Util.getMillis();
                 channelSwitchMs = 0L;
@@ -118,6 +147,8 @@ public final class ClientDronePilotManager {
             cameraDrone = null;
         }
         suppressSecondary = false;
+        activeSonarPings = List.of();
+        sonarExpireMs = 0L;
     }
 
     public static void restoreLocalControl(Minecraft mc) {
@@ -173,6 +204,8 @@ public final class ClientDronePilotManager {
             }
             while (DronePilotKeyMappings.KEY_DISCONNECT_FOLLOW.consumeClick()) {
             }
+            while (DronePilotKeyMappings.KEY_SPECIAL_ACTION.consumeClick()) {
+            }
             if (mc.gui.screen() == null && DronePilotKeyMappings.KEY_PILOT_TOGGLE.consumeClick()) {
                 if (DroneControllerItem.hasControllerInInventory(mc.player)) {
                     Services.PLATFORM.sendToServer(new DronePilotControlPayload(DronePilotControlPayload.ACTION_CONNECT, 0));
@@ -217,6 +250,9 @@ public final class ClientDronePilotManager {
         }
         if (DronePilotKeyMappings.KEY_LASER_DESIGNATE.consumeClick()) {
             Services.PLATFORM.sendToServer(new DronePilotControlPayload(DronePilotControlPayload.ACTION_DESIGNATE_TARGET, 0));
+        }
+        if (DronePilotKeyMappings.KEY_SPECIAL_ACTION.consumeClick()) {
+            Services.PLATFORM.sendToServer(new DronePilotControlPayload(DronePilotControlPayload.ACTION_SPECIAL, 0));
         }
 
         // Raw movement & weapon inputs (player.input is replaced by DronePilotNullInput)

@@ -135,6 +135,11 @@ public class CompanionDroneItem extends Item {
                 tooltip.accept(Component.translatable("tooltip.silence_turrets.drone.saved_chips",
                         loadout.installedChipCount()).withStyle(ChatFormatting.GOLD));
             }
+            if (loadout != null && loadout.cargoUsedSlots() > 0) {
+                tooltip.accept(Component.translatable("tooltip.silence_turrets.drone.saved_cargo",
+                        loadout.cargoUsedSlots(), DroneLoadoutData.MAX_CARGO_SLOTS,
+                        loadout.cargoTotalItems()).withStyle(ChatFormatting.GREEN));
+            }
         }
         tooltip.accept(Component.translatable("tooltip.silence_turrets.drone.controls").withStyle(ChatFormatting.DARK_GRAY));
     }

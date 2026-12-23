@@ -51,6 +51,7 @@ import com.silenceturrets.neoforge.config.NeoForgeTurretConfig;
 import com.silenceturrets.network.DronePilotControlPayload;
 import com.silenceturrets.network.DronePilotInputPayload;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
@@ -536,6 +537,7 @@ public final class SilenceTurretsNeoForge {
         registrar.playToClient(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
         registrar.playToClient(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
+        registrar.playToClient(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC);
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {

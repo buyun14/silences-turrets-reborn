@@ -147,6 +147,18 @@ public final class CompanionDroneManager {
         }
 
         // Build lossless ItemStack with chips + order + health-based durability
+        // Auto-unload Scavenger cargo into owner inventory / nearby Armory Bench on clean recall
+        if (!destroyed && owner != null) {
+            int totalUnloaded = 0;
+            for (CompanionDroneEntity m : members) {
+                totalUnloaded += m.unloadCargo(level, owner, true);
+            }
+            if (totalUnloaded > 0) {
+                com.silenceturrets.util.TacticalNotice.send(owner,
+                        com.silenceturrets.util.TacticalNotice.Kind.DONE,
+                        net.minecraft.network.chat.Component.translatable("message.silence_turrets.drone_cargo_unloaded", totalUnloaded));
+            }
+        }
         ItemStack packed = new ItemStack(droneItem);
         if (packed.isDamageableItem()) {
             if (destroyed) {

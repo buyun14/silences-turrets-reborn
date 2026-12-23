@@ -27,12 +27,18 @@ public final class DronePilotKeyMappings {
             InputConstants.KEY_X,
             KeyMapping.Category.GAMEPLAY
     );
+    public static final KeyMapping KEY_SPECIAL_ACTION = new KeyMapping(
+            "key.silence_turrets.drone_special",
+            InputConstants.KEY_R,
+            KeyMapping.Category.GAMEPLAY
+    );
 
     public static final KeyMapping[] ALL = {
             KEY_PILOT_TOGGLE,
             KEY_CHANNEL_NEXT,
             KEY_LASER_DESIGNATE,
-            KEY_DISCONNECT_FOLLOW
+            KEY_DISCONNECT_FOLLOW,
+            KEY_SPECIAL_ACTION
     };
 
     private DronePilotKeyMappings() {

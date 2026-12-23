@@ -166,6 +166,10 @@ public final class DronePilotManager {
         UUID playerUuid = player.getUUID();
         PilotSession prev = SESSIONS_BY_PLAYER.get(playerUuid);
         if (prev != null) {
+            Entity prevEntity = level.getEntity(prev.droneUuid);
+            if (prevEntity instanceof CompanionDroneEntity prevDrone) {
+                prevDrone.clearMiningProgress(level);
+            }
             OWNER_BY_DRONE.remove(prev.droneUuid);
             OWNER_BY_POD.remove(prev.podUuid);
         }
@@ -198,11 +202,13 @@ public final class DronePilotManager {
             if (members.isEmpty()) {
                 Entity e = level.getEntity(session.droneUuid);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
+                    drone.clearMiningProgress(level);
                     drone.setOrder(targetOrder);
                 }
             } else {
                 for (CompanionDroneEntity m : members) {
                     if (m.isAlive()) {
+                        m.clearMiningProgress(level);
                         m.setOrder(targetOrder);
                     }
                 }
@@ -261,6 +267,15 @@ public final class DronePilotManager {
                 Entity e = level.getEntity(s.droneUuid);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
                     drone.executePilotedSecondary(level, player, s);
+                    sendTelemetry(level, player, drone, s, DronePilotStatePayload.NOTICE_NONE);
+                }
+            }
+            case DronePilotControlPayload.ACTION_SPECIAL -> {
+                PilotSession s = SESSIONS_BY_PLAYER.get(player.getUUID());
+                if (s == null) return;
+                Entity e = level.getEntity(s.droneUuid);
+                if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
+                    drone.executePilotedSpecial(level, player, s);
                     sendTelemetry(level, player, drone, s, DronePilotStatePayload.NOTICE_NONE);
                 }
             }
@@ -401,7 +416,8 @@ public final class DronePilotManager {
             }
 
             session.syncTicker++;
-            if (session.syncTicker >= 4 || session.outOfRangeTicks > 0 || session.bodyDangerTicks > 0) {
+            boolean fastSync = session.outOfRangeTicks > 0 || session.bodyDangerTicks > 0 || drone.getMiningProgress() > 0.0F;
+            if (session.syncTicker >= (fastSync ? 2 : 4)) {
                 session.syncTicker = 0;
                 int chCount = Math.max(1, CompanionDroneManager.countActivePods(owner.getUUID()));
                 session.channelCount = chCount;
@@ -428,7 +444,13 @@ public final class DronePilotManager {
                 session.bodyDangerTicks,
                 session.nightVisionEnabled,
                 drone.getSecondaryCooldownRatio(),
-                noticeCode
+                noticeCode,
+                drone.getCargoUsedSlots(),
+                drone.getCargoCapacity(),
+                drone.getCargoTotalItems(),
+                drone.getMiningProgress(),
+                drone.getEffectiveMiningTier(level),
+                drone.getSpecialCooldownRatio()
         ));
     }
 

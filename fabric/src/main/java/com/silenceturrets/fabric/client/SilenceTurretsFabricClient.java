@@ -22,6 +22,7 @@ import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
@@ -79,5 +80,7 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
         ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.TYPE, (payload, context) ->
                 context.client().execute(() -> DronePilotStatePayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(DroneSonarPulsePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
 }
