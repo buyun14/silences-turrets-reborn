@@ -2,7 +2,7 @@
 """
 Single-Source-of-Truth Docs-as-Code Generator for Silence's Turrets Reborn.
 
-Parses Java definitions, NeoForge registrations/config, MC 26.3 recipes, and localization files
+Parses Java definitions, Forge registrations/config, MC 1.20.1 recipes, and localization files
 to generate zero-drift Markdown reference docs & update README/index stat anchors.
 
 Usage:
@@ -20,7 +20,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 COMMON_SRC = REPO / "common/src/main/java/com/silenceturrets"
-NEOFORGE_SRC = REPO / "neoforge/src/main/java/com/silenceturrets/neoforge"
+NEOFORGE_SRC = REPO / "forge/src/main/java/com/silenceturrets/forge"
 RES = REPO / "common/src/main/resources"
 DOCS = REPO / "docs"
 REF_DIR = DOCS / "reference"
@@ -129,10 +129,10 @@ def localize_item_id(item_id: str, zh: dict) -> str:
 def load_recipes(zh: dict) -> dict:
     """Returns map of result_id -> formatted Chinese ingredient summary."""
     out = {}
-    for fp in sorted(glob.glob(str(RES / "data/silence_turrets/recipe/*.json"))):
+    for fp in sorted(glob.glob(str(RES / "data/silence_turrets/recipes/*.json"))):
         data = json.loads(Path(fp).read_text(encoding="utf-8"))
         res = data.get("result", {})
-        res_id = res.get("id")
+        res_id = res.get("item")
         if not res_id:
             continue
         count = res.get("count", 1)
@@ -245,10 +245,10 @@ def parse_turrets():
 
 
 def parse_modules_and_armors():
-    src = (NEOFORGE_SRC / "SilenceTurretsNeoForge.java").read_text(encoding="utf-8")
+    src = (NEOFORGE_SRC / "SilenceTurretsForge.java").read_text(encoding="utf-8")
     modules = []
     pat_mod = re.compile(
-        r'ITEMS\.registerItem\("([^"]+)"\s*,\s*p\s*->\s*new TurretModuleItem\(ITurretModule\.SlotKind\.(\w+)\s*,\s*b\s*->\s*(\{[^}]+\}|.+?),\s*(true|false)\s*,\s*p\)\)',
+        r'ITEMS\.register\("([^"]+)"\s*,\s*\(\)\s*->\s*new TurretModuleItem\(ITurretModule\.SlotKind\.(\w+)\s*,\s*b\s*->\s*(\{[^}]+\}|.+?),\s*(true|false)\s*,\s*new Item\.Properties\(\)\)\)',
         re.S,
     )
     for m in pat_mod.finditer(src):
@@ -261,7 +261,7 @@ def parse_modules_and_armors():
 
     armors = []
     pat_armor = re.compile(
-        r'ITEMS\.registerItem\("([^"]+)"\s*,\s*p\s*->\s*new TurretArmorItem\(([\d.]+)\s*,\s*(true|false)\s*,\s*b\s*->\s*(\{[^}]*\}|[^,]+),\s*p\)\)',
+        r'ITEMS\.register\("([^"]+)"\s*,\s*\(\)\s*->\s*new TurretArmorItem\(([\d.]+)\s*,\s*(true|false)\s*,\s*b\s*->\s*(\{[^}]*\}|[^,]+),\s*new Item\.Properties\(\)\)\)',
         re.S,
     )
     for m in pat_armor.finditer(src):
@@ -332,7 +332,7 @@ def summarize_modifier_body(body: str) -> str:
 
 
 def parse_config():
-    src = (NEOFORGE_SRC / "config/NeoForgeTurretConfig.java").read_text(encoding="utf-8")
+    src = (NEOFORGE_SRC / "config/ForgeTurretConfig.java").read_text(encoding="utf-8")
     entries = []
     section = "general"
     for line in src.splitlines():
@@ -410,7 +410,7 @@ def build_modules_md(modules, armors, zh, recipes) -> str:
     lines = [
         "# 配件芯片、护甲与功能方块图鉴（自动生成）",
         "",
-        "> 本文档由 `scripts/generate_docs.py` 直接解析 `SilenceTurretsNeoForge.java` 与 `recipe/*.json` 自动生成。",
+        "> 本文档由 `scripts/generate_docs.py` 直接解析 `SilenceTurretsForge.java` 与 `recipe/*.json` 自动生成。",
         "",
         f"## 1. 计数器与芯片模组（共 {len(modules)} 种）",
         "",
@@ -467,7 +467,7 @@ def build_config_md(cfg_entries) -> str:
     lines = [
         "# 服务端同步配置参考（自动生成）",
         "",
-        "> 自动解析自 `NeoForgeTurretConfig.java`（文件位于 `config/silence_turrets-synced.toml`）。",
+        "> 自动解析自 `ForgeTurretConfig.java`（文件位于 `config/silence_turrets-synced.toml`）。",
         "",
         "| 分组 | 配置键 | 默认值 | 取值范围 | 说明 |",
         "| :--- | :--- | :-: | :-: | :--- |",
@@ -482,11 +482,11 @@ def build_stats_badge_block(turrets, modules, armors, recipes, zh) -> str:
     friendly_cnt = sum(1 for t in turrets if t["kind"] == "friendly")
     hostile_cnt = sum(1 for t in turrets if t["kind"] == "hostile")
     custom_3d = len(glob.glob(str(RES / "assets/silence_turrets/models/custom/*.json")))
-    loot_cnt = len(glob.glob(str(RES / "data/silence_turrets/loot_table/**/*.json"), recursive=True))
+    loot_cnt = len(glob.glob(str(RES / "data/silence_turrets/loot_tables/**/*.json"), recursive=True))
     adv_cnt = len(glob.glob(str(RES / "data/silence_turrets/advancement/**/*.json"), recursive=True))
     return (
         f"<!-- AUTO-GEN:STATS:START -->\n"
-        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**{len(recipes)} 份** MC 26.3 合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
+        f"- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**{friendly_cnt} 座**友方炮台 + **{hostile_cnt} 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**{len(recipes)} 份** MC 1.20.1 合成配方、**{len(modules)} 种**计数器与芯片模组、**{len(armors)} 种**炮台护甲、**10 种**重构状态效果、**{custom_3d} 套** 3D 放置器模型、**{loot_cnt} 份**方块掉落表、**{adv_cnt} 节点**进度树与 **{len(zh)} 项**完整中英双语本地化。\n"
         f"<!-- AUTO-GEN:STATS:END -->"
     )
 

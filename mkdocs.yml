@@ -40,6 +40,9 @@ markdown_extensions:
 
 nav:
   - 首页: index.md
+  - 伴随无人机与 FPV 遥控: manual/drones.md
+  - 安装与版本对照: install.md
+  - 更新日志: changelog.md
   - 新增机制与协同: new_mechanics_and_synergies.md
   - 自动生成图鉴:
       - 全炮台数值与配方: reference/turrets.md

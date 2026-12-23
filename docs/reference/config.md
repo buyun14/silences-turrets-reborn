@@ -1,6 +1,6 @@
 # 服务端同步配置参考（自动生成）
 
-> 自动解析自 `NeoForgeTurretConfig.java`（文件位于 `config/silence_turrets-synced.toml`）。
+> 自动解析自 `ForgeTurretConfig.java`（文件位于 `config/silence_turrets-synced.toml`）。
 
 | 分组 | 配置键 | 默认值 | 取值范围 | 说明 |
 | :--- | :--- | :-: | :-: | :--- |
@@ -20,3 +20,7 @@
 | `[gameplay]` | `enablePassiveOutOfCombatRegen` | `true` | boolean | Allow turrets to passively regenerate health from global Heal tech while idle |
 | `[gameplay]` | `techShardDropChance` | `0.20` | `0.0` ~ `1.0` | Base probability for turret kills to drop a Tech Shard (default 0.20) |
 | `[gameplay]` | `soulDropChance` | `0.25` | `0.0` ~ `1.0` | Base probability for Nether/Soul turret kills to drop a Soul (default 0.25) |
+| `[gameplay]` | `magneticDisarmerStoreEquipment` | `true` | boolean | Magnetic Disarmer stores stripped equipment instead of destroying it |
+| `[display]` | `enableTacticalHud` | `true` | boolean | Enable the turret tactical HUD overlay |
+| `[display]` | `enableRangeOverlay` | `true` | boolean | Enable turret range overlay rendering |
+| `[display]` | `enableGuiAnimations` | `true` | boolean | Enable GUI animations |
