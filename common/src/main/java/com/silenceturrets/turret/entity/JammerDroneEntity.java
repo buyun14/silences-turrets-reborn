@@ -14,11 +14,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  * Flies toward hostile mobs, brakes into hover near enemies, and pulses Slowness III + Weakness II +
  * Wither I while forcing nearby mobs to switch aggro (setTarget) onto this armored decoy drone!
  */
-public class JammerDroneEntity extends PathfinderMob {
+public class JammerDroneEntity extends MechanicalMob {
     private Vec3 flightVelocity = Vec3.ZERO;
     private boolean hovering = false;
     private int lifeTicks = 0;
@@ -119,27 +116,13 @@ public class JammerDroneEntity extends PathfinderMob {
     }
 
     private boolean isJamTarget(Mob mob) {
-        if (!mob.isAlive() || mob == this) {
-            return false;
-        }
-        if (mob instanceof BaseTurretEntity t) {
-            return t.getDefinition().hostile();
-        }
-        return mob instanceof Enemy;
+        return mob.isAlive() && isHostile(mob);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!(this.level() instanceof ServerLevel level)) {
-            return super.hurt(source, amount);
-        }
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
-                || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)
-                || source.is(DamageTypes.WITHER) || source.is(DamageTypes.MAGIC) || source.is(DamageTypes.DRAGON_BREATH)) {
-            return false;
-        }
-        Entity attacker = source.getEntity();
-        if (attacker instanceof Player || (attacker instanceof BaseTurretEntity t && !t.getDefinition().hostile())) {
+        if (!(this.level() instanceof ServerLevel level)) return super.hurt(source, amount);
+        if (!source.is(DamageTypes.GENERIC_KILL) && !isHostileHit(source)) {
             return false;
         }
         return super.hurt(source, amount);

@@ -2,15 +2,26 @@ package com.silenceturrets.turret.ai;
 
 import com.silenceturrets.api.TargetMode;
 import com.silenceturrets.api.TargetPriority;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.data.TurretDefinitions;
 import com.silenceturrets.turret.entity.AmethystCageEntity;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
+import com.silenceturrets.turret.entity.ClockworkGuardEntity;
+import com.silenceturrets.turret.entity.TurretSubmarineEntity;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.animal.horse.AbstractHorse;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -25,6 +36,69 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class TurretTargeting {
     private TurretTargeting() {
+    }
+
+    /**
+     * Returns true if the entity is a protected friendly ally (players, tamed pets/mounts,
+     * villagers, golems, allays, friendly turrets, companion drones, clockwork guards, or submarines)
+     * that friendly turrets, orbital shockwaves, projectiles, and AOE splash must NEVER harm.
+     */
+    public static boolean isProtectedAlly(@Nullable Entity entity) {
+        if (entity == null) {
+            return false;
+        }
+        if (entity instanceof Player
+                || entity instanceof CompanionDroneEntity
+                || entity instanceof ClockworkGuardEntity
+                || entity instanceof TurretSubmarineEntity
+                || entity instanceof AmethystCageEntity
+                || entity instanceof AbstractVillager
+                || entity instanceof IronGolem
+                || entity instanceof SnowGolem
+                || entity instanceof Allay) {
+            return true;
+        }
+        if (entity instanceof BaseTurretEntity turret) {
+            return !turret.getDefinition().hostile() && !turret.getDefinition().trainingDummy();
+        }
+        if (entity instanceof TamableAnimal tamable && tamable.isTame()) {
+            return true;
+        }
+        if (entity instanceof AbstractHorse horse && horse.isTamed()) {
+            return true;
+        }
+        if (entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Authoritative friendly-fire filter shared by ALL friendly projectiles, Eagle Artillery shockwaves,
+     * beams, explosions, chain lightning, sticky bombs, and AOE splashes.
+     * Guarantees wolves/pets, villagers, golems, and peaceful/neutral mobs are never collateral-damaged!
+     */
+    public static boolean canFriendlyProjectileDamage(@Nullable Entity shooter, @Nullable Entity target) {
+        if (target == null || target == shooter || !(target instanceof LivingEntity living) || !living.isAlive()) {
+            return false;
+        }
+        if (isProtectedAlly(target)) {
+            return false;
+        }
+        if (target instanceof BaseTurretEntity other) {
+            return other.getDefinition().hostile() || other.getDefinition().trainingDummy();
+        }
+        if (target instanceof Enemy) {
+            return true;
+        }
+        // Allow defending against actively provoked neutral mobs currently targeting a player
+        if (target instanceof Mob mob && mob.getTarget() instanceof Player) {
+            return true;
+        }
+        // Only allow hitting non-hostile neutral/passive mobs if the shooter turret is EXPLICITLY set to ALL_MOBS
+        return shooter instanceof BaseTurretEntity turret
+                && turret.getTargetMode() == TargetMode.ALL_MOBS
+                && target instanceof Mob;
     }
 
     public static boolean isValidTarget(BaseTurretEntity turret, @Nullable LivingEntity candidate, double maxRange) {
@@ -58,7 +132,7 @@ public final class TurretTargeting {
         if (mode == TargetMode.CEASE_FIRE) {
             return false;
         }
-        if (candidate instanceof Player) {
+        if (isProtectedAlly(candidate)) {
             return false;
         }
         if (candidate instanceof BaseTurretEntity otherTurret) {
@@ -68,7 +142,8 @@ public final class TurretTargeting {
             }
             return false;
         }
-        boolean isHostile = candidate instanceof Enemy;
+        boolean isHostile = candidate instanceof Enemy
+                || (candidate instanceof Mob mob && mob.getTarget() instanceof Player);
         if (mode == TargetMode.HOSTILE_ONLY && !isHostile) {
             return false;
         }

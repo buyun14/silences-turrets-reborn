@@ -150,6 +150,11 @@ public final class ElementalReactionHandler {
                 ? level.damageSources().indirectMagic(sourceTurret, sourceTurret)
                 : level.damageSources().magic();
         victim.hurt(src, amount);
+        if (sourceTurret != null) {
+            CombatKillTracker.recordTurretHit(level, sourceTurret, victim, amount);
+        } else {
+            CombatKillTracker.recordAllyHit(level, victim);
+        }
         if (victim.isAlive()) {
             victim.invulnerableTime = 0;
         } else if (sourceTurret != null) {

@@ -13,15 +13,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  * Kingdom Rush-inspired miniature armored Clockwork Knight deployed by Clockwork Barracks.
  * Physically blocks, taunts, and melee-duels hostile mobs around its assigned rally point!
  */
-public class ClockworkGuardEntity extends PathfinderMob {
+public class ClockworkGuardEntity extends MechanicalMob {
     @Nullable
     private UUID ownerTurretUuid;
     @Nullable
@@ -140,6 +137,9 @@ public class ClockworkGuardEntity extends PathfinderMob {
                     attackCooldown = 18;
                     nearest.invulnerableTime = 0;
                     boolean hit = nearest.hurt(serverLevel.damageSources().mobAttack(this), slashDamage);
+                    if (hit) {
+                        com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(serverLevel, nearest);
+                    }
                     if (nearest.isAlive()) {
                         nearest.invulnerableTime = 0;
                     }
@@ -174,14 +174,8 @@ public class ClockworkGuardEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!(this.level() instanceof ServerLevel level)) {
-            return super.hurt(source, amount);
-        }
-        Entity attacker = source.getEntity();
-        if (attacker instanceof Player || attacker instanceof BaseTurretEntity || attacker instanceof ClockworkGuardEntity) {
-            return false;
-        }
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)) {
+        if (!(this.level() instanceof ServerLevel level)) return super.hurt(source, amount);
+        if (!source.is(DamageTypes.GENERIC_KILL) && !isHostileHit(source)) {
             return false;
         }
         float mitigated = (float) (amount * (1.0 - armorProt));

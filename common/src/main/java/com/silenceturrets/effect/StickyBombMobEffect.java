@@ -96,10 +96,7 @@ public class StickyBombMobEffect extends MobEffect {
         // Splash blast (1.25-block radius, including host -> total 1.0*nian + pct on primary!)
         float splashDmg = (float) (0.3 * nian);
         for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(1.25))) {
-            if (!nearby.isAlive() || nearby instanceof Player) {
-                continue;
-            }
-            if (nearby instanceof BaseTurretEntity t && !t.getDefinition().hostile() && !t.getDefinition().trainingDummy()) {
+            if (!com.silenceturrets.turret.ai.TurretTargeting.canFriendlyProjectileDamage(shooter, nearby)) {
                 continue;
             }
             nearby.invulnerableTime = 0;

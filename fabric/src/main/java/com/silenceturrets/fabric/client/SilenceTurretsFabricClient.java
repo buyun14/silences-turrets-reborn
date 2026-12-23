@@ -4,6 +4,7 @@ import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
@@ -13,13 +14,21 @@ import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.drone.ClientDronePilotManager;
+import com.silenceturrets.client.drone.DronePilotKeyMappings;
 import com.silenceturrets.client.hud.TurretTacticalHud;
+import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
+import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -39,6 +48,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
+        for (DroneModels.ModelEntry entry : DroneModels.all().values()) {
+            EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
+        }
 
         EntityRendererRegistry.register(ModContent.TURRET_ENTITY.get(), BaseTurretRenderer::new);
         EntityRendererRegistry.register(ModContent.TURRET_PROJECTILE.get(), TurretProjectileRenderer::new);
@@ -50,13 +62,22 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         EntityRendererRegistry.register(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
         EntityRendererRegistry.register(ModContent.ROLLING_LOG_ENTITY.get(), RollingLogRenderer::new);
+        EntityRendererRegistry.register(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneRenderer::new);
         BlockEntityRenderers.register(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
 
         HudRenderCallback.EVENT.register(TurretTacticalHud::render);
+        for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
+            KeyBindingHelper.registerKeyBinding(mapping);
+        }
+        ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
         ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SyncTechPayload.handleClient(payload)));
         ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> Minecraft.getInstance().setScreen(
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
+        ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> DronePilotStatePayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(DroneSonarPulsePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
 }

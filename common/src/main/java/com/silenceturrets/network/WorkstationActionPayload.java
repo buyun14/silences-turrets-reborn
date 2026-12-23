@@ -4,6 +4,7 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.progression.TurretTechSavedData;
@@ -366,7 +367,7 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
             TurretFaction faction;
             if (s.getItem() instanceof TurretPlacerItem placer) {
                 faction = placer.getDefinition().faction();
-            } else if (s.getItem() instanceof TurretSubmarinePlacerItem) {
+            } else if (s.getItem() instanceof TurretSubmarinePlacerItem || s.getItem() instanceof CompanionDroneItem) {
                 faction = TurretFaction.DRIVING;
             } else {
                 continue;

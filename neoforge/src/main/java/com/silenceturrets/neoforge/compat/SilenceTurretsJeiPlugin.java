@@ -83,5 +83,8 @@ public final class SilenceTurretsJeiPlugin implements IModPlugin {
         if (magnet != null) {
             registration.addIngredientInfo(new ItemStack(magnet.get()), VanillaTypes.ITEM_STACK, Component.translatable("jei.silence_turrets.magnetic_disarmer"));
         }
+        for (var sup : ModContent.DRONE_ITEMS.values()) {
+            registration.addIngredientInfo(sup.get(), Component.translatable("jei.silence_turrets.companion_drones"));
+        }
     }
 }
