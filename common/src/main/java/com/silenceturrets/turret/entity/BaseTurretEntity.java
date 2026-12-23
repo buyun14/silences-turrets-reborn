@@ -55,7 +55,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -77,7 +76,7 @@ import org.jetbrains.annotations.Nullable;
  * 3-slot inventory (Slot 0: Counter, Slot 1: Chip/Module, Slot 2: Turret Armor) with instant
  * reactive stat recalculation, native raycast targeting, proper passive regen, and lossless death drops.
  */
-public class BaseTurretEntity extends PathfinderMob {
+public class BaseTurretEntity extends MechanicalMob {
     public static final int SLOT_COUNTER = 0;
     public static final int SLOT_MODULE_1 = 1;
     public static final int SLOT_MODULE_2 = 2;
@@ -1244,7 +1243,7 @@ public class BaseTurretEntity extends PathfinderMob {
         target.invulnerableTime = 0;
         boolean hit;
         if (cryo) {
-            hit = target.hurt(level.damageSources().freeze(), (float) damage);
+            hit = target.hurt(new DamageSource(level.damageSources().freeze().typeHolder(), this), (float) damage);
             if (!hit && target.isAlive()) {
                 target.invulnerableTime = 0;
                 // Fallback for freeze-immune mobs (e.g. Strays) so Cryo Inferno still burns through with frost-magic
@@ -1313,12 +1312,15 @@ public class BaseTurretEntity extends PathfinderMob {
                 e -> e.isAlive() && e != this && TurretTargeting.isValidTarget(this, e, stats.range() + 4.0))) {
             victim.invulnerableTime = 0;
             DamageSource src = cryo
-                    ? level.damageSources().freeze()
+                    ? new DamageSource(level.damageSources().freeze().typeHolder(), this)
                     : level.damageSources().indirectMagic(this, this);
             boolean hit = victim.hurt(src, (float) blastDmg);
             if (!hit && cryo && victim.isAlive()) {
                 victim.invulnerableTime = 0;
-                victim.hurt(level.damageSources().indirectMagic(this, this), (float) (blastDmg * 0.75));
+                hit = victim.hurt(level.damageSources().indirectMagic(this, this), (float) (blastDmg * 0.75));
+            }
+            if (hit) {
+                notifyTargetHit(level, victim, blastDmg);
             }
             if (victim.isAlive()) {
                 victim.invulnerableTime = 0;
@@ -1462,10 +1464,19 @@ public class BaseTurretEntity extends PathfinderMob {
         if (this.tickCount % 10 != 0 && state == EAGLE_STATE_DORMANT) {
             return;
         }
+        if (this.getTargetMode() == TargetMode.CEASE_FIRE) {
+            if (state != EAGLE_STATE_DORMANT) {
+                setSpecialState(EAGLE_STATE_DORMANT);
+                syncEagleLockPos(null);
+                eaglePhaseTicks = 0;
+            }
+            return;
+        }
         double range = stats.range();
         AABB scan = this.getBoundingBox().inflate(range);
         List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, scan,
-                e -> e.isAlive() && e instanceof Enemy && !(e instanceof BaseTurretEntity)
+                e -> TurretTargeting.canFriendlyProjectileDamage(this, e)
+                        && !(e instanceof BaseTurretEntity bt && bt.getDefinition().trainingDummy())
                         && this.distanceToSqr(e) <= range * range);
         boolean threatOk = isEagleAlwaysAlert()
                 ? !hostiles.isEmpty()
@@ -1624,24 +1635,31 @@ public class BaseTurretEntity extends PathfinderMob {
         this.setXRot(Mth.clamp(pitch, -80.0F, 80.0F));
     }
 
-    @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!(this.level() instanceof ServerLevel level)) {
-            return super.hurt(source, amount);
-        }
-        // Block same-side turret friendly fire, drown, fall, suffocation, cactus
-        Entity attacker = source.getEntity();
-        TurretDefinition def = getDefinition();
-        if (attacker instanceof BaseTurretEntity otherTurret && !def.trainingDummy()) {
-            if (otherTurret.getDefinition().hostile() == def.hostile() && !TurretConfig.allowFriendlyFire()) {
-                return false;
-            }
-        }
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
-                || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)
-                || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) {
+    private static boolean acceptsAttack(TurretDefinition def, DamageSource source) {
+        if (!isCombatHit(source) || source.is(DamageTypes.WITHER_SKULL)) {
             return false;
         }
+        if (def.trainingDummy()) {
+            return true;
+        }
+        Entity attacker = source.getEntity();
+        if (attacker instanceof MechanicalMob) {
+            return isHostile(attacker) != def.hostile() || TurretConfig.allowFriendlyFire();
+        }
+        return def.hostile() ? attacker instanceof Player : attacker instanceof Enemy;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!(this.level() instanceof ServerLevel level)) return super.hurt(source, amount);
+        if (source.is(DamageTypes.GENERIC_KILL)) {
+            return super.hurt(source, amount);
+        }
+        TurretDefinition def = getDefinition();
+        if (!acceptsAttack(def, source)) {
+            return false;
+        }
+        Entity attacker = source.getEntity();
         if (def.faction() == com.silenceturrets.api.TurretFaction.ELECTRIC && source.is(DamageTypes.LIGHTNING_BOLT)) {
             return false;
         }
@@ -1710,7 +1728,9 @@ public class BaseTurretEntity extends PathfinderMob {
 
         if (result && attacker instanceof LivingEntity livingAttacker && !(attacker instanceof Player)) {
             if (stats.spikeDamage() > 0.0) {
-                livingAttacker.hurt(level.damageSources().thorns(this), (float) stats.spikeDamage());
+                if (livingAttacker.hurt(level.damageSources().thorns(this), (float) stats.spikeDamage())) {
+                    notifyTargetHit(level, livingAttacker, stats.spikeDamage());
+                }
                 if (!livingAttacker.isAlive()) {
                     onTurretKill(level, livingAttacker);
                 }
@@ -1728,6 +1748,7 @@ public class BaseTurretEntity extends PathfinderMob {
     }
 
     public void notifyTargetHit(ServerLevel level, LivingEntity target, double damage) {
+        com.silenceturrets.turret.combat.CombatKillTracker.recordTurretHit(level, this, target, damage);
         for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.getItem() instanceof ITurretModule module) {
@@ -1743,11 +1764,15 @@ public class BaseTurretEntity extends PathfinderMob {
         if (getDefinition().hostile()) {
             return;
         }
+        com.silenceturrets.turret.combat.CombatKillTracker.onEntityDeath(level, victim, null, this);
+    }
+
+    public void grantKillRewards(ServerLevel level, LivingEntity victim) {
+        if (getDefinition().hostile()) {
+            return;
+        }
         TurretStatsSnapshot stats = getStats();
         TurretTechSavedData tech = TurretTechSavedData.get(level);
-        if (stats.killMultiplier() > 0) {
-            tech.addKills(stats.killMultiplier());
-        }
         // Configurable base reward chance (default 20%, 30% with Super Counter) stored in Turret Loot Buffer / Logistics!
         double dropChance = TurretConfig.techShardDropChance() * stats.techDropMultiplier();
         if (this.random.nextDouble() < dropChance) {
@@ -2077,7 +2102,8 @@ public class BaseTurretEntity extends PathfinderMob {
                 continue;
             }
             victim.invulnerableTime = 0;
-            if (victim.hurt(level.damageSources().lightningBolt(), shrapnelDmg)) {
+            if (victim.hurt(new DamageSource(level.damageSources().lightningBolt().typeHolder(), this), shrapnelDmg)) {
+                notifyTargetHit(level, victim, shrapnelDmg);
                 if (ModContent.PARALYSIS != null) {
                     victim.addEffect(new MobEffectInstance(ModContent.PARALYSIS.get(), 25, 0));
                 }

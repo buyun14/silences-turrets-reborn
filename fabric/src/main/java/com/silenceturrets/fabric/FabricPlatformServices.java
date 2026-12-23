@@ -3,7 +3,7 @@ package com.silenceturrets.fabric;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
-import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.*;
 import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -137,5 +137,33 @@ public final class FabricPlatformServices implements PlatformServices {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
                     .send(TurretActionPayload.CHANNEL_ID, buf);
         }
+    }
+
+    @Override
+    public void sendToServer(DronePilotControlPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(DronePilotControlPayload.CHANNEL_ID, buf);
+    }
+
+    @Override
+    public void sendToServer(DronePilotInputPayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(DronePilotInputPayload.CHANNEL_ID, buf);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DronePilotStatePayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, DronePilotStatePayload.CHANNEL_ID, buf);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, DroneSonarPulsePayload.CHANNEL_ID, buf);
     }
 }

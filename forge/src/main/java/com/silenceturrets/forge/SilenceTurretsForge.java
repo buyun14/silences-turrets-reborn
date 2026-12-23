@@ -42,7 +42,13 @@ import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.forge.config.ForgeTurretConfig;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
-import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.*;
+import com.silenceturrets.drone.*;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
+import com.silenceturrets.drone.item.*;
+import com.silenceturrets.turret.combat.CombatKillTracker;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.progression.TurretTechSavedData;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -141,6 +147,18 @@ public final class SilenceTurretsForge {
         modBus.addListener(this::onConfigReload);
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);
+        NETWORK.messageBuilder(DronePilotControlPayload.class, 4, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DronePilotControlPayload::encode).decoder(DronePilotControlPayload::decode)
+                .consumerMainThread((msg, ctx) -> DronePilotControlPayload.handleServer(msg, ctx.get().getSender())).add();
+        NETWORK.messageBuilder(DronePilotInputPayload.class, 5, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DronePilotInputPayload::encode).decoder(DronePilotInputPayload::decode)
+                .consumerMainThread((msg, ctx) -> DronePilotInputPayload.handleServer(msg, ctx.get().getSender())).add();
+        NETWORK.messageBuilder(DronePilotStatePayload.class, 6, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(DronePilotStatePayload::encode).decoder(DronePilotStatePayload::decode)
+                .consumerMainThread((msg, ctx) -> DronePilotStatePayload.handleClient(msg)).add();
+        NETWORK.messageBuilder(DroneSonarPulsePayload.class, 7, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(DroneSonarPulsePayload::encode).decoder(DroneSonarPulsePayload::decode)
+                .consumerMainThread((msg, ctx) -> DroneSonarPulsePayload.handleClient(msg)).add();
         NETWORK.messageBuilder(TurretActionPayload.class, 0)
                 .encoder(TurretActionPayload::encode)
                 .decoder(TurretActionPayload::decode)
@@ -174,6 +192,20 @@ public final class SilenceTurretsForge {
                     ctx.get().setPacketHandled(true);
                 })
                 .add();
+        MinecraftForge.EVENT_BUS.addListener((LivingDamageEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) DronePilotManager.onPlayerDamaged(player, event.getAmount());
+        });
+        MinecraftForge.EVENT_BUS.addListener((LivingDeathEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) DronePilotManager.onPlayerLeaveOrDeath(player);
+            if (event.getEntity().level() instanceof ServerLevel level)
+                CombatKillTracker.onEntityDeath(level, event.getEntity(), event.getSource(), null);
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) CompanionDroneManager.onPlayerLeaveOrDimensionChange(player);
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) CompanionDroneManager.onPlayerLeaveOrDimensionChange(player);
+        });
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onLevelTickPost);
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> SilenceTurretsForgeClient.register(modBus));
@@ -311,6 +343,14 @@ public final class SilenceTurretsForge {
         ModContent.SUBMARINE_ENTITY = subEntity;
         ModContent.AMETHYST_CAGE_ENTITY = cageEntity;
         ModContent.JAMMER_DRONE_ENTITY = jammerEntity;
+        ModContent.COMPANION_DRONE_ENTITY = ENTITIES.register("companion_drone", () ->
+                EntityType.Builder.of(CompanionDroneEntity::new, MobCategory.MISC)
+                        .sized(0.76F, 0.64F).clientTrackingRange(144).updateInterval(1).build("companion_drone"));
+        for (DroneDefinition def : DroneDefinitions.all()) {
+            ModContent.DRONE_ITEMS.put(def.id(), ITEMS.register(def.id().getPath(),
+                    () -> new CompanionDroneItem(def, new Item.Properties())));
+        }
+        ModContent.DRONE_CONTROLLER = ITEMS.register("drone_controller", () -> new DroneControllerItem(new Item.Properties()));
         ModContent.HIJACKED_SOUL_ENTITY = soulEntity;
         ModContent.CLOCKWORK_GUARD_ENTITY = guardEntity;
         ModContent.SPIKE_PILE_ENTITY = spikeEntity;
@@ -491,6 +531,7 @@ public final class SilenceTurretsForge {
         event.put(ModContent.TURRET_ENTITY.get(), BaseTurretEntity.createAttributes().build());
         event.put(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineEntity.createAttributes().build());
         event.put(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageEntity.createAttributes().build());
+        event.put(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneEntity.createAttributes().build());
         event.put(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneEntity.createAttributes().build());
         event.put(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardEntity.createAttributes().build());
     }
@@ -514,6 +555,8 @@ public final class SilenceTurretsForge {
         TempZeroGravity.tickLevel(sl);
         LaserDesignatorTracker.tickLevel(sl);
         DefenseRaidManager.tickLevel(sl);
+        DronePilotManager.tickLevel(sl);
+        CompanionDroneManager.tickLevel(sl);
     }
 
     private void onConfigLoad(ModConfigEvent.Loading event) {

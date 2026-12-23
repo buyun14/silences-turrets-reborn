@@ -6,6 +6,7 @@ import com.silenceturrets.client.ui.TacticalButton;
 import com.silenceturrets.client.ui.TurretUiPrimitives;
 import com.silenceturrets.client.ui.TurretUiTheme;
 import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.network.OpenTerminalPayload;
@@ -551,7 +552,7 @@ public class WorkstationTerminalScreen extends Screen {
             }
             if (s.getItem() instanceof TurretPlacerItem p) {
                 list.add(new DamagedEntry(i, s, p.getDefinition().faction()));
-            } else if (s.getItem() instanceof TurretSubmarinePlacerItem) {
+            } else if (s.getItem() instanceof TurretSubmarinePlacerItem || s.getItem() instanceof CompanionDroneItem) {
                 list.add(new DamagedEntry(i, s, TurretFaction.DRIVING));
             }
         }

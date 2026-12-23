@@ -84,5 +84,9 @@ public final class SilenceTurretsJeiPlugin implements IModPlugin {
         if (radar != null) {
             registration.addIngredientInfo(new ItemStack(radar.get()), VanillaTypes.ITEM_STACK, Component.translatable("jei.silence_turrets.tactical_radar"));
         }
+        for (var sup : ModContent.DRONE_ITEMS.values()) {
+            registration.addIngredientInfo(new ItemStack(sup.get()), VanillaTypes.ITEM_STACK,
+                    Component.translatable("jei.silence_turrets.companion_drones"));
+        }
     }
 }

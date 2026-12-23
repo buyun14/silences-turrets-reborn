@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "UHU",
+    "PCP",
+    " E "
+  ],
+  "key": {
+    "U": {
+      "item": "minecraft:copper_ingot"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "P": {
+      "item": "silence_turrets:precision_components_1"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_1"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:scavenger_aura_drone"
+  }
+}

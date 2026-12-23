@@ -3,7 +3,7 @@ package com.silenceturrets.forge;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
-import com.silenceturrets.network.TurretActionPayload;
+import com.silenceturrets.network.*;
 import com.silenceturrets.network.WorkstationActionPayload;
 import com.silenceturrets.platform.PlatformServices;
 import com.silenceturrets.turret.entity.BaseTurretEntity;
@@ -81,5 +81,25 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public <T extends AbstractContainerMenu> MenuType<T> createExtendedMenuType(ExtendedMenuFactory<T> factory) {
         return IForgeMenuType.create(factory::create);
+    }
+
+    @Override
+    public void sendToServer(DronePilotControlPayload payload) {
+        SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    @Override
+    public void sendToServer(DronePilotInputPayload payload) {
+        SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DronePilotStatePayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
     }
 }

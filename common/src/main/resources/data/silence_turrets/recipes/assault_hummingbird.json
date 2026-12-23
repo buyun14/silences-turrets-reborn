@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "RCR",
+    " B "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "silence_turrets:precision_components_1"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "silence_turrets:driving_core_1"
+    },
+    "B": {
+      "item": "minecraft:crossbow"
+    }
+  },
+  "result": {
+    "item": "silence_turrets:assault_hummingbird"
+  }
+}

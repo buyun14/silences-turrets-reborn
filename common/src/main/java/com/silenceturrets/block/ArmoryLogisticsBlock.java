@@ -2,6 +2,7 @@ package com.silenceturrets.block;
 
 import com.silenceturrets.api.TurretFaction;
 import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
+import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.item.TurretPlacerItem;
 import com.silenceturrets.item.TurretSubmarinePlacerItem;
 import com.silenceturrets.network.OpenTerminalPayload;
@@ -136,7 +137,8 @@ public class ArmoryLogisticsBlock extends BaseEntityBlock {
         TurretFaction repairFaction = null;
         if (stack.isDamaged() && stack.getItem() instanceof TurretPlacerItem placer) {
             repairFaction = placer.getDefinition().faction();
-        } else if (stack.isDamaged() && stack.getItem() instanceof TurretSubmarinePlacerItem) {
+        } else if (stack.isDamaged() && (stack.getItem() instanceof TurretSubmarinePlacerItem
+                || stack.getItem() instanceof CompanionDroneItem)) {
             repairFaction = TurretFaction.DRIVING;
         }
         if (repairFaction != null) {

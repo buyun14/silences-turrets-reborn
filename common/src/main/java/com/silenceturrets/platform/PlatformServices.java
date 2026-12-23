@@ -10,6 +10,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import com.silenceturrets.network.*;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -25,6 +26,11 @@ public interface PlatformServices {
     void openTurretMenu(ServerPlayer player, BaseTurretEntity turret);
 
     void sendToServer(TurretActionPayload payload);
+
+    void sendToServer(DronePilotControlPayload payload);
+    void sendToServer(DronePilotInputPayload payload);
+    void sendToPlayer(ServerPlayer player, DronePilotStatePayload payload);
+    void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload);
 
     void sendWorkstationAction(WorkstationActionPayload payload);
 

@@ -4,14 +4,21 @@ import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
+import com.silenceturrets.client.model.DroneModels;
+import com.silenceturrets.client.drone.*;
+import com.silenceturrets.network.*;
 import com.silenceturrets.client.RollingLogRenderer;
 import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.drone.ClientDronePilotManager;
+import com.silenceturrets.client.drone.DronePilotKeyMappings;
 import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
@@ -31,10 +38,20 @@ import net.minecraft.client.gui.screens.MenuScreens;
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        for (var key : DronePilotKeyMappings.ALL) net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
 
         HudRenderCallback.EVENT.register(TurretTacticalHud::render);
 
+        ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.CHANNEL_ID, (client, handler, buf, response) -> {
+            var msg = DronePilotStatePayload.decode(buf);
+            client.execute(() -> DronePilotStatePayload.handleClient(msg));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(DroneSonarPulsePayload.CHANNEL_ID, (client, handler, buf, response) -> {
+            var msg = DroneSonarPulsePayload.decode(buf);
+            client.execute(() -> DroneSonarPulsePayload.handleClient(msg));
+        });
         ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.CHANNEL_ID,
                 (client, handler, buf, sender) -> {
                     SyncTechPayload msg = SyncTechPayload.decode(buf);
@@ -54,6 +71,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
             EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
         }
+        for (DroneModels.ModelEntry entry : DroneModels.all().values()) {
+            EntityModelLayerRegistry.registerModelLayer(entry.layer(), entry.supplier()::get);
+        }
 
         BlockEntityRenderers.register(ModContent.CATALYST_FIELD_BE.get(), CatalystFieldRenderer::new);
 
@@ -63,6 +83,7 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
         EntityRendererRegistry.register(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
         EntityRendererRegistry.register(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
+        EntityRendererRegistry.register(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneRenderer::new);
         EntityRendererRegistry.register(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
         EntityRendererRegistry.register(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         EntityRendererRegistry.register(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);

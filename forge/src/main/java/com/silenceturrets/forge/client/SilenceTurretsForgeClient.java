@@ -7,6 +7,10 @@ import com.silenceturrets.client.ClockworkGuardRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
+import com.silenceturrets.client.model.DroneModels;
+import com.silenceturrets.client.drone.*;
+import com.silenceturrets.network.*;
 import com.silenceturrets.client.RollingLogRenderer;
 import com.silenceturrets.client.SpikePileRenderer;
 import com.silenceturrets.client.TurretProjectileRenderer;
@@ -30,6 +34,13 @@ public final class SilenceTurretsForgeClient {
     }
 
     public static void register(IEventBus modBus) {
+        modBus.addListener((net.minecraftforge.client.event.RegisterKeyMappingsEvent event) -> {
+            for (var key : DronePilotKeyMappings.ALL) event.register(key);
+        });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
+                ClientDronePilotManager.onClientTick(net.minecraft.client.Minecraft.getInstance());
+        });
         modBus.addListener(SilenceTurretsForgeClient::onClientSetup);
         modBus.addListener(SilenceTurretsForgeClient::onRegisterRenderers);
         modBus.addListener(SilenceTurretsForgeClient::onRegisterLayerDefinitions);
@@ -57,6 +68,7 @@ public final class SilenceTurretsForgeClient {
         event.registerEntityRenderer(ModContent.SUBMARINE_ENTITY.get(), TurretSubmarineRenderer::new);
         event.registerEntityRenderer(ModContent.AMETHYST_CAGE_ENTITY.get(), AmethystCageRenderer::new);
         event.registerEntityRenderer(ModContent.JAMMER_DRONE_ENTITY.get(), JammerDroneRenderer::new);
+        event.registerEntityRenderer(ModContent.COMPANION_DRONE_ENTITY.get(), CompanionDroneRenderer::new);
         event.registerEntityRenderer(ModContent.HIJACKED_SOUL_ENTITY.get(), HijackedSoulRenderer::new);
         event.registerEntityRenderer(ModContent.CLOCKWORK_GUARD_ENTITY.get(), ClockworkGuardRenderer::new);
         event.registerEntityRenderer(ModContent.SPIKE_PILE_ENTITY.get(), SpikePileRenderer::new);
@@ -64,6 +76,7 @@ public final class SilenceTurretsForgeClient {
     }
 
     private static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (var entry : DroneModels.all().values()) event.registerLayerDefinition(entry.layer(), entry.supplier()::get);
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
             event.registerLayerDefinition(entry.layer(), entry.supplier()::get);
         }

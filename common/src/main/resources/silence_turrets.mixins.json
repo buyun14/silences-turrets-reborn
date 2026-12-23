@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.silenceturrets.mixin.client",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "EntityPilotTurnMixin",
+    "MinecraftPilotInputMixin",
+    "DroneLightmapMixin",
+    "TheAbyssPilotCompatMixin",
+    "GameRendererPilotMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
