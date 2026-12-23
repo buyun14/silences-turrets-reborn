@@ -7,8 +7,8 @@
 | 名称 | ID | 槽位 | 实时属性加成 | 合成配方 / 获取方式 |
 | :--- | :--- | :-: | :--- | :--- |
 | <img class="ing-icon" src="../../assets/icons/items/driving_core_3.png" alt=""> **驱动核心 (3级)** | `driving_core_3` | 配件/弹性槽 | 黑洞协同+1 | 售货机 / 杂货铺 / 敌对掉落 |
-| <img class="ing-icon" src="../../assets/icons/items/counter_1.png" alt=""> **计数器 (击杀×1)** | `counter_1` | 计数槽 | 击杀计数+1 | 铁锭×2 + 红石×2 + 红石比较器 |
-| <img class="ing-icon" src="../../assets/icons/items/counter_2.png" alt=""> **超级计数器 (击杀×2 / 科技掉落×1.5)** | `counter_2` | 计数槽 | 击杀计数+2、科技掉落×1.5 | 金锭×2 + 钻石×2 + 计数器 (击杀×1) |
+| <img class="ing-icon" src="../../assets/icons/items/counter_1.png" alt=""> **计数器 (击杀/助攻 +1)** | `counter_1` | 计数槽 | 击杀计数+1 | 铁锭×2 + 红石×2 + 红石比较器 |
+| <img class="ing-icon" src="../../assets/icons/items/counter_2.png" alt=""> **超级计数器 (击杀/助攻 +2 / 科技掉落×1.5)** | `counter_2` | 计数槽 | 击杀计数+2、科技掉落×1.5 | 金锭×2 + 钻石×2 + 计数器 (击杀/助攻 +1) |
 | <img class="ing-icon" src="../../assets/icons/items/power_chip_1.png" alt=""> **力量芯片 (1级)** | `power_chip_1` | 配件/弹性槽 | 伤害+25% | 售货机 / 杂货铺 / 敌对掉落 |
 | <img class="ing-icon" src="../../assets/icons/items/power_chip_2.png" alt=""> **力量芯片 (2级)** | `power_chip_2` | 配件/弹性槽 | 伤害+40% | 售货机 / 杂货铺 / 敌对掉落 |
 | <img class="ing-icon" src="../../assets/icons/items/quick_loading_1.png" alt=""> **快速装填 (1级)** | `quick_loading_1` | 配件/弹性槽 | 攻速+20% | 售货机 / 杂货铺 / 敌对掉落 |

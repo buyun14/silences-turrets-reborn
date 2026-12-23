@@ -64,6 +64,7 @@ nav:
   - 玩家:
       - 入门：第一道防线: getting-started.md
       - 使用手册:
+          - 伴随无人机与 FPV 遥控: manual/drones.md
           - 炮台 GUI 2.0: manual/gui.md
           - 准星战术 HUD: manual/tactical-hud.md
           - 射程 / 光环 / 盲区环: manual/range-rings.md

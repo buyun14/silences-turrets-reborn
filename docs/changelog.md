@@ -1,6 +1,26 @@
 # 更新日志
 
-> 完整发行说明与下载见 [GitHub Releases](https://github.com/buyun14/silences-turrets-reborn/releases)。四个 Minecraft 版本保持功能对等。
+> 完整发行说明与下载见 [GitHub Releases](https://github.com/buyun14/silences-turrets-reborn/releases)。
+
+## v0.4.0（26.3 / 26.4 / 1.21.1 / 1.20.1）
+
+### Added
+
+- 新增 8 种伴随无人机、战术遥控终端和 FPV HUD，支持切换机组、激光标点、悬停留守和返航跟随。
+- 探险机支持夜视与声呐标记。磁吸机支持激光采矿、12 格货舱和后勤卸货。详见[无人机操作手册](manual/drones.md)。
+
+### Changed
+
+- 改进无人机绕障与脱困行为，统一炮台击杀、助攻和玩家击杀统计。
+
+### Fixed
+
+- 修复炮台友伤保护及机械单位环境伤害免疫问题。
+- 针对 TheAbyss 1.1.0 增加相机兼容处理，避免附身系统将遥控视角切回玩家。
+
+## v0.3.1
+
+- 敌对炮台独立计算科技加成，新增战利品后勤与虹吸功能，更新工作站和增幅场模型。
 
 ## v0.3.0-beta（2026-12-16 起）
 

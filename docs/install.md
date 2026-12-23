@@ -4,13 +4,13 @@
 
 | Minecraft | 加载器 | Java | 依赖 | 下载 |
 | :-: | :-- | :-: | :-- | :-: |
-| **26.4** | NeoForge `26.4.0.33-beta+` / Fabric Loader `0.20.1+` | 25 | Fabric 需 Fabric API `0.169.4+26.4` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.4) |
-| **26.3** | NeoForge / Fabric Loader `0.20.1+` | 25 | Fabric 需 Fabric API `0.169.4+26.3` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc26.3) |
-| **1.21.1** | NeoForge `21.1.268+` / Fabric Loader `0.20.1+` | 21 | Fabric 需 Fabric API `0.116.19+1.21.1` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.21.1) |
-| **1.20.1** | Forge `47.3.0+` / Fabric Loader `0.20.1+` | 17 | Fabric 需 Fabric API `0.92.13+1.20.1` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.0-beta%2Bmc1.20.1) |
+| **26.4** | NeoForge `26.4.0.33-beta+` / Fabric Loader `0.20.1+` | 25 | Fabric 需 Fabric API `0.169.4+26.4` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) |
+| **26.3** | NeoForge / Fabric Loader `0.20.1+` | 25 | Fabric 需 Fabric API `0.169.4+26.3` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) |
+| **1.21.1** | NeoForge `21.1.268+` / Fabric Loader `0.20.1+` | 21 | Fabric 需 Fabric API `0.116.19+1.21.1` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) |
+| **1.20.1** | Forge `47.3.0+` / Fabric Loader `0.20.1+` | 17 | Fabric 需 Fabric API `0.92.13+1.20.1` | [Release](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1) |
 
 !!! note "文件名规则"
-    `silence_turrets-<loader>-<版本>+mc<MC 版本>.jar`，例如 `silence_turrets-neoforge-0.3.0-beta+mc26.4.jar`。
+    `silence_turrets-<loader>-<版本>+mc<MC 版本>.jar`，例如 `silence_turrets-neoforge-0.4.0+mc26.4.jar`。
 
 ## 服务端
 
