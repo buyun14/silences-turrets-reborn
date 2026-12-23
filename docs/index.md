@@ -6,10 +6,12 @@
 
 </div>
 
-> **多版本发行版**：[`MC 26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc26.4) · [`MC 26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc26.3) · [`MC 1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc1.21.1) · [`MC 1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc1.20.1)
+> **多版本发行版**：[`MC 26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) · [`MC 26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) · [`MC 1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) · [`MC 1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1)
+
+**v0.4.0** · [伴随无人机与 FPV 遥控](manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
 
 <!-- AUTO-GEN:STATS:START -->
-- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**116 份**合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**12 份**方块掉落表、**12 节点**进度树与 **615 项**完整中英双语本地化。
+- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**117 份**合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**12 份**方块掉落表、**12 节点**进度树与 **652 项**完整中英双语本地化。
 <!-- AUTO-GEN:STATS:END -->
 
 ## 选择你的路线

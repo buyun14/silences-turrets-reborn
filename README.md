@@ -10,13 +10,13 @@
 
 | MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`26.4`** | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.3.1+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc26.4) |
-| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.3.1+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc26.3) |
-| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.3.1+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc1.21.1) |
-| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.3.1+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.3.1%2Bmc1.20.1) |
+| **`26.4`** | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.4.0+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.4.0+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) |
+| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.4.0+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) |
+| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.4.0+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1) |
 
-- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.3.1+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
-- 所有版本均保持 **1:1 全量内容对等**（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.4.0+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 上述 v0.4.0 发行版的共同内容包括（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
 
 ---
 
@@ -43,6 +43,8 @@
 
 ---
 
+**v0.4.0** · [伴随无人机与 FPV 遥控](docs/manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
+
 ## 特色玩法与重点重制
 
 ### 地狱塔（Lv1–Lv4）部落冲突风格重制 & 寒冰地狱塔
@@ -58,7 +60,7 @@
 - **跨派系 4 大元素反应**：热冲击（火↔冰）、碎冰重击（重型物理→冰）、电蚀过载（电↔酸 3 目标连锁）、灵魂坍缩（黑洞→灵魂灼烧）。
 - **MC 3D 沙盒深度联动**：高地压制（`>=4` 格高度差 `+15% 射程 / +12% 伤害`）、红石底座控停与比较器模拟输出（地狱塔热量 / 雷达就绪度 / 炮台血量），GUI 右上角实时展示 `[BREW]` `[RAD]` `[OC!]` `[HI]` `[RS]` 状态徽章。
 
-### 5 大阵营全 51 座炮台精雕清单
+### 5 大阵营代表炮台
 - **驱动 / 机械阵营**：
   - 加农炮 Lv1–4（Lv3/4 霰弹齐射）、箭塔 Lv1–4（Lv3/4 二连发）& 超级箭塔（5 连发）、重弩（高单发重狙）、风之弩 Lv1–2（三段制导 + 飞行时长二次方增伤 + 安全短时失重浮空）。
   - **冰雪加农炮 Lv1–3**：内外双区冰霜引爆、指数级 `Hypothermia` 冻伤、Lv3 寒霜自发光外观与 3D 物品模型。
@@ -75,7 +77,7 @@
   - **6 大生存工作站 + JEI 联动**：核心升级台、炮台维修站、自动售货机、下界杂货铺、科技研究台、高级实验室。
   - **野外挑战与工具**：3 座敌对改装炮台（掉落交易币/精密元件/核心/芯片）、测试机器人（可穿戴护甲测试真实税后单发伤害与 5 秒滑动 DPS）、水下防御潜艇（水中自动呼吸/夜视 + 二段制导鱼雷）。
 <!-- AUTO-GEN:STATS:START -->
-- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**116 份**合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**12 份**方块掉落表、**12 节点**进度树与 **615 项**完整中英双语本地化。
+- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种** 3D 元素增幅场发生器 + **2 座**方块炮台 + **2 座** 3D 综合战术工作站；**117 份**合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**12 份**方块掉落表、**12 节点**进度树与 **652 项**完整中英双语本地化。
 <!-- AUTO-GEN:STATS:END -->
 
 ---
