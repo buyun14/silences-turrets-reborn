@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GPG",
+    "ACA",
+    " Q "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "P": "silence_turrets:precision_components_2",
+    "A": "minecraft:amethyst_shard",
+    "C": "silence_turrets:nether_core_1",
+    "Q": "minecraft:blaze_rod"
+  },
+  "result": {
+    "id": "silence_turrets:prism_laser_drone"
+  }
+}

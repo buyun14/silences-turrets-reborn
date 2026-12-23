@@ -173,7 +173,7 @@ public class FieldOrbEntity extends Entity {
             target.needsSync = true;
             if (dealDamage) {
                 target.setInvulnerableTime(0);
-                if (target.hurtServer(level, level.damageSources().magic(), pulseDamage)) {
+                if (target.hurtServer(level, new DamageSource(level.damageSources().magic().typeHolder(), shooter), pulseDamage)) {
                     ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.VOID);
                     if (shooter != null) {
                         if (target instanceof Mob mob) {
@@ -199,7 +199,7 @@ public class FieldOrbEntity extends Entity {
                 continue;
             }
             target.setInvulnerableTime(0);
-            if (target.hurtServer(level, level.damageSources().lightningBolt(), pulseDamage)) {
+            if (target.hurtServer(level, new DamageSource(level.damageSources().lightningBolt().typeHolder(), shooter), pulseDamage)) {
                 ElementalReactionHandler.tryReact(level, shooter, target, pulseDamage, ElementalReactionHandler.Element.ELECTRIC);
                 int paraTicks = (int) Math.round((pulseDamage * 2.4 - target.getMaxHealth() / 20.0) * (1.0 + paralysisBonus));
                 if (paraTicks > 0 && ModContent.PARALYSIS != null) {

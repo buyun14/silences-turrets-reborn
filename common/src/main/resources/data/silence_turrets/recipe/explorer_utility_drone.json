@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GLG",
+    "PCP",
+    " K "
+  ],
+  "key": {
+    "G": "minecraft:glowstone",
+    "L": "minecraft:lantern",
+    "P": "silence_turrets:precision_components_1",
+    "C": "silence_turrets:driving_core_1",
+    "K": "minecraft:compass"
+  },
+  "result": {
+    "id": "silence_turrets:explorer_utility_drone"
+  }
+}

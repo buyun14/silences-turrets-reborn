@@ -124,7 +124,14 @@ public class SpikePileEntity extends Entity {
             boolean hit = mob.hurtServer(serverLevel, src, damagePerHit);
             if (!hit && variant == VARIANT_FROST && mob.isAlive()) {
                 mob.setInvulnerableTime(0);
-                mob.hurtServer(serverLevel, serverLevel.damageSources().magic(), damagePerHit * 0.75F);
+                hit = mob.hurtServer(serverLevel, serverLevel.damageSources().magic(), damagePerHit * 0.75F);
+            }
+            if (hit) {
+                if (owner != null) {
+                    owner.notifyTargetHit(serverLevel, mob, damagePerHit);
+                } else {
+                    com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(serverLevel, mob);
+                }
             }
             if (mob.isAlive()) {
                 mob.setInvulnerableTime(0);
@@ -172,6 +179,11 @@ public class SpikePileEntity extends Entity {
             if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
                 mob.setInvulnerableTime(0);
                 mob.hurtServer(level, level.damageSources().explosion(this, owner != null ? owner : this), blastDmg);
+                if (owner != null) {
+                    owner.notifyTargetHit(level, mob, blastDmg);
+                } else {
+                    com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(level, mob);
+                }
                 if (!mob.isAlive() && owner != null) {
                     owner.onTurretKill(level, mob);
                 }

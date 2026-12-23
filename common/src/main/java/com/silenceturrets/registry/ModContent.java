@@ -13,6 +13,10 @@ import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 import com.silenceturrets.block.entity.TeslaTowerBlockEntity;
 import com.silenceturrets.block.entity.TrapCopperBulbBlockEntity;
 import com.silenceturrets.block.entity.TurretBaseBlockEntity;
+import com.silenceturrets.drone.DroneDefinition;
+import com.silenceturrets.drone.DroneDefinitions;
+import com.silenceturrets.drone.DroneLoadoutData;
+import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.item.TurretConfigPreset;
 import com.silenceturrets.item.TurretLoadoutData;
 import com.silenceturrets.menu.TurretMenu;
@@ -60,6 +64,7 @@ public final class ModContent {
     public static Supplier<EntityType<ClockworkGuardEntity>> CLOCKWORK_GUARD_ENTITY;
     public static Supplier<EntityType<SpikePileEntity>> SPIKE_PILE_ENTITY;
     public static Supplier<EntityType<RollingLogEntity>> ROLLING_LOG_ENTITY;
+    public static Supplier<EntityType<CompanionDroneEntity>> COMPANION_DRONE_ENTITY;
 
     // Blocks & BlockEntities
     public static Supplier<TurretBaseBlock> TURRET_BASE_BLOCK;
@@ -87,6 +92,7 @@ public final class ModContent {
     // Data Components (Lossless Loadout + Gloves Config Preset)
     public static Supplier<DataComponentType<TurretLoadoutData>> DATA_TURRET_LOADOUT;
     public static Supplier<DataComponentType<TurretConfigPreset>> DATA_TURRET_PRESET;
+    public static Supplier<DataComponentType<DroneLoadoutData>> DATA_DRONE_LOADOUT;
 
     // Custom Sounds (ported from original mod)
     public static Supplier<SoundEvent> SOUND_PLASMA_RAIL;
@@ -106,6 +112,8 @@ public final class ModContent {
 
     // Turret Placers (mapped by TurretDefinition ID)
     public static final Map<Identifier, Supplier<Item>> TURRET_PLACERS = new LinkedHashMap<>();
+    // Portable Companion Drones (mapped by DroneDefinition ID)
+    public static final Map<Identifier, Supplier<Item>> DRONE_ITEMS = new LinkedHashMap<>();
 
     // All 11 Cores
     public static Supplier<Item> DRIVING_CORE_1;
@@ -174,6 +182,7 @@ public final class ModContent {
     public static Supplier<Item> HAMMER;
     public static Supplier<Item> TARGET_DESIGNATOR;
     public static Supplier<Item> SUBMARINE_PLACER;
+    public static Supplier<Item> DRONE_CONTROLLER;
 
     // Global Tech Upgrades & Shards
     public static Supplier<Item> TECH_DAMAGE_1;
@@ -196,6 +205,18 @@ public final class ModContent {
         Supplier<Item> fallback = TURRET_PLACERS.get(TurretDefinitions.CANNON_LV1.id());
         if (fallback == null) {
             throw new IllegalStateException("Turret placers not registered for " + SilenceTurrets.MOD_ID);
+        }
+        return fallback.get();
+    }
+
+    public static Item getDroneItemFor(DroneDefinition def) {
+        Supplier<Item> supplier = DRONE_ITEMS.get(def.id());
+        if (supplier != null) {
+            return supplier.get();
+        }
+        Supplier<Item> fallback = DRONE_ITEMS.get(DroneDefinitions.ASSAULT_HUMMINGBIRD.id());
+        if (fallback == null) {
+            throw new IllegalStateException("Companion drone items not registered for " + SilenceTurrets.MOD_ID);
         }
         return fallback.get();
     }

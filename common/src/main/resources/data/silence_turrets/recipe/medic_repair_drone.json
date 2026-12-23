@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EGE",
+    "PCP",
+    " Q "
+  ],
+  "key": {
+    "E": "minecraft:emerald",
+    "G": "minecraft:glistering_melon_slice",
+    "P": "silence_turrets:precision_components_1",
+    "C": "silence_turrets:driving_core_2",
+    "Q": "minecraft:quartz_block"
+  },
+  "result": {
+    "id": "silence_turrets:medic_repair_drone"
+  }
+}

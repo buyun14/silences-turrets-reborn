@@ -117,7 +117,9 @@ public class TacticalTrapBlock extends Block {
             for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, blast)) {
                 if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
                     mob.setInvulnerableTime(0);
-                    mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(null, null), 32.0F);
+                    if (mob.hurtServer(serverLevel, serverLevel.damageSources().explosion(null, null), 32.0F)) {
+                        com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(serverLevel, mob);
+                    }
                     if (mob.isAlive()) {
                         mob.setInvulnerableTime(0);
                         mob.push(0.0, 0.55, 0.0);
@@ -141,6 +143,7 @@ public class TacticalTrapBlock extends Block {
             for (LivingEntity mob : serverLevel.getEntitiesOfClass(LivingEntity.class, launchBox)) {
                 if (mob.isAlive() && mob instanceof Enemy && !(mob instanceof BaseTurretEntity)) {
                     TempZeroGravity.apply(serverLevel, mob, 8);
+                    com.silenceturrets.turret.combat.CombatKillTracker.recordAllyHit(serverLevel, mob);
                     mob.setDeltaMovement(dir.getStepX() * 1.55, 1.08, dir.getStepZ() * 1.55);
                     mob.needsSync = true;
                 }

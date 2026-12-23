@@ -6,6 +6,7 @@ import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
 import com.silenceturrets.client.ClockworkGuardRenderer;
+import com.silenceturrets.client.CompanionDroneRenderer;
 import com.silenceturrets.client.FieldOrbRenderer;
 import com.silenceturrets.client.HijackedSoulRenderer;
 import com.silenceturrets.client.JammerDroneRenderer;
@@ -15,7 +16,10 @@ import com.silenceturrets.client.TurretProjectileRenderer;
 import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
+import com.silenceturrets.client.drone.ClientDronePilotManager;
+import com.silenceturrets.client.drone.DronePilotKeyMappings;
 import com.silenceturrets.client.hud.TurretTacticalHud;
+import com.silenceturrets.client.model.DroneModels;
 import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.menu.TurretMenu;
@@ -23,17 +27,23 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
+import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
 public final class SilenceTurretsNeoForgeClient {
@@ -56,6 +66,7 @@ public final class SilenceTurretsNeoForgeClient {
         registerRenderer("submarine", TurretSubmarineRenderer::new);
         registerRenderer("amethyst_cage", AmethystCageRenderer::new);
         registerRenderer("jammer_drone", JammerDroneRenderer::new);
+        registerRenderer("companion_drone", CompanionDroneRenderer::new);
         registerRenderer("hijacked_soul", HijackedSoulRenderer::new);
         registerRenderer("clockwork_guard", ClockworkGuardRenderer::new);
         registerRenderer("spike_pile", SpikePileRenderer::new);
@@ -69,6 +80,18 @@ public final class SilenceTurretsNeoForgeClient {
         modBus.addListener(this::onRegisterLayerDefinitions);
         modBus.addListener(this::onRegisterGuiLayers);
         modBus.addListener(this::onRegisterClientPayloads);
+        modBus.addListener(this::onRegisterKeyMappings);
+        NeoForge.EVENT_BUS.addListener(this::onClientTickPost);
+    }
+
+    private void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
+            event.register(mapping);
+        }
+    }
+
+    private void onClientTickPost(ClientTickEvent.Post event) {
+        ClientDronePilotManager.onClientTick(Minecraft.getInstance());
     }
 
     private void onRegisterClientPayloads(RegisterClientPayloadHandlersEvent event) {
@@ -77,6 +100,10 @@ public final class SilenceTurretsNeoForgeClient {
         event.register(OpenTerminalPayload.TYPE, (payload, ctx) ->
                 ctx.enqueueWork(() -> Minecraft.getInstance().gui.setScreen(
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
+        event.register(DronePilotStatePayload.TYPE, (payload, ctx) ->
+                ctx.enqueueWork(() -> DronePilotStatePayload.handleClient(payload)));
+        event.register(DroneSonarPulsePayload.TYPE, (payload, ctx) ->
+                ctx.enqueueWork(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
 
     private void onRegisterGuiLayers(RegisterHudLayersEvent event) {
@@ -94,6 +121,9 @@ public final class SilenceTurretsNeoForgeClient {
             event.registerLayerDefinition(entry.layer(), entry.supplier());
         }
         for (PortedProjectileModels.ModelEntry entry : PortedProjectileModels.all().values()) {
+            event.registerLayerDefinition(entry.layer(), entry.supplier());
+        }
+        for (DroneModels.ModelEntry entry : DroneModels.all().values()) {
             event.registerLayerDefinition(entry.layer(), entry.supplier());
         }
     }

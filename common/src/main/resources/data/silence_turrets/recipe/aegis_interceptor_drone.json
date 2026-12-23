@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DSD",
+    "PCP",
+    " L "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "S": "minecraft:shield",
+    "P": "silence_turrets:precision_components_2",
+    "C": "silence_turrets:driving_core_2",
+    "L": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "silence_turrets:aegis_interceptor_drone"
+  }
+}
