@@ -20,3 +20,7 @@
 | `[gameplay]` | `enablePassiveOutOfCombatRegen` | `true` | boolean | Allow turrets to passively regenerate health from global Heal tech while idle |
 | `[gameplay]` | `techShardDropChance` | `0.20` | `0.0` ~ `1.0` | Base probability for turret kills to drop a Tech Shard (default 0.20) |
 | `[gameplay]` | `soulDropChance` | `0.25` | `0.0` ~ `1.0` | Base probability for Nether/Soul turret kills to drop a Soul (default 0.25) |
+| `[gameplay]` | `magneticDisarmerStoreEquipment` | `true` | boolean | Store stripped enemy equipment (with battle-wear durability) in Turret Loot Buffer / Logistics Bench after Magnetic Disarmer shrapnel blast (false = vaporize into nuggets) |
+| `[display]` | `enableTacticalHud` | `true` | boolean | Show compact crosshair tactical HUD card when aiming at turrets or workstations |
+| `[display]` | `enableRangeOverlay` | `true` | boolean | Render 3D ground range / support aura / blind-zone rings when pinned or sneaking with tools |
+| `[display]` | `enableGuiAnimations` | `true` | boolean | Enable smooth opening/fade transitions on tactical UI panels and HUD |
