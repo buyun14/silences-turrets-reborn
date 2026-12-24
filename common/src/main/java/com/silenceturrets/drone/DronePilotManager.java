@@ -1,6 +1,7 @@
 package com.silenceturrets.drone;
 
 import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.drone.station.ShipGuard;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.drone.item.DroneControllerItem;
 import com.silenceturrets.network.DronePilotControlPayload;
@@ -86,9 +87,11 @@ public final class DronePilotManager {
         public boolean nightVisionEnabled;
         public int outOfRangeTicks;
         public int bodyDangerTicks;
+        public final ShipGuard.Watch ship;
         public int syncTicker;
 
         PilotSession(ServerPlayer player, CompanionDroneEntity drone, int channelIndex, int channelCount) {
+            ship = new ShipGuard.Watch(player);
             this.playerUuid = player.getUUID();
             target = (ServerLevel) drone.level();
             origin = (ServerLevel) player.level();
@@ -166,8 +169,7 @@ public final class DronePilotManager {
         }
 
         CompanionDroneEntity target = leads.get(targetIndex);
-        bindSession(level, player, target, targetIndex, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
-        return true;
+        return bindSession(level, player, target, targetIndex, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
     }
 
     public static void switchChannel(ServerPlayer player, int delta) {
@@ -193,10 +195,16 @@ public final class DronePilotManager {
         bindSession(level, player, target, next, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
     }
 
-    private static void bindSession(ServerLevel level, ServerPlayer player, CompanionDroneEntity drone,
+    private static boolean bindSession(ServerLevel level, ServerPlayer player, CompanionDroneEntity drone,
                                     int channelIndex, int channelCount, int noticeCode) {
         UUID playerUuid = player.getUUID();
         PilotSession prev = SESSIONS_BY_PLAYER.get(playerUuid);
+        PilotSession session = new PilotSession(player, drone, channelIndex, channelCount);
+        if (!session.ship.update(player) || prev != null && !prev.ship.update(player)) {
+            if (prev != null) disconnect(player, true, DronePilotStatePayload.NOTICE_HELM);
+            else TacticalNotice.send(player, TacticalNotice.Kind.WARN, Component.translatable("station.silence_turrets.helm"));
+            return false;
+        }
         if (prev != null) {
             Entity prevEntity = prev.target.getEntity(prev.droneUuid);
             if (prevEntity instanceof CompanionDroneEntity prevDrone) {
@@ -205,7 +213,6 @@ public final class DronePilotManager {
             OWNER_BY_DRONE.remove(prev.droneUuid);
             OWNER_BY_POD.remove(prev.podUuid);
         }
-        PilotSession session = new PilotSession(player, drone, channelIndex, channelCount);
         SESSIONS_BY_PLAYER.put(playerUuid, session);
         OWNER_BY_DRONE.put(session.droneUuid, playerUuid);
         OWNER_BY_POD.put(session.podUuid, playerUuid);
@@ -218,6 +225,7 @@ public final class DronePilotManager {
                 Component.translatable("message.silence_turrets.drone_pilot_connected",
                         drone.getDisplayName(), channelIndex + 1, channelCount));
         sendTelemetry(level, player, drone, session, noticeCode);
+        return true;
     }
 
     public static void disconnect(ServerPlayer player, boolean parkHoldPosition, int noticeCode) {
@@ -263,6 +271,8 @@ public final class DronePilotManager {
                     Component.translatable("message.silence_turrets.drone_pilot_returning"));
             case DronePilotStatePayload.NOTICE_SIGNAL_LOST -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                     Component.translatable("message.silence_turrets.drone_pilot_signal_lost"));
+            case DronePilotStatePayload.NOTICE_HELM -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
+                    Component.translatable("station.silence_turrets.helm"));
             case DronePilotStatePayload.NOTICE_BODY_DANGER -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                     Component.translatable("message.silence_turrets.drone_pilot_body_danger"));
             default -> {
@@ -443,6 +453,10 @@ public final class DronePilotManager {
             if (owner.level() != level) {
                 continue;
             }
+            if (!session.ship.update(owner)) {
+                disconnect(owner, true, DronePilotStatePayload.NOTICE_HELM);
+                continue;
+            }
             Entity entity = RemoteFeed.resolve(owner, session);
             if (!(entity instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
                 disconnect(owner, true, session.feed != null ? DronePilotStatePayload.NOTICE_PARKED
@@ -501,7 +515,7 @@ public final class DronePilotManager {
                 session.bodyDangerTicks,
                 session.nightVisionEnabled,
                 drone.getSecondaryCooldownRatio(),
-                noticeCode,
+                session.ship.warning(player) ? DronePilotStatePayload.NOTICE_SHIP_HIT : noticeCode,
                 drone.getCargoUsedSlots(),
                 drone.getCargoCapacity(),
                 drone.getCargoTotalItems(),

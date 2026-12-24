@@ -37,6 +37,8 @@ public record DronePilotStatePayload(
     public static final int NOTICE_RETURNING = 3;
     public static final int NOTICE_SIGNAL_LOST = 4;
     public static final int NOTICE_BODY_DANGER = 5;
+    public static final int NOTICE_SHIP_HIT = 7;
+    public static final int NOTICE_HELM = 8;
     public static final int NOTICE_DRONE_DAMAGED = 6;
 
     public static final Type<DronePilotStatePayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_state_v2"));

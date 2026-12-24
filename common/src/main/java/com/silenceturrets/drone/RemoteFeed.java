@@ -64,7 +64,7 @@ public final class RemoteFeed {
     }
 
     public static CompanionDroneEntity resolve(ServerPlayer p, DronePilotManager.PilotSession s) {
-        if (p.level() != s.origin || !p.isAlive() || !p.getUUID().equals(s.playerUuid)
+        if (p.level() != s.origin || !p.isAlive() || !s.ship.update(p) || !p.getUUID().equals(s.playerUuid)
                 || !(s.target.getEntity(s.droneUuid) instanceof CompanionDroneEntity d)
                 || !d.isAlive() || !p.getUUID().equals(d.getOwnerUuid()) || !s.podUuid.equals(d.getPodId())) return null;
         if (s.feed != null && (!DroneControllerItem.hasControllerInInventory(p) || !linked(p, d))) return null;

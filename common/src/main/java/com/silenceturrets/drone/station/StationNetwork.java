@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import com.silenceturrets.drone.DronePilotManager;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.registry.ModContent;
@@ -59,6 +61,9 @@ public final class StationNetwork extends SavedData {
     private final Map<Center, Integer> tickets = new HashMap<>();
     private final Map<UUID,GlobalPos> pairing = new HashMap<>();
     private StationRules rules;
+    private final ShipGuard guard = new ShipGuard();
+
+    public ShipGuard guard() { return guard; }
 
     private StationNetwork(List<SignalStation> stations, List<Hold> saved) {
         for (var node : stations) {
@@ -199,6 +204,7 @@ public final class StationNetwork extends SavedData {
     }
 
     public void forget(UUID id) {
+        reports.remove(id);
         assigned.remove(id);
         relayed.remove(id);
         if (holds.remove(id) != null) setDirty();
@@ -213,6 +219,46 @@ public final class StationNetwork extends SavedData {
         var h = holds.get(drone.getUUID());
         return h != null && (satellite(level.getServer(), h.owner, h.at) || nodes.values().stream().anyMatch(n -> covers(n, h.at)
                 && n.allows(level.getServer(), h.owner, StationAccess.Right.SIGNAL)));
+    }
+
+    private record Report(long tick, int count, Component text) {}
+    private final Map<UUID, Report> reports = new HashMap<>();
+
+    // Poll only deployed, authorized scouts. Never load additional chunks for a radar contact.
+    private void survey(MinecraftServer server, Hold h) {
+        if (!h.sortie || rules.scoutRadius() == 0) return;
+        var previous = reports.get(h.id);
+        long now = server.getTickCount();
+        if (previous != null && now - previous.tick < rules.scoutInterval()) return;
+        var level = server.getLevel(h.at.dimension());
+        var player = server.getPlayerList().getPlayer(h.owner);
+        if (player == null || level == null || !(level.getEntity(h.id) instanceof CompanionDroneEntity drone)
+                || !pilotRoute(player, drone)) return;
+        double radius = rules.scoutRadius();
+        var enemies = level.getEntitiesOfClass(LivingEntity.class, drone.getBoundingBox().inflate(radius),
+                e -> e instanceof Enemy && e.isAlive() && !e.isInvisibleTo(player)
+                        && drone.distanceToSqr(e) <= radius * radius && drone.hasLineOfSight(e));
+        var nearest = enemies.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(drone))).orElse(null);
+        Component message = nearest == null ? Component.translatable("station.silence_turrets.clear_sky", (int)radius)
+                : Component.translatable("station.silence_turrets.contacts", enemies.size(), nearest.getName(),
+                        nearest.getBlockX(), nearest.getBlockY(), nearest.getBlockZ());
+        reports.put(h.id, new Report(now, enemies.size(), message));
+        if (previous == null || (previous.count == 0) != enemies.isEmpty()) player.sendSystemMessage(message);
+    }
+
+    boolean readReport(ServerPlayer player) {
+        for (var h : holds.values()) {
+            if (!h.sortie || !h.owner.equals(player.getUUID())) continue;
+            var report = reports.get(h.id);
+            var server = ((ServerLevel)player.level()).getServer();
+            var level = server.getLevel(h.at.dimension());
+            if (report == null || server.getTickCount() - report.tick > rules.scoutInterval() + 20
+                    || level == null || !(level.getEntity(h.id) instanceof CompanionDroneEntity drone)
+                    || !pilotRoute(player, drone)) return false;
+            player.sendSystemMessage(report.text);
+            return true;
+        }
+        return false;
     }
 
     private record Launch(UUID drone, UUID ship, GlobalPos point, int expires) {}
@@ -284,6 +330,7 @@ public final class StationNetwork extends SavedData {
     }
 
     void schedule(MinecraftServer server, long now, StationRules limits) {
+        guard.expire(server.getTickCount());
         if (pending.isEmpty() && nodes.isEmpty() && tickets.isEmpty() && holds.isEmpty()) return;
         assigned.clear();
         relayed.clear();
@@ -396,6 +443,8 @@ public final class StationNetwork extends SavedData {
                 if (player != null) player.sendSystemMessage(Component.translatable("station.silence_turrets.scout_denied"));
             }
         }
+        reports.keySet().retainAll(holds.keySet());
+        for (var h : holds.values()) survey(server, h);
         for (var n : nodes.values()) n.energy -= n.cost;
         releaseUnused(server, desired);
         for (var center : desired) {

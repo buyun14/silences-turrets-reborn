@@ -1,0 +1,9 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p4/java'
+        dependencies.add('compileOnly', files(project.property('p3Unbound')))
+        dependencies.add('compileOnly', fileTree('build/p4-worlds/mods') { include 'geckolib-*.jar' })
+        neoForge.runs.client.gameDirectory = file('build/p4-worlds')
+        tasks.withType(Jar).configureEach { exclude '**/CombatSmoke*' }
+    }
+} }

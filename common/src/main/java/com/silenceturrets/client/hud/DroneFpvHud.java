@@ -64,7 +64,8 @@ public final class DroneFpvHud {
                 g.text(font, label, x - half, y, selected ? 0xFF101827 : 0xFFFFFFFF, false);
             }
         }
-        boolean bodyDanger = state.bodyDangerTicks() > 0;
+        boolean shipHit = state.noticeCode() == DronePilotStatePayload.NOTICE_SHIP_HIT;
+        boolean bodyDanger = state.bodyDangerTicks() > 0 || shipHit;
         boolean signalWeak = state.signalRatio() > 0.82F || state.outOfRangeTicks() > 0;
 
         // 1b. Explorer AR Sonar / Radar Markers
@@ -216,7 +217,8 @@ public final class DroneFpvHud {
         // 8. Connection handshake, signal warning, or body-under-attack banner
         long sinceConnect = now - ClientDronePilotManager.uplinkStartMs();
         if (bodyDanger) {
-            Component alert = Component.translatable("hud.silence_turrets.fpv.body_attack");
+            Component alert = Component.translatable(shipHit && state.bodyDangerTicks() == 0
+                    ? "station.silence_turrets.ship_hit" : "hud.silence_turrets.fpv.body_attack");
             drawCenterBanner(g, font, w, topY + topH + 8, alert, TurretUiTheme.ACCENT_RED);
         } else if (state.outOfRangeTicks() > 0) {
             float secsLeft = Math.max(0.0F, (DronePilotManager.OUT_OF_RANGE_DISCONNECT_TICKS - state.outOfRangeTicks()) / 20.0F);

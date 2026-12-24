@@ -109,6 +109,19 @@ public final class StationBlock extends Block {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var root = Commands.literal("dronebase");
+        root.then(Commands.literal("scan").executes(ctx -> {
+            var p = ctx.getSource().getPlayerOrException();
+            if (StationNetwork.get(ctx.getSource().getServer()).readReport(p)) return 1;
+            p.sendSystemMessage(message("no_scan"));
+            return 0;
+        }));
+        root.then(Commands.literal("focus").executes(ctx -> {
+            var p = ctx.getSource().getPlayerOrException();
+            var net = StationNetwork.get(ctx.getSource().getServer());
+            boolean ok = net.guard().focus(p, net.rules());
+            p.sendSystemMessage(message(ok ? "focus" : "no_focus"));
+            return ok ? 1 : 0;
+        }));
         root.then(Commands.literal("scout").executes(ctx -> scout(ctx.getSource(), null))
                 .then(Commands.argument("x", IntegerArgumentType.integer(-30000000, 30000000))
                     .then(Commands.argument("z", IntegerArgumentType.integer(-30000000, 30000000))

@@ -1130,6 +1130,11 @@ public class CompanionDroneEntity extends MechanicalMob {
                 * cachedChipMods.multDamage;
         float effDmg = (float) Math.max(0.5, def.baseDamage() * dmgScale);
 
+        if (owner != null && owner.isPassenger() && getOrder() == DroneOrder.FOLLOW_GUARD
+                && tickCount % 2 == 0 && DroneFormation.ship(owner) != null) {
+            var net = StationNetwork.get(level.getServer());
+            if (net.guard().defend(level, owner, this, effDmg, net.rules())) return true;
+        }
         return switch (path) {
             case "assault_hummingbird" -> combatAllowed && runAssaultHummingbird(level, owner, range, effDmg);
             case "prism_laser_drone" -> combatAllowed && runPrismLaser(level, owner, range, effDmg);

@@ -10,7 +10,9 @@ import net.minecraft.world.level.storage.LevelResource;
 public record StationRules(int capacity, int range, int idle, int drone, int chunk, int relay,
                            int perOwner, int global, int offlineMinutes, int redstone, int coal, int shard,
                            int sceneRadius, int sceneInterval, int sceneRefresh, int sceneKiB,
-                           int satelliteLimit, int orbitRadius, int orbitAltitude) {
+                           int satelliteLimit, int orbitRadius, int orbitAltitude, int shipCriticalPercent,
+                           int shipWarningTicks, int escortRange, int torpedoRadius, int focusTicks,
+                           int scoutRadius, int scoutInterval) {
     static StationRules load(MinecraftServer server) {
         var file = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/silence_turrets-stations.properties");
         var props = new Properties();
@@ -23,6 +25,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 Files.createDirectories(file.getParent());
                 try (var out = Files.newBufferedWriter(file)) {
                     props.store(out, "Drone station. Restart after changes. Energy in FE, rates per second, range in blocks.\n"
+                            + "Ship critical hull in percent. Escort, torpedo and scout distances in blocks (0 disables). Warning, focus and scout intervals in ticks.\n"
                             + "Satellite limit per owner. Orbit radius and altitude in blocks. Set limit or radius to 0 to disable.\n"
                             + "Scene radius in chunks, interval and refresh in ticks, throughput per pilot.\n"
                             + "Chunk limits count distinct requested centers (0 disables loading). Offline minutes: -1 unlimited, 0 disabled.");
@@ -54,7 +57,10 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 number(p,"sceneRadius",2,1,4), number(p,"sceneInterval",2,1,20), number(p,"sceneRefresh",100,20,1200),
                 number(p,"sceneKiBPerSecond",512,64,8192),
                 number(p,"satelliteLimit",3,0,64), number(p,"orbitRadius",256,0,2048),
-                number(p,"orbitAltitude",256,0,4096));
+                number(p,"orbitAltitude",256,0,4096), number(p,"shipCriticalPercent",25,0,100),
+                number(p,"shipWarningTicks",60,0,1200), number(p,"escortRange",48,0,128),
+                number(p,"torpedoRadius",12,0,48), number(p,"focusTicks",140,0,1200),
+                number(p,"scoutRadius",32,0,96), number(p,"scoutInterval",100,20,1200));
     }
 
     boolean awake(long lastSeen, long now, boolean online) {
