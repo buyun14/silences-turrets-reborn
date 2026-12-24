@@ -99,6 +99,31 @@ public final class ClientDronePilotManager {
         activeSonarPings = payload.pings();
     }
 
+    private static RemoteScene scene;
+
+    public static List<DroneSonarPulsePayload.SonarPing> contacts() {
+        return scene == null ? List.of() : scene.contacts();
+    }
+
+    public static CompanionDroneEntity cameraTarget() { return cameraDrone; }
+
+    public static void remote(com.silenceturrets.network.RemoteScenePayload packet) {
+        var mc = Minecraft.getInstance();
+        long id = packet.state().flight().session();
+        if (mc.level == null || mc.player == null || id == closedSession) return;
+        if (scene == null || scene.session != id) {
+            if (scene != null) scene.close(mc);
+            scene = new RemoteScene(mc, packet);
+        }
+        if (scene.origin != mc.level || !scene.camera.getUUID().equals(packet.drone())
+                || !scene.level.dimension().identifier().equals(packet.dimension())) {
+            restoreLocalControl(mc);
+            return;
+        }
+        scene.apply(packet);
+        applyServerState(packet.state());
+    }
+
     public static void applyServerState(DronePilotStatePayload payload) {
         Minecraft mc = Minecraft.getInstance();
         if (payload.active() && payload.flight().session() == closedSession) return;
@@ -113,7 +138,11 @@ public final class ClientDronePilotManager {
             return;
         }
 
-        Entity target = mc.level.getEntity(payload.droneEntityId());
+        if (scene != null && scene.session != payload.flight().session()) {
+            scene.close(mc);
+            scene = null;
+        }
+        Entity target = scene != null ? scene.camera : mc.level.getEntity(payload.droneEntityId());
         if (!(target instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
             if (active) restoreLocalControl(mc);
             return;
@@ -167,6 +196,10 @@ public final class ClientDronePilotManager {
     }
 
     public static void restoreLocalControl(Minecraft mc) {
+        if (scene != null) {
+            scene.close(mc);
+            scene = null;
+        }
         if (!active) return;
         clearCameraView();
         active = false;
@@ -204,6 +237,10 @@ public final class ClientDronePilotManager {
 
     public static void onClientTick(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
+            if (scene != null) {
+                scene.close(mc);
+                scene = null;
+            }
             clearCameraView();
             active = false;
             droneEntityId = -1;
@@ -238,7 +275,12 @@ public final class ClientDronePilotManager {
             return;
         }
 
-        Entity drone = mc.level.getEntity(droneEntityId);
+        if (scene != null && scene.expired(mc)) {
+            Services.PLATFORM.sendToServer(new DronePilotControlPayload(DronePilotControlPayload.ACTION_DISCONNECT_HOLD, prediction.session()));
+            restoreLocalControl(mc);
+            return;
+        }
+        Entity drone = scene != null ? scene.camera : mc.level.getEntity(droneEntityId);
         if (drone == null || drone != cameraDrone || !drone.isAlive()) {
             restoreLocalControl(mc);
             return;

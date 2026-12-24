@@ -278,7 +278,7 @@ public final class CompanionDroneManager {
                 if (foreign) {
                     var members = findPodEntities(level, owner.getUUID(), podEntry.getKey());
                     if (members.isEmpty()) continue;
-                    if (DronePilotManager.isPodPiloted(podEntry.getKey())) DronePilotManager.onPlayerLeaveOrDeath(owner);
+                    if (DronePilotManager.isPodPiloted(podEntry.getKey())) continue;
                     DroneTransit.move(level, owner, members);
                     continue;
                 }

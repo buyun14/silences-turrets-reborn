@@ -36,7 +36,7 @@ public final class DroneFpvHud {
         if (mc.player == null || mc.level == null) {
             return;
         }
-        Entity entity = mc.level.getEntity(ClientDronePilotManager.pilotedEntityId());
+        Entity entity = ClientDronePilotManager.cameraTarget();
         if (!(entity instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
             return;
         }
@@ -130,7 +130,7 @@ public final class DroneFpvHud {
         // Distance, altitude & 5-bar signal strength on the right
         double dist = Math.sqrt(drone.distanceToSqr(mc.player));
         int maxR = Math.round(Math.max(1.0F, state.maxSignalRange()));
-        String telemetryLine = String.format("ALT Y%.0f · %.0f/%dm", drone.getY(), dist, maxR);
+        String telemetryLine = drone.level() != mc.level ? String.format("Y%.0f · %s", drone.getY(), drone.level().dimension().identifier().getPath()) : String.format("ALT Y%.0f · %.0f/%dm", drone.getY(), dist, maxR);
         int lineColor = signalWeak ? TurretUiTheme.ACCENT_RED : TurretUiTheme.TEXT_SECONDARY;
         g.text(font, telemetryLine, topX + 8, topY + 15, lineColor, false);
 
@@ -165,7 +165,7 @@ public final class DroneFpvHud {
         // Live optical rangefinder distance readout under reticle
         Vec3 eye = ClientDronePilotManager.prediction.position().add(0.0, 0.34, 0.0);
         Vec3 look = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
-        BlockHitResult bhr = mc.level.clip(new ClipContext(eye, eye.add(look.scale(64.0)),
+        BlockHitResult bhr = drone.level().clip(new ClipContext(eye, eye.add(look.scale(64.0)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, drone));
         if (bhr.getType() == HitResult.Type.BLOCK) {
             double rng = eye.distanceTo(bhr.getLocation());
@@ -268,10 +268,16 @@ public final class DroneFpvHud {
     private static void renderSonarPings(GuiGraphicsExtractor g, Minecraft mc, Font font, int w, int h, long now) {
         List<DroneSonarPulsePayload.SonarPing> pings = ClientDronePilotManager.activeSonarPings();
         long expireMs = ClientDronePilotManager.sonarExpireMs();
+        drawContacts(g, mc, font, w, h, ClientDronePilotManager.contacts(), 1f);
         if (pings.isEmpty() || now >= expireMs) {
             return;
         }
         float fade = Mth.clamp((expireMs - now) / 1200.0F, 0.0F, 1.0F);
+        drawContacts(g, mc, font, w, h, pings, fade);
+    }
+
+    private static void drawContacts(GuiGraphicsExtractor g, Minecraft mc, Font font, int w, int h,
+                                     List<DroneSonarPulsePayload.SonarPing> pings, float fade) {
         Vec3 camPos = mc.gameRenderer.mainCamera().position();
         Vec3 camFwd = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
         int margin = 18;

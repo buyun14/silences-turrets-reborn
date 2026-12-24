@@ -1,0 +1,7 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p3/java'
+        neoForge.runs.client.gameDirectory = file('build/p3-worlds')
+        tasks.withType(Jar).configureEach { exclude '**/SceneSmoke*' }
+    }
+} }

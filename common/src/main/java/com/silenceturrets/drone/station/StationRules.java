@@ -8,7 +8,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
 public record StationRules(int capacity, int range, int idle, int drone, int chunk, int relay,
-                           int perOwner, int global, int offlineMinutes, int redstone, int coal, int shard) {
+                           int perOwner, int global, int offlineMinutes, int redstone, int coal, int shard,
+                           int sceneRadius, int sceneInterval, int sceneRefresh, int sceneKiB) {
     static StationRules load(MinecraftServer server) {
         var file = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/silence_turrets-stations.properties");
         var props = new Properties();
@@ -21,6 +22,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 Files.createDirectories(file.getParent());
                 try (var out = Files.newBufferedWriter(file)) {
                     props.store(out, "Drone station. Restart after changes. Energy in FE, rates per second, range in blocks.\n"
+                            + "Scene radius in chunks, interval and refresh in ticks, throughput per pilot.\n"
                             + "Chunk limits count distinct requested centers (0 disables loading). Offline minutes: -1 unlimited, 0 disabled.");
                 }
             }
@@ -46,7 +48,9 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 number(p,"perChunkCost",10,0,100000), number(p,"relayCost",8,0,100000),
                 number(p,"ownerChunks",6,0,1024), number(p,"serverChunks",64,0,4096),
                 number(p,"offlineMinutes",30,-1,525600), number(p,"redstoneEnergy",4000,0,1000000000),
-                number(p,"coalEnergy",8000,0,1000000000), number(p,"shardEnergy",24000,0,1000000000));
+                number(p,"coalEnergy",8000,0,1000000000), number(p,"shardEnergy",24000,0,1000000000),
+                number(p,"sceneRadius",2,1,4), number(p,"sceneInterval",2,1,20), number(p,"sceneRefresh",100,20,1200),
+                number(p,"sceneKiBPerSecond",512,64,8192));
     }
 
     boolean awake(long lastSeen, long now, boolean online) {

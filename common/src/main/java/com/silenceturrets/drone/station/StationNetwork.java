@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.drone.DroneOrder;
+import com.silenceturrets.drone.DronePilotManager;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.registry.ModContent;
 import java.util.*;
@@ -46,7 +47,7 @@ public final class StationNetwork extends SavedData {
     private final Map<GlobalPos,SignalStation> nodes = new LinkedHashMap<>();
     private final Map<UUID,Hold> holds = new LinkedHashMap<>();
     private final Map<UUID,SignalStation> assigned = new HashMap<>();
-    private final Set<Center> tickets = new HashSet<>();
+    private final Map<Center, Integer> tickets = new HashMap<>();
     private final Map<UUID,GlobalPos> pairing = new HashMap<>();
     private StationRules rules;
 
@@ -128,14 +129,15 @@ public final class StationNetwork extends SavedData {
             if (!node.running || !covers(node, from) || !authorized(server, node, user, right)) continue;
             if (covers(node, to)) return true;
             var peer = nodes.get(node.peer);
-            if (node.linked && peer != null && peer.linked && covers(peer, to)
+            if (node.linked && peer != null && peer.running && peer.linked && covers(peer, to)
                     && authorized(server, peer, user, right)) return true;
         }
         return false;
     }
 
     private boolean authorized(MinecraftServer server, SignalStation n, UUID id, StationAccess.Right right) {
-        return n.allows(server, id, StationAccess.Right.SIGNAL) && n.allows(server, id, right);
+        return n.allows(server, id, StationAccess.Right.SIGNAL) && n.allows(server, id, right)
+                && (right != StationAccess.Right.PILOT || n.allows(server, id, StationAccess.Right.VIEW));
     }
 
     public void observe(ServerLevel level, CompanionDroneEntity d) {
@@ -185,6 +187,7 @@ public final class StationNetwork extends SavedData {
         if (nodes.isEmpty() && tickets.isEmpty() && holds.isEmpty()) return;
         assigned.clear();
         var desired = new HashSet<Center>();
+        var moving = new HashSet<Center>();
         var budgets = new HashMap<UUID,Set<Center>>();
         var online = server.getPlayerList();
         for (var n : List.copyOf(nodes.values())) {
@@ -247,6 +250,7 @@ public final class StationNetwork extends SavedData {
                 ownerBudget.addAll(need);
                 desired.addAll(need);
                 assigned.put(h.id, n);
+                if (DronePilotManager.isDronePiloted(h.id)) moving.add(Center.of(h.at));
                 break;
             }
         }
@@ -255,8 +259,11 @@ public final class StationNetwork extends SavedData {
         for (var center : desired) {
             var level = server.getLevel(center.level);
             if (level != null) {
-                level.getChunkSource().addTicketWithRadius(ModContent.DRONE_TICKET.get(), center.chunk, 2);
-                tickets.add(center);
+                int radius = moving.contains(center) ? 3 : 2;
+                var previous = tickets.put(center, radius);
+                level.getChunkSource().addTicketWithRadius(ModContent.DRONE_TICKET.get(), center.chunk, radius);
+                if (previous != null && previous != radius)
+                    level.getChunkSource().removeTicketWithRadius(ModContent.DRONE_TICKET.get(), center.chunk, previous);
             }
         }
         setDirty();
@@ -272,10 +279,11 @@ public final class StationNetwork extends SavedData {
     }
 
     private void releaseUnused(MinecraftServer server, Set<Center> desired) {
-        tickets.removeIf(center -> {
+        tickets.entrySet().removeIf(entry -> {
+            var center = entry.getKey();
             if (desired.contains(center)) return false;
             var level = server.getLevel(center.level);
-            if (level != null) level.getChunkSource().removeTicketWithRadius(ModContent.DRONE_TICKET.get(), center.chunk, 2);
+            if (level != null) level.getChunkSource().removeTicketWithRadius(ModContent.DRONE_TICKET.get(), center.chunk, entry.getValue());
             return true;
         });
     }

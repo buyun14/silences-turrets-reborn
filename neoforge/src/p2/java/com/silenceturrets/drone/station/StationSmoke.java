@@ -92,6 +92,13 @@ public final class StationSmoke {
                 .getTickets(ChunkPos.containing(pos).pack()).stream().anyMatch(t -> t.getType() == ModContent.DRONE_TICKET.get());
     }
 
+    private static void verifyCargo(CompanionDroneEntity drone) {
+        var cargo = drone.captureLoadout().cargo();
+        System.out.println("P2 cargo " + cargo + " ticks=" + drone.tickCount);
+        check(cargo.stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum() == 7,
+                "scavenger stores seven diamonds");
+    }
+
     private void server(ServerTickEvent.Post e) {
         var server = e.getServer();
         if (done || !world.equals(server.getWorldData().getLevelName())) return;
@@ -108,6 +115,7 @@ public final class StationSmoke {
             check(a != null && a.module && a.peer != null && a.energy > 0 && a.energy < 9000, "restored station");
             if (!(level.getEntity(droneId) instanceof CompanionDroneEntity drone) || !net.serving(drone)) return;
             check(ticket(level, home), "restored ticket");
+            verifyCargo(drone);
             level.removeBlock(home, false);
             check(net.at(level, home) == null && !ticket(level, home) && !net.serving(drone), "break releases ticket");
             check(net.at(nether, AWAY).peer == null, "break unlinks endpoint");
@@ -137,7 +145,8 @@ public final class StationSmoke {
             for (int i = 0; i < 2; i++) {
                 var d = new CompanionDroneEntity(ModContent.COMPANION_DRONE_ENTITY.get(), level);
                 d.setPos(Vec3.atCenterOf(home.above(2)).add(i, 0, 0));
-                d.configure(DroneDefinitions.ASSAULT_HUMMINGBIRD, owner, UUID.randomUUID(), 0, null, 1);
+                d.configure(i == 0 ? DroneDefinitions.ASSAULT_HUMMINGBIRD : DroneDefinitions.SCAVENGER_AURA_DRONE,
+                        owner, UUID.randomUUID(), 0, null, 1);
                 d.setOrder(DroneOrder.HOLD_POSITION);
                 check(level.addFreshEntity(d), "spawn");
                 net.observe(level, d);
@@ -195,9 +204,16 @@ public final class StationSmoke {
             net.schedule(server, now);
             System.out.println("P2 owner and global quota, offline expiry, revocation OK");
             System.out.println("P2 pair, overlap, power loss OK");
+            var drop = new net.minecraft.world.entity.item.ItemEntity(level, home.getX() + .5, home.getY() + 2,
+                    home.getZ() + .5, new ItemStack(Items.DIAMOND, 7));
+            drop.setNoGravity(true);
+            drop.setDeltaMovement(Vec3.ZERO);
+            drop.setNoPickUpDelay();
+            check(level.addFreshEntity(drop), "spawn cargo");
         }
         if (step == 70) {
             check(level.getEntity(droneId) instanceof CompanionDroneEntity d && net.serving(d), "remote duty");
+            verifyCargo((CompanionDroneEntity)level.getEntity(droneId));
             try { Files.writeString(checkpoint, world.substring(11) + "\n" + home.asLong() + "\n" + droneId); }
             catch (Exception ex) { throw new IllegalStateException(ex); }
             System.out.println("P2 PASS remote duty");
