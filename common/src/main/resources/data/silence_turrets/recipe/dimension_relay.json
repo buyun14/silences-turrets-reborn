@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OEO",
+    "RPR",
+    "OEO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "E": "minecraft:ender_pearl",
+    "R": "minecraft:redstone",
+    "P": "silence_turrets:precision_components_1"
+  },
+  "result": {
+    "id": "silence_turrets:dimension_relay",
+    "count": 1
+  }
+}

@@ -299,9 +299,18 @@ public final class CompanionDroneManager {
         }
     }
 
-    /** Logout packs local drones. A parked pod in a different world stays there. */
+    /** Keep station-backed holds deployed. Ordinary local drones still pack on logout. */
     public static void onPlayerLeave(ServerPlayer player) {
         DronePilotManager.onPlayerLeaveOrDeath(player);
-        recallAllForOwner(player, null);
+        if (!(player.level() instanceof ServerLevel level)) return;
+        var stations = com.silenceturrets.drone.station.StationNetwork.get(level.getServer());
+        for (var lead : getOrderedPodLeads(level, player.getUUID())) {
+            var members = findPodEntities(level, player.getUUID(), lead.getPodId());
+            if (lead.getOrder() == DroneOrder.HOLD_POSITION && stations.retain(level, lead)) {
+                for (var member : members) stations.observe(level, member);
+            } else {
+                recallPod(level, lead, player, false);
+            }
+        }
     }
 }

@@ -1,0 +1,15 @@
+// Isolated in-game regression, never applied by normal builds.
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p2/java'
+        neoForge.runs.client.gameDirectory = file('build/p2-worlds')
+        if (project.hasProperty('p2Compat')) {
+            sourceSets.main.java.srcDir 'src/p2Compat/java'
+            dependencies.add('compileOnly', files(project.property('p2Compat')))
+            dependencies.add('compileOnly', fileTree('build/p2-compat/mods') { include 'Mekanism-*.jar' })
+            neoForge.runs.client.gameDirectory = file('build/p2-compat')
+        }
+        if (project.hasProperty('p2Resume')) neoForge.runs.client.systemProperty 'turrets.p2.resume', 'true'
+        tasks.withType(Jar).configureEach { exclude '**/StationSmoke*' }
+    }
+} }

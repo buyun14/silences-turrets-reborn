@@ -3,6 +3,8 @@ package com.silenceturrets.neoforge;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.TacticalTerminalBlock;
@@ -135,6 +137,17 @@ public final class SilenceTurretsNeoForge {
         modContainer.registerConfig(ModConfig.Type.SYNCED, NeoForgeTurretConfig.SPEC);
 
         BLOCKS.register(modBus);
+        DeferredRegister<net.minecraft.server.level.TicketType> tickets =
+                DeferredRegister.create(Registries.TICKET_TYPE, SilenceTurrets.MOD_ID);
+        ModContent.DRONE_TICKET = tickets.register("station", StationNetwork::ticket);
+        tickets.register(modBus);
+        modBus.addListener(StationEnergy::register);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.block.BreakBlockEvent e) -> {
+            if (e.getLevel() instanceof net.minecraft.world.level.Level world
+                    && !StationBlock.canBreak(world, e.getPos(), e.getState(), e.getPlayer())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) ->
+                StationNetwork.tick(e.getServer()));
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
@@ -210,6 +223,11 @@ public final class SilenceTurretsNeoForge {
         ITEMS.registerSimpleBlockItem("turret_base", turretBase);
         ITEMS.registerSimpleBlockItem("tactical_terminal", tacticalTerminal);
         ITEMS.registerSimpleBlockItem("armory_logistics_bench", armoryLogistics);
+        var station = BLOCKS.registerBlock("drone_station", StationBlock::new, p -> p.strength(4, 8)
+                .sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+        ModContent.DRONE_STATION = station;
+        ITEMS.registerSimpleBlockItem("drone_station", station);
+        ModContent.DIMENSION_RELAY = ITEMS.registerItem("dimension_relay", Item::new);
         ITEMS.registerSimpleBlockItem("tesla_electric_tower", teslaTower);
         ITEMS.registerSimpleBlockItem("trap_copper_bulb", trapBulb);
         ITEMS.registerItem("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst.get(), p.useBlockDescriptionPrefix()));

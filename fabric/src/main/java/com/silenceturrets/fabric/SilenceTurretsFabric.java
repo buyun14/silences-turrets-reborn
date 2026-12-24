@@ -3,6 +3,8 @@ package com.silenceturrets.fabric;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.TacticalTerminalBlock;
@@ -124,6 +126,11 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        var ticket = Registry.register(BuiltInRegistries.TICKET_TYPE, SilenceTurrets.id("station"), StationNetwork.ticket());
+        ModContent.DRONE_TICKET = () -> ticket;
+        ServerTickEvents.END_SERVER_TICK.register(StationNetwork::tick);
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register(
+                (world, player, pos, state, be) -> StationBlock.canBreak(world, pos, state, player));
         SilenceTurrets.init();
         registerContent();
         registerNetworking();
@@ -230,6 +237,11 @@ public final class SilenceTurretsFabric implements ModInitializer {
         simpleBlockItem("turret_base", turretBase);
         simpleBlockItem("tactical_terminal", tacticalTerminal);
         simpleBlockItem("armory_logistics_bench", armoryLogistics);
+        StationBlock station = block("drone_station", StationBlock::new, p -> p.strength(4, 8)
+                .sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+        ModContent.DRONE_STATION = () -> station;
+        simpleBlockItem("drone_station", station);
+        ModContent.DIMENSION_RELAY = supplier(item("dimension_relay", Item::new));
         simpleBlockItem("tesla_electric_tower", teslaTower);
         simpleBlockItem("trap_copper_bulb", trapBulb);
         item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p.useBlockDescriptionPrefix()));

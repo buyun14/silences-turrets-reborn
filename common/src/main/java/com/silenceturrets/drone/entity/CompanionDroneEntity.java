@@ -8,6 +8,7 @@ import com.silenceturrets.drone.CompanionDroneManager;
 import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneFormation;
 import com.silenceturrets.drone.DroneTransit;
+import com.silenceturrets.drone.station.StationNetwork;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
 import com.silenceturrets.drone.DroneOrder;
@@ -365,6 +366,8 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     public void setOrder(DroneOrder order) {
+        if (level() instanceof ServerLevel server && getOrder() == DroneOrder.HOLD_POSITION
+                && order != DroneOrder.HOLD_POSITION) StationNetwork.get(server.getServer()).forget(getUUID());
         this.entityData.set(DATA_ORDER, order.id());
         if (order == DroneOrder.HOLD_POSITION) {
             this.holdAnchor = this.position();
@@ -521,6 +524,22 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         // A foreign owner pauses AI until the whole pod can move at level tick end.
         ServerPlayer owner = ownerUuid != null ? serverLevel.getServer().getPlayerList().getPlayer(ownerUuid) : null;
+        if (getOrder() == DroneOrder.HOLD_POSITION && !DronePilotManager.isPodPiloted(podId)) {
+            var net = StationNetwork.get(serverLevel.getServer());
+            if (tickCount <= 2 || tickCount % 20 == 0 || orphanedTicks == 0 && (owner == null || owner.level() != serverLevel))
+                net.observe(serverLevel, this);
+            if (net.serving(this) && (owner == null || owner.level() != serverLevel || distanceToSqr(owner) >= 1024)) {
+                setDeltaMovement(Vec3.ZERO);
+                if (actionCooldown > 0) actionCooldown--;
+                else {
+                    var tech = TurretTechSavedData.get(serverLevel);
+                    tickArchetypeBehavior(serverLevel, null, getDefinition(), tech);
+                    actionCooldown = Math.max(3, (int)Math.round(getDefinition().cooldownTicks()
+                            / Math.max(.4, tech.attackSpeedMultiplier())));
+                }
+                return;
+            }
+        }
         if (owner == null || owner.level() != serverLevel || !owner.isAlive()) {
             orphanedTicks++;
             this.setDeltaMovement(Vec3.ZERO);
@@ -1091,7 +1110,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         return patient;
     }
 
-    private boolean tickArchetypeBehavior(ServerLevel level, ServerPlayer owner, DroneDefinition def, TurretTechSavedData tech) {
+    private boolean tickArchetypeBehavior(ServerLevel level, @Nullable ServerPlayer owner, DroneDefinition def, TurretTechSavedData tech) {
         String path = def.id().getPath();
         boolean combatAllowed = getOrder() != DroneOrder.PASSIVE_FOLLOW;
         double range = def.range() + cachedChipMods.bonusRange + tech.rangeBonus() * 0.25;
@@ -1105,9 +1124,17 @@ public class CompanionDroneEntity extends MechanicalMob {
             case "cryo_mist_drone" -> runCryoMist(level, owner, range, effDmg, combatAllowed);
             case "micro_swarm_pod" -> combatAllowed && runMicroSwarm(level, owner, range, effDmg);
             case "medic_repair_drone" -> runMedicRepair(level, owner, range, def.baseDamage());
-            case "aegis_interceptor_drone" -> runAegisInterceptor(level, owner, range);
-            case "explorer_utility_drone" -> runExplorerUtility(level, owner);
-            case "scavenger_aura_drone" -> runScavengerAura(level, owner, range);
+            case "aegis_interceptor_drone" -> {
+                if (owner != null) yield runAegisInterceptor(level, owner, range);
+                runAegisInterceptorAt(level, null, position(), range);
+                yield true;
+            }
+            case "explorer_utility_drone" -> owner != null && runExplorerUtility(level, owner);
+            case "scavenger_aura_drone" -> {
+                if (owner != null) yield runScavengerAura(level, owner, range);
+                runScavengerVacuumAt(level, null, position(), range);
+                yield true;
+            }
             default -> false;
         };
     }
@@ -1125,7 +1152,7 @@ public class CompanionDroneEntity extends MechanicalMob {
                 return h;
             }
         }
-        hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(owner)));
+        hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(owner == null ? this : owner)));
         if (splitIndex > 0 && hostiles.size() > 1) {
             return hostiles.get(splitIndex % hostiles.size());
         }
@@ -1211,7 +1238,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             } else {
                 target.igniteForSeconds(3.0F);
             }
-            if (cachedChipMods.lifesteal > 0.0) {
+            if (owner != null && cachedChipMods.lifesteal > 0.0) {
                 owner.heal((float) (cachedChipMods.lifesteal * 0.45));
             }
             ElementalReactionHandler.tryReact(level, null, target, finalDmg,
@@ -1229,7 +1256,7 @@ public class CompanionDroneEntity extends MechanicalMob {
 
     // 3. Cryo Mist Drone: 3D freezing cone spray + extinguishes fire on owner!
     private boolean runCryoMist(ServerLevel level, ServerPlayer owner, double range, float dmg, boolean combatAllowed) {
-        if (owner.isOnFire()) {
+        if (owner != null && owner.isOnFire()) {
             owner.clearFire();
             level.sendParticles(ParticleTypes.SNOWFLAKE, owner.getX(), owner.getY() + 1.0, owner.getZ(),
                     10, 0.4, 0.5, 0.4, 0.04);
@@ -1308,7 +1335,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     // 5. Medic Repair Drone: heals owner (emergency burst <35% HP) + heals friendly turrets!
     private boolean runMedicRepair(ServerLevel level, ServerPlayer owner, double range, double baseHeal) {
         float healAmt = (float) Math.max(1.5, baseHeal * (1.0 + cachedChipMods.additiveDamage * 0.5));
-        if (cachedChipMods.energyShield) {
+        if (owner != null && cachedChipMods.energyShield) {
             shieldPulseTicks++;
             if (shieldPulseTicks >= 6) {
                 shieldPulseTicks = 0;
@@ -1316,7 +1343,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             }
         }
         // Priority 1: Emergency burst if owner < 35% HP
-        if (owner.getHealth() < owner.getMaxHealth() * 0.35F) {
+        if (owner != null && owner.getHealth() < owner.getMaxHealth() * 0.35F) {
             owner.heal(healAmt * 2.2F);
             owner.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 1, true, false));
             setBeamVisual(owner.getId(), 0x45F096, 18);
@@ -1327,7 +1354,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             return true;
         }
         // Priority 2: Heal owner if missing HP
-        if (owner.getHealth() < owner.getMaxHealth() - 0.4F) {
+        if (owner != null && owner.getHealth() < owner.getMaxHealth() - 0.4F) {
             owner.heal(healAmt);
             setBeamVisual(owner.getId(), 0x45F096, 16);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, owner.getX(), owner.getY() + 1.2, owner.getZ(), 4, 0.3, 0.3, 0.3, 0.03);
@@ -2315,7 +2342,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     private void runScavengerVacuumAt(ServerLevel level, ServerPlayer owner, Vec3 center, double range) {
         AABB box = new AABB(center, center).inflate(range);
         boolean hasCargo = getCargoCapacity() > 0;
-        boolean directOverflow = this.distanceToSqr(owner) <= 16.0 * 16.0 || cachedChipMods.lootSiphon;
+        boolean directOverflow = owner != null && (this.distanceToSqr(owner) <= 16.0 * 16.0 || cachedChipMods.lootSiphon);
         for (ItemEntity itemEntity : level.getEntitiesOfClass(ItemEntity.class, box,
                 ie -> ie.isAlive() && !ie.getItem().isEmpty() && !ie.hasPickUpDelay())) {
             ItemStack stack = itemEntity.getItem();
@@ -2323,7 +2350,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             if (hasCargo) {
                 addToCargo(stack);
             }
-            if (!stack.isEmpty() && (!hasCargo || directOverflow)) {
+            if (owner != null && !stack.isEmpty() && (!hasCargo || directOverflow)) {
                 if (owner.getInventory().add(stack)) {
                     stack.setCount(0);
                 } else if (!stack.isEmpty()) {
@@ -2476,6 +2503,8 @@ public class CompanionDroneEntity extends MechanicalMob {
     @Override
     public void remove(RemovalReason reason) {
         if (this.level() instanceof ServerLevel serverLevel) {
+            if (reason.shouldDestroy() && getOrder() == DroneOrder.HOLD_POSITION)
+                StationNetwork.get(serverLevel.getServer()).forget(getUUID());
             clearMiningProgress(serverLevel);
         }
         if (!this.level().isClientSide() && ownerUuid != null && podId != null) {

@@ -27,6 +27,7 @@ public final class TurretCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        com.silenceturrets.drone.station.StationBlock.register(dispatcher);
         dispatcher.register(Commands.literal("turrets")
                 .then(Commands.literal("status").executes(ctx -> {
                     ServerLevel level = ctx.getSource().getLevel();
