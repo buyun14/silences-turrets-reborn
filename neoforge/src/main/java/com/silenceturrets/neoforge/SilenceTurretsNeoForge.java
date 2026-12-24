@@ -586,6 +586,8 @@ public final class SilenceTurretsNeoForge {
 
     private void onLivingDamagePost(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            com.silenceturrets.drone.station.Retaliation.hit((ServerLevel)serverPlayer.level(),
+                    serverPlayer.getUUID(), event.getSource(), event.getHealthDamage());
             DronePilotManager.onPlayerDamaged(serverPlayer, event.getHealthDamage());
         }
     }

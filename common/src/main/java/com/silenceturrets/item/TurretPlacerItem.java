@@ -158,6 +158,8 @@ public class TurretPlacerItem extends Item {
             }
             BaseTurretEntity turret = new BaseTurretEntity(ModContent.TURRET_ENTITY.get(), serverLevel);
             turret.setDefinition(definition);
+            if (context.getPlayer() != null && !definition.hostile() && !definition.trainingDummy())
+                turret.bindDefender(context.getPlayer().getUUID());
             turret.setBasePos(placePos);
             turret.setPos(placePos.getX() + 0.5, placePos.getY() + 0.25, placePos.getZ() + 0.5);
             if (isMonument3x3) {

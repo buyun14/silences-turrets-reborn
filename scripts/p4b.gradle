@@ -1,0 +1,14 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p4b/java'
+        neoForge.runs.client.gameDirectory = file('build/p4b-host')
+        neoForge.runs.client.systemProperty 'turrets.p4b.port', project.property('p4bPort')
+        neoForge.runs.create('p4bGuest') {
+            client()
+            gameDirectory = file('build/p4b-guest')
+            programArguments.addAll '--username', 'GuardGuest'
+            systemProperty 'turrets.p4b.guest', project.property('p4bPort')
+        }
+        tasks.withType(Jar).configureEach { exclude '**/EngagementSmoke*' }
+    }
+} }

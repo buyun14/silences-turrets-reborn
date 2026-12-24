@@ -43,11 +43,19 @@ public final class StationSmokeCompat {
         grants.put("!" + guest, StationAccess.bit(pilot));
         if (StationAccess.allows(server, owner, guest, grants, pilot)) throw new AssertionError("P2 deny");
         grants.remove("!" + guest);
+        if (!StationAccess.friendly(server, owner, guest)) throw new AssertionError("P4b combined protection");
         frequency.removeTrusted(0);
         if (StationAccess.allows(server, owner, guest, grants, pilot)
                 || !StationAccess.allows(server, owner, guest, grants, signal))
             throw new AssertionError("P2 independent revocation");
+        if (!StationAccess.friendly(server, owner, guest)) throw new AssertionError("P4b Unbound protection");
         teams.kick(p, guest);
+        if (StationAccess.friendly(server, owner, guest)) throw new AssertionError("P4b stale team protection");
+        frequency.addTrusted(guest, "RelayMate");
+        if (!StationAccess.friendly(server, owner, guest) || !StationAccess.friendly(server, guest, owner))
+            throw new AssertionError("P4b Mekanism protection");
+        frequency.removeTrusted(0);
+        System.out.println("P4b PASS Unbound and Mekanism protection");
         if (StationAccess.allows(server, owner, guest, grants, signal)) throw new AssertionError("P2 leave");
         System.out.println("P2 PASS Unbound and Mekanism grants, deny, remove trust, leave team");
     }

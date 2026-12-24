@@ -61,6 +61,9 @@ public final class StationNetwork extends SavedData {
     private final Map<Center, Integer> tickets = new HashMap<>();
     private final Map<UUID,GlobalPos> pairing = new HashMap<>();
     private StationRules rules;
+    private final Retaliation retaliation = new Retaliation();
+    public Retaliation retaliation() { return retaliation; }
+
     private final ShipGuard guard = new ShipGuard();
 
     public ShipGuard guard() { return guard; }
@@ -330,6 +333,7 @@ public final class StationNetwork extends SavedData {
     }
 
     void schedule(MinecraftServer server, long now, StationRules limits) {
+        retaliation.expire(server);
         guard.expire(server.getTickCount());
         if (pending.isEmpty() && nodes.isEmpty() && tickets.isEmpty() && holds.isEmpty()) return;
         assigned.clear();

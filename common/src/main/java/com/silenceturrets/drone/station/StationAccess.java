@@ -29,6 +29,12 @@ public final class StationAccess {
         return false;
     }
 
+    static boolean friendly(MinecraftServer server, UUID owner, UUID user) {
+        return OptionalTeams.same("unbound", server, owner, user)
+                || OptionalTeams.same("mek", server, owner, user)
+                || OptionalTeams.same("mek", server, user, owner);
+    }
+
     private static final class OptionalTeams {
         private static final Method UNBOUND = find("me.moltea.unbound.team.Teams", "same",
                 MinecraftServer.class, UUID.class, UUID.class);

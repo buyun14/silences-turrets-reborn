@@ -22,11 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.FileUtil;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.*;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -40,7 +37,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
 public final class CombatSmoke {
     private volatile boolean seen, restored, warned, done;
-    private int step, connected;
+    private int step, connected, frames;
+    private volatile boolean isolated;
     private UUID scout;
     private boolean started;
     private final String world = "turrets-p4-" + UUID.randomUUID();
@@ -56,6 +54,11 @@ public final class CombatSmoke {
         var d = com.silenceturrets.client.drone.ClientDronePilotManager.cameraTarget();
         if (d != null && d.level() != mc.level && mc.getCameraEntity() == d) {
             seen = true;
+            mc.options.keyUp.setDown(++frames <= 10);
+            if (frames > 2 && frames <= 10) {
+                check(!me.moltea.unbound.client.space.ShipControls.input(mc.player).forward(), "ship input");
+                isolated = true;
+            }
             if (ClientDronePilotManager.telemetry().noticeCode() == DronePilotStatePayload.NOTICE_SHIP_HIT) warned = true;
         } else if (seen && mc.player != null && mc.getCameraEntity() == mc.player) restored = true;
         if (started || !(mc.gui.screen() instanceof TitleScreen)) return;
@@ -81,9 +84,8 @@ public final class CombatSmoke {
         var players = server.getPlayerList().getPlayers();
         if (players.size() != 1 || players.getFirst().tickCount < 60) return;
         ServerPlayer p = players.getFirst();
-        ServerLevel level = server.overworld(), nether = server.getLevel(Level.NETHER);
+        ServerLevel level = server.overworld();
         var net = StationNetwork.get(server);
-        long now = System.currentTimeMillis();
         UUID owner = p.getUUID();
         check(++step < 620, "timeout");
 
@@ -124,7 +126,8 @@ public final class CombatSmoke {
         }
         int elapsed = step - connected;
         if (elapsed == 30) {
-            check(seen, "remote camera");
+            check(seen && isolated && drone.position().distanceTo(Vec3.atCenterOf(BlockPos.containing(0,drone.getY(),0))) > 1, "flight input isolation");
+            System.out.println("P4 PASS drone forward, helm neutral");
             ship.setHull(.75f * Ships.maxHull(ship));
         }
         if (elapsed == 55) {
@@ -144,6 +147,7 @@ public final class CombatSmoke {
             var escort = new CompanionDroneEntity(ModContent.COMPANION_DRONE_ENTITY.get(), space);
             escort.setPos(p.position().add(4,0,0));
             escort.configure(DroneDefinitions.AEGIS_INTERCEPTOR_DRONE, owner, UUID.randomUUID(), 0, null, 1);
+            check(!net.guard().defend(space,p,escort,1,net.rules()), "no torpedo");
             Torpedoes.tally(true);
             Torpedoes.launch(space, raider, ship, ship.position().add(6,0,0), new Vec3(-1,0,0),1);
             check(net.guard().defend(space,p,escort,1,net.rules()), "intercept "+Torpedoes.state(space));
@@ -154,6 +158,11 @@ public final class CombatSmoke {
             check(net.guard().defend(space,p,escort,2,net.rules()) && raider.hull()<before,"damage");
             raider.brain().disable(space);
             check(!net.guard().defend(space,p,escort,2,net.rules()), "derelict");
+            var other = new ShipEntity(ModEntities.SHIP.get(), space);
+            other.setPos(p.position().add(5,0,5));
+            check(space.addFreshEntity(other), "neutral ship");
+            check(!net.guard().defend(space,p,escort,2,net.rules()), "neutral hull");
+            System.out.println("P4 PASS neutral ship");
             System.out.println("P4 PASS interception, focus, damage, cease fire");
             done = true;
         }

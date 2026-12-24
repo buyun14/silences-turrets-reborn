@@ -565,6 +565,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
         });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
             if (entity instanceof ServerPlayer serverPlayer && damageTaken > 0.0F) {
+                com.silenceturrets.drone.station.Retaliation.hit((ServerLevel)serverPlayer.level(),
+                        serverPlayer.getUUID(), source, blocked ? 0 : damageTaken);
                 DronePilotManager.onPlayerDamaged(serverPlayer, damageTaken);
             }
         });

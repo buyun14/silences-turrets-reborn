@@ -9,6 +9,7 @@ import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneFormation;
 import com.silenceturrets.drone.DroneTransit;
 import com.silenceturrets.drone.station.StationNetwork;
+import com.silenceturrets.drone.station.Retaliation;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
 import com.silenceturrets.drone.DroneOrder;
@@ -1130,6 +1131,9 @@ public class CompanionDroneEntity extends MechanicalMob {
                 * cachedChipMods.multDamage;
         float effDmg = (float) Math.max(0.5, def.baseDamage() * dmgScale);
 
+        if (combatAllowed && (def.role() == com.silenceturrets.drone.DroneRole.OFFENSE
+                || def.role() == com.silenceturrets.drone.DroneRole.SWARM)
+                && Retaliation.fire(level, ownerUuid, this, range, effDmg)) return true;
         if (owner != null && owner.isPassenger() && getOrder() == DroneOrder.FOLLOW_GUARD
                 && tickCount % 2 == 0 && DroneFormation.ship(owner) != null) {
             var net = StationNetwork.get(level.getServer());
@@ -2503,6 +2507,17 @@ public class CompanionDroneEntity extends MechanicalMob {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypes.GENERIC_KILL)) {
             return super.hurtServer(level, source, amount);
+        }
+        if (Retaliation.canDamageMachine(level, ownerUuid, source)) {
+            float before = getHealth();
+            boolean accepted = super.hurtServer(level, source, amount);
+            if (accepted && before > getHealth()) {
+                outOfCombatTicks = 0;
+                Retaliation.hit(level, ownerUuid, source, before - getHealth());
+                if (!isAlive() && !isRemoved() && !recalling)
+                    CompanionDroneManager.recallPod(level, this, level.getServer().getPlayerList().getPlayer(ownerUuid), true);
+            }
+            return accepted;
         }
         if (!isHostileHit(source)) {
             return false;
