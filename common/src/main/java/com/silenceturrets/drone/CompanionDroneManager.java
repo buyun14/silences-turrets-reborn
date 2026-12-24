@@ -161,7 +161,7 @@ public final class CompanionDroneManager {
 
         // Build lossless ItemStack with chips + order + health-based durability
         // Auto-unload Scavenger cargo into owner inventory / nearby Armory Bench on clean recall
-        if (!destroyed && owner != null) {
+        if (!destroyed && owner != null && owner.level() == level) {
             int totalUnloaded = 0;
             for (CompanionDroneEntity m : members) {
                 totalUnloaded += m.unloadCargo(level, owner, true);

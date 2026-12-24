@@ -2,6 +2,7 @@ package com.silenceturrets.drone.station;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.registry.ModContent;
 import java.util.Arrays;
@@ -108,6 +109,11 @@ public final class StationBlock extends Block {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         var root = Commands.literal("dronebase");
+        root.then(Commands.literal("scout").executes(ctx -> scout(ctx.getSource(), null))
+                .then(Commands.argument("x", IntegerArgumentType.integer(-30000000, 30000000))
+                    .then(Commands.argument("z", IntegerArgumentType.integer(-30000000, 30000000))
+                        .executes(ctx -> scout(ctx.getSource(), new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
+                                0, IntegerArgumentType.getInteger(ctx, "z")))))));
         for (String action : new String[]{"pair", "unlink", "remove_module"}) {
             root.then(Commands.literal(action).executes(ctx -> run(ctx.getSource(), action, "", null)));
         }
@@ -120,6 +126,14 @@ public final class StationBlock extends Block {
             root.then(Commands.literal(action).then(who));
         }
         dispatcher.register(root);
+    }
+
+    private static int scout(CommandSourceStack source, BlockPos waypoint)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = source.getPlayerOrException();
+        boolean queued = StationNetwork.get(source.getServer()).dispatch(p, waypoint);
+        p.sendSystemMessage(message(queued ? "scout_queue" : "scout_denied"));
+        return queued ? 1 : 0;
     }
 
     private static int run(CommandSourceStack source, String action, String who, StationAccess.Right right)

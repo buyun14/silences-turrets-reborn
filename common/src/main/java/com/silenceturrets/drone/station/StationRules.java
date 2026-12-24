@@ -9,7 +9,8 @@ import net.minecraft.world.level.storage.LevelResource;
 
 public record StationRules(int capacity, int range, int idle, int drone, int chunk, int relay,
                            int perOwner, int global, int offlineMinutes, int redstone, int coal, int shard,
-                           int sceneRadius, int sceneInterval, int sceneRefresh, int sceneKiB) {
+                           int sceneRadius, int sceneInterval, int sceneRefresh, int sceneKiB,
+                           int satelliteLimit, int orbitRadius, int orbitAltitude) {
     static StationRules load(MinecraftServer server) {
         var file = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/silence_turrets-stations.properties");
         var props = new Properties();
@@ -22,6 +23,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 Files.createDirectories(file.getParent());
                 try (var out = Files.newBufferedWriter(file)) {
                     props.store(out, "Drone station. Restart after changes. Energy in FE, rates per second, range in blocks.\n"
+                            + "Satellite limit per owner. Orbit radius and altitude in blocks. Set limit or radius to 0 to disable.\n"
                             + "Scene radius in chunks, interval and refresh in ticks, throughput per pilot.\n"
                             + "Chunk limits count distinct requested centers (0 disables loading). Offline minutes: -1 unlimited, 0 disabled.");
                 }
@@ -50,7 +52,9 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 number(p,"offlineMinutes",30,-1,525600), number(p,"redstoneEnergy",4000,0,1000000000),
                 number(p,"coalEnergy",8000,0,1000000000), number(p,"shardEnergy",24000,0,1000000000),
                 number(p,"sceneRadius",2,1,4), number(p,"sceneInterval",2,1,20), number(p,"sceneRefresh",100,20,1200),
-                number(p,"sceneKiBPerSecond",512,64,8192));
+                number(p,"sceneKiBPerSecond",512,64,8192),
+                number(p,"satelliteLimit",3,0,64), number(p,"orbitRadius",256,0,2048),
+                number(p,"orbitAltitude",256,0,4096));
     }
 
     boolean awake(long lastSeen, long now, boolean online) {

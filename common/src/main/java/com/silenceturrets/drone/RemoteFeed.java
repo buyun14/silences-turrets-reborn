@@ -2,7 +2,6 @@ package com.silenceturrets.drone;
 
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.drone.item.DroneControllerItem;
-import com.silenceturrets.drone.station.StationAccess.Right;
 import com.silenceturrets.drone.station.StationNetwork;
 import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.network.RemoteScenePayload;
@@ -12,7 +11,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import com.silenceturrets.platform.Services;
 import io.netty.buffer.Unpooled;
 import java.util.*;
-import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -51,10 +49,7 @@ public final class RemoteFeed {
     static boolean linked(ServerPlayer p, CompanionDroneEntity d) {
         if (d.getOrder() != DroneOrder.HOLD_POSITION) return false;
         var server = ((ServerLevel)d.level()).getServer();
-        var net = StationNetwork.get(server);
-        var from = GlobalPos.of(p.level().dimension(), p.blockPosition());
-        var to = GlobalPos.of(d.level().dimension(), d.blockPosition());
-        return net.serving(d) && net.route(server, p.getUUID(), from, to, Right.PILOT);
+        return StationNetwork.get(server).pilotRoute(p, d);
     }
 
     static List<CompanionDroneEntity> channels(ServerLevel local, ServerPlayer p) {

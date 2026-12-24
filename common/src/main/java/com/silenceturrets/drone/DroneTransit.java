@@ -90,6 +90,46 @@ public final class DroneTransit extends SavedData {
         bridge(source, target, owner, members);
         if (!target.areEntitiesActuallyLoadedAndTicking(owner.chunkPosition())) return;
 
+        stage(source, target, owner, members, pod, generation, null);
+    }
+
+    /** At server tick end a lost sortie may return directly, or pack if no safe formation slot exists. */
+    public static boolean recover(ServerLevel source, ServerPlayer owner, CompanionDroneEntity drone) {
+        var target = (ServerLevel)owner.level();
+        var pod = drone.getPodId();
+        if (pod == null || !drone.isAlive() || drone.isPassenger() || drone.isVehicle()
+                || !owner.getUUID().equals(drone.getOwnerUuid()) || obsolete(source, drone)) return false;
+        if (source == target) {
+            drone.setOrder(DroneOrder.FOLLOW_GUARD);
+            return true;
+        }
+        if (target.getEntity(drone.getUUID()) != null) return false;
+        if (target.areEntitiesActuallyLoadedAndTicking(owner.chunkPosition())
+                && DroneFormation.arrival(target, owner, drone) != null) {
+            return stage(source, target, owner, List.of(drone), pod, drone.transitGeneration()+1, null);
+        }
+        // Keep the receipt and retry if the inventory is full. Never drop a scout in space.
+        if (owner.getInventory().getFreeSlot() < 0 || ModContent.getDroneItemFor(drone.getDefinition()) == null)
+            return false;
+        drone.setOrder(DroneOrder.FOLLOW_GUARD);
+        return CompanionDroneManager.recallPod(source, drone, owner, false);
+    }
+
+    public static boolean dispatch(ServerLevel source, ServerLevel target, ServerPlayer owner,
+                                   CompanionDroneEntity drone, Vec3 landing) {
+        if (!TurretConfig.droneDimensionFollow() || drone.level() != source || owner.level() != source
+                || source == target || !drone.isAlive() || !owner.isAlive() || drone.isPassenger() || drone.isVehicle()
+                || drone.getDefinition() != DroneDefinitions.EXPLORER_UTILITY_DRONE
+                || drone.getOrder() == DroneOrder.HOLD_POSITION || drone.getPodId() == null
+                || DronePilotManager.isPodPiloted(drone.getPodId()) || !owner.getUUID().equals(drone.getOwnerUuid())
+                || obsolete(source, drone) || target.getEntity(drone.getUUID()) != null) return false;
+        var bounds = drone.getBoundingBox().move(landing.subtract(drone.position()));
+        if (!target.getWorldBorder().isWithinBounds(bounds) || !target.noCollision(bounds)) return false;
+        return stage(source, target, owner, List.of(drone), drone.getPodId(), drone.transitGeneration()+1, landing);
+    }
+
+    private static boolean stage(ServerLevel source, ServerLevel target, ServerPlayer owner,
+                                 List<CompanionDroneEntity> members, UUID pod, long generation, Vec3 landing) {
         // Stage the whole pod on the server thread. Unlike vanilla cross-world teleport,
         // addFreshEntity reports a rejected join before we remove any original member.
         List<CompanionDroneEntity> staged = new ArrayList<>(members.size());
@@ -98,21 +138,24 @@ public final class DroneTransit extends SavedData {
             for (var original : members) {
                 var copy = new CompanionDroneEntity(ModContent.COMPANION_DRONE_ENTITY.get(), target);
                 copy.restoreFrom(original);
-                if (!copy.getUUID().equals(original.getUUID())) return;
-                Vec3 point = DroneFormation.arrival(target, owner, copy);
-                if (point == null) return;
+                if (!copy.getUUID().equals(original.getUUID())) return false;
+                Vec3 point = landing != null ? landing : DroneFormation.arrival(target, owner, copy);
+                if (point == null) return false;
                 copy.setPos(point);
+                if (landing != null) copy.setOrder(DroneOrder.HOLD_POSITION);
+                else if (copy.getOrder() == DroneOrder.HOLD_POSITION) copy.setOrder(DroneOrder.FOLLOW_GUARD);
                 copy.setDeltaMovement(Vec3.ZERO);
                 copy.setPortalCooldown();
                 copy.transitGeneration(generation);
                 staged.add(copy);
-                if (!target.addFreshEntity(copy) || target.getEntity(copy.getUUID()) != copy) return;
+                if (!target.addFreshEntity(copy) || target.getEntity(copy.getUUID()) != copy) return false;
             }
-            if (owner.level() != target || !owner.isAlive() || staged.stream().anyMatch(d -> !d.isAlive())) return;
+            if (owner.level() != (landing == null ? target : source) || !owner.isAlive() || staged.stream().anyMatch(d -> !d.isAlive())) return false;
             DroneTransit data = data(source);
             data.generations.put(pod.toString(), generation);
             data.setDirty();
             committed = true;
+            return true;
         } finally {
             for (var old : committed ? members : staged) {
                 old.markRecalling();
