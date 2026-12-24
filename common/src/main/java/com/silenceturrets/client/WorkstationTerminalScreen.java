@@ -96,6 +96,10 @@ public class WorkstationTerminalScreen extends Screen {
         int x = this.leftPos;
         int y = this.topPos;
 
+        if (ClientOptions.screen != null) {
+            addRenderableWidget(new TacticalButton(x+170, y+4, 53, 14,
+                    Component.translatable("gui.silence_turrets.preferences"), TurretUiTheme.ACCENT_CYAN, ClientOptions.screen));
+        }
         // Top 6-tab navigation bar
         String[] tabKeys = {
                 "gui.silence_turrets.terminal.tab.tech",
@@ -344,9 +348,10 @@ public class WorkstationTerminalScreen extends Screen {
         TurretUiPrimitives.drawDivider(graphics, x + 8, y + 40, PANEL_W - 16);
 
         // Header title & global kill count pill
-        graphics.text(this.font, this.title, x + 10, y + 7, TurretUiTheme.TEXT_PRIMARY, false);
+        graphics.text(this.font, font.plainSubstrByWidth(title.getString(), ClientOptions.screen == null ? 210 : 155), x + 10, y + 7, TurretUiTheme.TEXT_PRIMARY, false);
         TurretTechSavedData tech = ClientTechCache.snapshot();
         Component killPill = Component.translatable("gui.silence_turrets.terminal.kills", tech.killCount());
+        if (ClientOptions.screen != null && font.width(killPill) > 82) killPill = Component.literal(Long.toString(tech.killCount()));
         int kw = this.font.width(killPill) + 8;
         TurretUiPrimitives.drawBadge(graphics, this.font, x + PANEL_W - kw - 8, y + 5, killPill, TurretUiTheme.ACCENT_GOLD, false);
 

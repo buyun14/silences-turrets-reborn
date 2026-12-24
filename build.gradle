@@ -16,6 +16,10 @@ subprojects {
     }
 
     repositories {
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeModule('maven.modrinth', 'fzzy-config') }
+        }
         mavenCentral()
         maven {
             name = 'NeoForged'
@@ -28,6 +32,15 @@ subprojects {
         maven {
             name = 'Fabric'
             url = 'https://maven.fabricmc.net/'
+        }
+    }
+
+    // Both loaders compile the same Java API. Do not bundle Fzzy or require it at runtime.
+    dependencies {
+        if (project.hasProperty('fzzyApiJar')) {
+            compileOnly files(project.property('fzzyApiJar'))
+        } else {
+            compileOnly('maven.modrinth:fzzy-config:YkOumqzV') { transitive = false }
         }
     }
 

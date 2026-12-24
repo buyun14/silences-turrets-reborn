@@ -19,6 +19,7 @@ public final class FlightControls {
     private static boolean loaded;
     private final String key;
     private final boolean fpv;
+    private final float holdMs;
     private final float sensitivityX, sensitivityY;
     public Mode mode;
     public Pose pose;
@@ -51,9 +52,11 @@ public final class FlightControls {
         mode = fallback;
         try { mode = Mode.valueOf(prefs.getProperty(key, prefs.getProperty("default." + model, fallback.name()))); }
         catch (IllegalArgumentException e) { warn(e); }
-        fpv = Boolean.parseBoolean(prefs.getProperty("fpvLayout"));
-        sensitivityX = sensitivity("X");
-        sensitivityY = sensitivity("Y");
+        var override = com.silenceturrets.client.ClientOptions.flight;
+        holdMs = override != null ? override.holdMs() : Math.clamp(number("holdMs", 300), 100f, 1200f);
+        fpv = override != null ? override.fpvLayout() : Boolean.parseBoolean(prefs.getProperty("fpvLayout"));
+        sensitivityX = override != null ? override.sensitivityX() : sensitivity("X");
+        sensitivityY = override != null ? override.sensitivityY() : sensitivity("Y");
         pose = initial;
     }
 
@@ -101,7 +104,7 @@ public final class FlightControls {
 
     void tick(Minecraft mc, int right) {
         long now = Util.getMillis();
-        float threshold = Math.clamp(number("holdMs", 300), 100f, 1200f);
+        float threshold = holdMs;
         var button = DronePilotKeyMappings.KEY_MODE;
         while (button.consumeClick()) if (modeSince < 0) modeSince = now;
         if (modeSince >= 0 && button.isDown()) {

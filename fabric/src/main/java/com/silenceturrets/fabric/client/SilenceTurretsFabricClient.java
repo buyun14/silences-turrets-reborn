@@ -43,6 +43,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.silenceturrets.client.ClientOptions.init();
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
 
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {

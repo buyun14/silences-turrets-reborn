@@ -167,16 +167,24 @@ public final class TurretConfig {
         revision++;
     }
 
+    private static volatile boolean localHud = true, localRange = true, localAnimations = true;
+
+    public static void localDisplay(boolean hud, boolean range, boolean animations) {
+        localHud = hud;
+        localRange = range;
+        localAnimations = animations;
+    }
+
     public static boolean enableTacticalHud() {
-        return enableTacticalHud;
+        return enableTacticalHud && localHud;
     }
 
     public static boolean enableRangeOverlay() {
-        return enableRangeOverlay;
+        return enableRangeOverlay && localRange;
     }
 
     public static boolean enableGuiAnimations() {
-        return enableGuiAnimations;
+        return enableGuiAnimations && localAnimations;
     }
 
     public static int revision() {

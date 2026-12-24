@@ -31,7 +31,8 @@ public final class SupplySmoke {
     private volatile boolean done;
     private boolean started, tested;
     private int clicks, ticks;
-    private volatile boolean skipped;
+    private volatile boolean skipped, configOpened;
+    private int configFrames;
     private BlockPos pos;
     private final String world = "turrets-p6-" + UUID.randomUUID();
 
@@ -54,8 +55,31 @@ public final class SupplySmoke {
                 }
             }
         }
+        if (skipped && Services.PLATFORM.isModLoaded("fzzy_config")) {
+            if (mc.gui.screen() instanceof WorkstationTerminalScreen screen && clicks == 3) {
+                for (var child : screen.children()) {
+                    if (child instanceof TacticalButton b && b.getMessage().equals(Component.translatable("gui.silence_turrets.preferences"))) {
+                        clicks++;
+                        b.onPress(null);
+                        break;
+                    }
+                }
+            }
+            if (mc.gui.screen()!=null && mc.gui.screen().getClass().getName().startsWith("me.fzzyhmstrs.") && ++configFrames==10) {
+                System.out.println("P6 PASS Fzzy screen " + mc.gui.screen().getClass().getName());
+                configOpened = true;
+                // The config screen pauses the integrated server, so resume before checking the balance.
+                mc.gui.setScreen(null);
+            }
+        }
         if (started || !(mc.gui.screen() instanceof TitleScreen)) return;
         started = true;
+        if (Boolean.getBoolean("turrets.testFlightConfig")) {
+            var prefs = com.silenceturrets.client.ClientOptions.flight;
+            check(prefs != null && prefs.sensitivityX() == -2.5f && prefs.holdMs() == 450
+                    && !com.silenceturrets.config.TurretConfig.enableGuiAnimations(), "Fzzy preferences");
+            System.out.println("P6 PASS Fzzy flight and display settings");
+        }
         try {
             {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), world, "");
@@ -80,7 +104,7 @@ public final class SupplySmoke {
         ServerLevel level = server.overworld();
         if (tested) {
             check(++ticks < 300, "terminal timeout");
-            if (skipped && ticks > 20) {
+            if (skipped && ticks > 20 && (!Services.PLATFORM.isModLoaded("fzzy_config") || configOpened)) {
                 check(p.getInventory().countItem(ModContent.COIN.get()) == 24, "client charged once");
                 System.out.println("P6 PASS terminal, network ten draws and skip");
                 done = true;
