@@ -10,7 +10,7 @@
 
 ## 第一次启动
 
-- 启动后检查物品、实体、数据包、网络注册和存档解码日志。旧版没有的基站选项使用默认值。按需把[示例](../../examples/p7/silence_turrets-stations.properties)中的键合并到世界的 `serverconfig/silence_turrets-stations.properties`，保留原配置，重启生效。
+- 启动后检查物品、实体、数据包、网络注册和存档解码日志。旧版没有的基站选项使用默认值。按需把[示例](https://github.com/buyun14/silences-turrets-reborn/blob/master/examples/p7/silence_turrets-stations.properties)中的键合并到世界的 `serverconfig/silence_turrets-stations.properties`，保留原配置，重启生效。
 - 开始时保持背包取料、自动兑换、战时抢修关闭。测试基站配对、供电、单架驻守与召回，再逐项授权。星际补给需要 Unbound。打开分类补给时检查服务端的 `Supply pools loaded`，用少量物品验证直购和回收。
 - 重启核对物品、配件、无人机数量、补给格、配对、权限和个人保底。新数据包括主世界存档数据目录下的 `silence_turrets/drone_transit_v1.dat`、`drone_stations_v1.dat`、`supply_pity_v1.dat`。文件按需生成，尚未使用功能时可能不存在。
 - 一旦发现丢物、重复实体、保底异常或无法登录，停止试用并保留日志与问题存档。通过新建测试世界不代表旧整合包存档已通过迁移验收。

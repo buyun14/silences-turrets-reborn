@@ -15,6 +15,8 @@
 | `[hostile_turrets]` | `hostileFireworkLauncherSpawn` | `true` | boolean | Allow Modified Firework Launcher spawns |
 | `[hostile_turrets]` | `hostileAmethystCannonSpawn` | `true` | boolean | Allow Modified Amethyst Cannon spawns |
 | `[hostile_turrets]` | `hostileSentryGunSpawn` | `true` | boolean | Allow Modified Sentry Gun spawns |
+| `[gameplay]` | `droneDimensionFollow` | `true` | boolean | Follow the owner across dimensions. Hold Position stays behind. Disable to recall instead. |
+| `[gameplay]` | `droneShipEscort` | `true` | boolean | Use exterior formation slots when riding an Unbound ship. |
 | `[gameplay]` | `muteTurretSounds` | `false` | boolean | Mute turret firing sound effects globally |
 | `[gameplay]` | `allowFriendlyFire` | `false` | boolean | Allow friendly turrets to damage other friendly turrets |
 | `[gameplay]` | `enablePassiveOutOfCombatRegen` | `true` | boolean | Allow turrets to passively regenerate health from global Heal tech while idle |

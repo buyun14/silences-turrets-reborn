@@ -1,6 +1,6 @@
 # 分类补给数据包与测试（26.3）
 
-在 `data/<namespace>/supply_pools/<path>.json` 定义一页。优先使用稳定的资源 ID，替换同名文件可修改原池，改名会创建新进度。标题可以是语言键或直接显示的文本。完整示例见[常规军需](../../common/src/main/resources/data/silence_turrets/supply_pools/armory.json)。
+在 `data/<namespace>/supply_pools/<path>.json` 定义一页。优先使用稳定的资源 ID，替换同名文件可修改原池，改名会创建新进度。标题可以是语言键或直接显示的文本。完整示例见[常规军需](https://github.com/buyun14/silences-turrets-reborn/blob/master/common/src/main/resources/data/silence_turrets/supply_pools/armory.json)。
 
 ```json
 {
@@ -21,7 +21,7 @@
 
 ## 可安装示例
 
-将 [engineering 文件夹](../../examples/p7/engineering) 整体放入测试世界的 `datapacks` 目录，确认 `datapacks/engineering/pack.mcmeta` 存在。在测试服执行 `/reload`，用 `/datapack list enabled` 查看启用状态，重新打开分类补给会多一页「工程补给」。该示例与上方 JSON 一致。停用示例后保留已有进度，重新以相同 ID 启用可继续累计。
+将 [engineering 文件夹](https://github.com/buyun14/silences-turrets-reborn/tree/master/examples/p7/engineering) 整体放入测试世界的 `datapacks` 目录，确认 `datapacks/engineering/pack.mcmeta` 存在。在测试服执行 `/reload`，用 `/datapack list enabled` 查看启用状态，重新打开分类补给会多一页「工程补给」。该示例与上方 JSON 一致。停用示例后保留已有进度，重新以相同 ID 启用可继续累计。
 
 ## 开发回归
 

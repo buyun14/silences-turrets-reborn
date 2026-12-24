@@ -86,6 +86,9 @@ nav:
       - 配件、护甲与功能方块: reference/modules_and_blocks.md
   - 服主:
       - 安装与版本对照: install.md
+      - 无人机升级与回退: guides/drone-upgrade.md
+      - 独立服联机验证: guides/drone-p7.md
+      - 分类补给数据包: guides/supply-pools.md
       - 服主管理指南: guides/server-admin.md
       - 配置与数据包: datapacks_and_config.md
       - 服务端同步配置: reference/config.md
