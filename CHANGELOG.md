@@ -6,6 +6,8 @@
 
 ### Added
 
+- 防御战支持通过 RaidExtensions 追加其他模组的敌人，并分别通知捕获、死亡、失踪、超时和波次清场。捕获计入清场，不触发击杀奖励。
+
 - 26.3 开发版在[军需商店](docs/manual/workstation-terminal.md)增加分类补给、直购和回收。各池独立保底，支持概率预览、单抽、十连和跳过展示。安装 Unbound 后开放星际补给。整合包可[自定义奖池](docs/guides/supply-pools.md)。
 
 - 26.3 开发版新增[通用维修物资与基站补给](docs/manual/drone-stations.md)。战地医疗无人机可维修自己的 Unbound 飞船，离座后可救援附近残骸。救援仍需原装零件。背包取料、自动兑换和无人机战时抢修需要机主开启。
