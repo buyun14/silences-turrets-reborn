@@ -43,6 +43,8 @@
 
 ---
 
+**26.3 开发版** · [升级与回退](docs/guides/drone-upgrade.md) · [基站与维修](docs/manual/drone-stations.md) · [分类补给](docs/manual/workstation-terminal.md) · [独立服双人回归](docs/guides/drone-p7.md)
+
 **v0.4.0** · [伴随无人机与 FPV 遥控](docs/manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
 
 ## 特色玩法与重点重制
