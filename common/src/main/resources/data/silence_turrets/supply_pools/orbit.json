@@ -1,0 +1,48 @@
+{
+  "title": "supply.silence_turrets.orbit",
+  "price": 16,
+  "pity": 12,
+  "requires": "unbound",
+  "entries": [
+    {
+      "item": "silence_turrets:repair_supplies",
+      "count": 12,
+      "weight": 45,
+      "rarity": 0,
+      "buy": 12,
+      "recycle": 0
+    },
+    {
+      "item": "silence_turrets:precision_components_2",
+      "count": 2,
+      "weight": 30,
+      "rarity": 1,
+      "buy": 56,
+      "recycle": 4
+    },
+    {
+      "item": "silence_turrets:dimension_relay",
+      "count": 1,
+      "weight": 15,
+      "rarity": 1,
+      "buy": 44,
+      "recycle": 8
+    },
+    {
+      "item": "silence_turrets:drone_station",
+      "count": 1,
+      "weight": 8,
+      "rarity": 2,
+      "buy": 80,
+      "recycle": 12
+    },
+    {
+      "item": "unbound:ship_frame",
+      "count": 1,
+      "weight": 2,
+      "rarity": 2,
+      "buy": 120,
+      "recycle": 0
+    }
+  ]
+}

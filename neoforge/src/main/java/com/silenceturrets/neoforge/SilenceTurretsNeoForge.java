@@ -56,6 +56,8 @@ import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.supply.SupplyPool;
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.network.WorkstationActionPayload;
@@ -557,6 +559,10 @@ public final class SilenceTurretsNeoForge {
             }
         });
         registrar.playToClient(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
+        registrar.playToClient(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM);
+        registrar.playToServer(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer player) ctx.enqueueWork(() -> SupplyShop.handle(payload, player));
+        });
         registrar.playToClient(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
         registrar.playToClient(RemoteScenePayload.TYPE, RemoteScenePayload.STREAM_CODEC);
@@ -607,6 +613,7 @@ public final class SilenceTurretsNeoForge {
     }
 
     private void onAddReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(SilenceTurrets.id("supply_pools"), new SupplyPool.Loader());
         event.addListener(SilenceTurrets.id("turret_definitions"), new TurretDefinitionReloadListener());
     }
 

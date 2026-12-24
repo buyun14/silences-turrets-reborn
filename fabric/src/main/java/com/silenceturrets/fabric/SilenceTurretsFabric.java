@@ -55,6 +55,8 @@ import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.supply.SupplyPool;
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.network.WorkstationActionPayload;
@@ -517,6 +519,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(DronePilotControlPayload.TYPE, DronePilotControlPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DronePilotInputPayload.TYPE, DronePilotInputPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM);
+        PayloadTypeRegistry.serverboundPlay().register(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM);
+        ServerPlayNetworking.registerGlobalReceiver(SupplyShop.Request.TYPE, (payload, context) ->
+                context.server().execute(() -> SupplyShop.handle(payload, context.player())));
         PayloadTypeRegistry.clientboundPlay().register(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(RemoteScenePayload.TYPE, RemoteScenePayload.STREAM_CODEC);
@@ -543,6 +549,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
     }
 
     private void registerReloadListener() {
+        ResourceLoader.get(PackType.SERVER_DATA)
+                .registerReloadListener(SilenceTurrets.id("supply_pools"), new SupplyPool.Loader());
         ResourceLoader.get(PackType.SERVER_DATA)
                 .registerReloadListener(SilenceTurrets.id("turret_definitions"),
                         new TurretDefinitionReloadListener());

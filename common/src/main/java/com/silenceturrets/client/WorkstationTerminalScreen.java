@@ -15,6 +15,7 @@ import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.ClientTechCache;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.supply.SupplyShop;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,30 @@ public class WorkstationTerminalScreen extends Screen {
         rebuildTabWidgets();
     }
 
+    private boolean supplies;
+    private SupplyShop.Page page;
+    private long revealStart;
+
+    public static void receiveSupply(SupplyShop.Page update) {
+        if (Minecraft.getInstance().gui.screen() instanceof WorkstationTerminalScreen s
+                && s.supplies && s.workstationPos.equals(update.pos())) {
+            s.page = update;
+            s.revealStart = Util.getMillis();
+            s.rebuildTabWidgets();
+        }
+    }
+
+    private void request(int action, int index) {
+        Services.PLATFORM.sendToServer(new SupplyShop.Request(workstationPos, page == null ? 0 : page.token(), action, index));
+    }
+
+    private static Component supply(String key, Object... args) {
+        return Component.translatable("supply.silence_turrets." + key, args);
+    }
+
     private void switchTab(int tab) {
+        supplies = false;
+        page = null;
         this.activeTab = tab;
         rebuildTabWidgets();
     }
@@ -182,6 +206,16 @@ public class WorkstationTerminalScreen extends Screen {
     }
 
     private void buildShopWidgets(int x, int y) {
+        if (supplies) {
+            buildSupplyWidgets(x, y);
+            return;
+        }
+        addRenderableWidget(new TacticalButton(x + 72, y + 204, 180, 13, supply("open"), TurretUiTheme.ACCENT_GOLD, () -> {
+            supplies = true;
+            page = null;
+            rebuildTabWidgets();
+            request(SupplyShop.OPEN, 0);
+        }));
         // 3 coin exchanges (top)
         for (int i = 0; i < 3; i++) {
             final int idx = i;
@@ -209,6 +243,31 @@ public class WorkstationTerminalScreen extends Screen {
                 () -> false,
                 () -> sendWorkstationAction(WorkstationActionPayload.CAT_SHOP, 4)
         ));
+    }
+
+    private void buildSupplyWidgets(int x, int y) {
+        int gold = TurretUiTheme.ACCENT_GOLD;
+        int cyan = TurretUiTheme.ACCENT_CYAN;
+        addRenderableWidget(new TacticalButton(x+9, y+44, 47, 15, supply("back"), cyan,
+                () -> switchTab(OpenTerminalPayload.TAB_SHOP)));
+        if (page == null || page.pool().isEmpty()) return;
+        var pool = page.pool().get();
+        addRenderableWidget(new TacticalButton(x+61, y+44, 18, 15, Component.literal("<"), gold, () -> request(SupplyShop.PREV, 0)));
+        addRenderableWidget(new TacticalButton(x+296, y+44, 18, 15, Component.literal(">"), gold, () -> request(SupplyShop.NEXT, 0)));
+        for (int i = 0; i < pool.entries().size(); i++) {
+            int row = i;
+            var entry = pool.entries().get(i);
+            if (entry.buy() > 0) addRenderableWidget(new TacticalButton(x+200, y+63+i*17, 55, 15,
+                    supply("buy", entry.buy()), gold, () -> request(SupplyShop.BUY, row)));
+            if (entry.recycle() > 0) addRenderableWidget(new TacticalButton(x+258, y+63+i*17, 56, 15,
+                    supply("sell", entry.recycle()), cyan, () -> request(SupplyShop.RECYCLE, row)));
+        }
+        addRenderableWidget(new TacticalButton(x+9, y+197, 94, 16, supply("one", pool.price()), gold,
+                () -> request(SupplyShop.SINGLE, 0)));
+        addRenderableWidget(new TacticalButton(x+106, y+197, 102, 16, supply("ten", pool.price()*10), gold,
+                () -> request(SupplyShop.TEN, 0)));
+        if (!page.rewards().isEmpty()) addRenderableWidget(new TacticalButton(x+243, y+197, 71, 16,
+                supply("skip"), cyan, () -> revealStart = 0));
     }
 
     private void buildMaintenanceWidgets(int x, int y) {
@@ -470,7 +529,53 @@ public class WorkstationTerminalScreen extends Screen {
         }
     }
 
+    private void renderSupply(GuiGraphicsExtractor g, int x, int y) {
+        int white = TurretUiTheme.TEXT_PRIMARY;
+        int gold = TurretUiTheme.ACCENT_GOLD;
+        int cyan = TurretUiTheme.ACCENT_CYAN;
+        if (page == null || page.pool().isEmpty()) {
+            g.text(font, supply(page == null ? "loading" : "empty"), x+85, y+48, white, false);
+            return;
+        }
+        var pool = page.pool().get();
+        String name = page.number() + "/" + page.pages() + "  " + Component.translatable(pool.title()).getString();
+        g.text(font, font.plainSubstrByWidth(name, 136), x+85, y+48, gold, false);
+        g.text(font, supply("coins", countPlayerItem(ModContent.COIN.get())), x+223, y+48, white, false);
+        boolean forced = page.misses() >= pool.pity()-1;
+        for (int i=0; i<pool.entries().size(); i++) {
+            var entry = pool.entries().get(i);
+            var stack = entry.stack();
+            int yy = y+62+i*17;
+            int color = entry.rarity()==2 ? gold : entry.rarity()==1 ? cyan : white;
+            int weight = forced && entry.rarity()!=2 ? 0 : entry.weight();
+            String odds = entry.weight()==0 ? "—" : String.format(java.util.Locale.ROOT, "%.2f%%", 100.0*weight/pool.total(forced));
+            g.item(stack, x+10, yy);
+            g.text(font, font.plainSubstrByWidth(stack.getHoverName().getString(), 100), x+29, yy+4, color, false);
+            g.text(font, "×"+entry.count(), x+130, yy+4, color, false);
+            g.text(font, odds, x+197-font.width(odds), yy+4, color, false);
+        }
+        TurretUiPrimitives.drawDivider(g, x+9, y+165, PANEL_W-18);
+        g.text(font, supply("pity", pool.pity()-page.misses()), x+10, y+169, gold, false);
+        if (!page.status().isEmpty()) g.text(font, supply(page.status()), x+158, y+169, cyan, false);
+        if (page.rewards().isEmpty()) {
+            g.text(font, supply("hint"), x+10, y+183, TurretUiTheme.TEXT_SECONDARY, false);
+        } else {
+            long shown = !TurretConfig.enableGuiAnimations() || revealStart == 0 ? 10 : 1+(Util.getMillis()-revealStart)/120;
+            for (int i=0; i<Math.min(shown, page.rewards().size()); i++) {
+                var e = pool.entries().get(page.rewards().get(i));
+                int left = x+10+30*i;
+                g.item(e.stack(), left, y+179);
+                if (e.count()>1) g.text(font, "×"+e.count(), left+16, y+184, white, false);
+                if (e.rarity()==2) g.fill(left, y+195, left+16, y+196, gold);
+            }
+        }
+    }
+
     private void renderShopTab(GuiGraphicsExtractor g, int x, int y) {
+        if (supplies) {
+            renderSupply(g, x, y);
+            return;
+        }
         Item[] icons = {Items.DIAMOND, Items.GOLD_INGOT, ModContent.POWER_CHIP_1.get()};
         String[] labels = {
                 "gui.silence_turrets.terminal.shop.diamond",
