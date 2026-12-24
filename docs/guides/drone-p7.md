@@ -16,6 +16,14 @@ Fabric 首次离线启动未找到 Loom 要求的旧索引。复测使用同一 
 
 NeoForge 和 Fabric 的 JAR 分别包含 249 和 248 个模组类，与各自的编译输出清单一致，未打入测试入口。两份 JAR 的 SHA-256 均与 P6 相同，P7 只补测试、示例和交付资料。单项兼容测试是服务端启动与数据包检查，没有单独验证每一项联动玩法。
 
+## Alpha 1 发布前补测
+
+合入防御战扩展接口和可选 Fzzy Config 后，分别在 NeoForge 与 Fabric 启动客户端并新建世界。两端测试均从战术终端打开 Fzzy 的 ConfigScreen，读取 2.5 倍水平灵敏度、水平反转、450 毫秒长按和关闭动画的配置，完成十连并核对余额。未安装 Fzzy 的 NeoForge 客户端也通过军需回归。
+
+- NeoForge 使用 Fzzy Config 0.7.7+fix3+26.3+neoforge 和 KotlinLangForge 2.20.2。自动化测试目录关闭 NeoForge 启动警告页，以免旧版 logoFile 元数据提示挡住标题页。
+- Fabric 使用 Fzzy Config 0.7.7+fix3+26.3 和 Fabric Language Kotlin 1.14.4。
+- P7 双人结果来自合并前的构建。尚未用 FusionWorld 实际触发增援、捕获和清场，也未自动化验证在设置界面逐项修改并保存。
+
 ## 覆盖范围
 
 - NeoForge 26.3.0.119 的独立服务端和两名客户端分别运行在三个 JVM 中。纯 Turrets 与 Unbound 0.18.2、GeckoLib 5.5.7、Mekanism 10.8.0.homebaked 组合各跑一轮。驾驶员在下界，观察者和驻守机在主世界。
