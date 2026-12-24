@@ -1,6 +1,7 @@
 package com.silenceturrets.block;
 
 import com.silenceturrets.api.TurretFaction;
+import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.block.entity.ArmoryLogisticsBlockEntity;
 import com.silenceturrets.drone.item.CompanionDroneItem;
 import com.silenceturrets.item.TurretPlacerItem;
@@ -139,6 +140,8 @@ public class ArmoryLogisticsBlock extends BaseEntityBlock {
         if (repairFaction != null) {
             if (level instanceof ServerLevel serverLevel) {
                 Item repairMat = repairFaction.repairIngot();
+                if (stack.getItem() instanceof CompanionDroneItem && countItem(player, ModContent.REPAIR_SUPPLIES.get()) > 0)
+                    repairMat = ModContent.REPAIR_SUPPLIES.get();
                 if (!player.getAbilities().instabuild && countItem(player, repairMat) < 1) {
                     TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                             Component.translatable("message.silence_turrets.need_repair_ingot",

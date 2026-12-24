@@ -92,7 +92,8 @@ public final class EngagementSmoke {
                 check(guest != owner, "two players");
                 level.getGameRules().set(GameRules.PVP,true,server);
                 BlockPos base = owner.blockPosition().above(12);
-                for (int x=-3;x<=8;x++) for(int z=-3;z<=3;z++)
+                // Several accepted hits knock both clients away from their starting blocks.
+                for (int x=-14;x<=18;x++) for(int z=-7;z<=7;z++)
                     level.setBlockAndUpdate(base.offset(x,-1,z),Blocks.STONE.defaultBlockState());
                 owner.teleportTo(base.getX()+.5,base.getY(),base.getZ()+.5);
                 guest.teleportTo(base.getX()+4.5,base.getY(),base.getZ()+.5);
@@ -136,7 +137,7 @@ public final class EngagementSmoke {
             }
             case 95 -> {
                 check(guest.getHealth()==20,"pvp revoked");
-                check(owner.hurtServer(level,hit,2),"third damage");
+                check(owner.hurtServer(level,hit,2),"third damage "+owner.position());
             }
             case 115 -> {
                 check(guest.getHealth()<20,"drone response");

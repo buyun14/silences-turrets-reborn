@@ -10,6 +10,9 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.MinecraftServer;
 
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+
 public final class SignalStation {
     static final Codec<SignalStation> CODEC = RecordCodecBuilder.create(i -> i.group(
             GlobalPos.CODEC.fieldOf("at").forGetter(n -> n.at),
@@ -18,9 +21,16 @@ public final class SignalStation {
             Codec.BOOL.fieldOf("module").forGetter(n -> n.module),
             GlobalPos.CODEC.optionalFieldOf("peer").forGetter(n -> Optional.ofNullable(n.peer)),
             Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("rights").forGetter(n -> Map.copyOf(n.rights)),
-            Codec.LONG.fieldOf("lastOnline").forGetter(n -> n.lastOnline)
+            Codec.LONG.fieldOf("lastOnline").forGetter(n -> n.lastOnline),
+            ItemStack.OPTIONAL_CODEC.optionalFieldOf("stock", ItemStack.EMPTY).forGetter(n -> n.stock.getItem(0).copy())
     ).apply(i, SignalStation::new));
 
+    final SimpleContainer stock = new SimpleContainer(1) {
+        @Override public void setChanged() {
+            super.setChanged();
+            dirty.run();
+        }
+    };
     public final GlobalPos at;
     public final UUID owner;
     final Map<String,Integer> rights;
@@ -31,7 +41,8 @@ public final class SignalStation {
     private Runnable dirty = () -> {};
 
     SignalStation(GlobalPos at, UUID owner, int energy, boolean module, Optional<GlobalPos> peer,
-                  Map<String,Integer> rights, long lastOnline) {
+                  Map<String,Integer> rights, long lastOnline, ItemStack saved) {
+        stock.setItem(0, saved);
         this.at = at;
         this.owner = owner;
         this.energy = Math.max(0, energy);

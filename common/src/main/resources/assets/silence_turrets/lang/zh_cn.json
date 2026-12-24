@@ -1,4 +1,7 @@
 {
+  "item.silence_turrets.repair_supplies": "通用维修物资",
+  "station.silence_turrets.stock": "维修库存 %s × %s",
+  "station.silence_turrets.cargo": "医疗机已用 %s / %s 格",
   "block.silence_turrets.drone_station": "无人机信号基站",
   "item.silence_turrets.dimension_relay": "跨维度通信模块",
   "station.silence_turrets.status": "%s · %s/%s FE · %s FE/秒 · %s 架驻守机 · 计费区块 %s · 半径 %s 格",

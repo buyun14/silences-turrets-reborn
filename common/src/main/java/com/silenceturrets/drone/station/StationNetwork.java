@@ -45,10 +45,12 @@ public final class StationNetwork extends SavedData {
     }
     private static final Codec<StationNetwork> CODEC = RecordCodecBuilder.create(i -> i.group(
             SignalStation.CODEC.listOf().fieldOf("stations").forGetter(n -> List.copyOf(n.nodes.values())),
-            Hold.CODEC.listOf().fieldOf("holds").forGetter(n -> List.copyOf(n.holds.values()))
+            Hold.CODEC.listOf().fieldOf("holds").forGetter(n -> List.copyOf(n.holds.values())),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("maintenance", Map.of())
+                    .forGetter(n -> Map.copyOf(n.maintenance))
     ).apply(i, StationNetwork::new));
     private static final SavedDataType<StationNetwork> TYPE = new SavedDataType<>(
-            SilenceTurrets.id("drone_stations_v1"), () -> new StationNetwork(List.of(), List.of()), CODEC, null);
+            SilenceTurrets.id("drone_stations_v1"), () -> new StationNetwork(List.of(), List.of(), Map.of()), CODEC, null);
 
     public static TicketType ticket() {
         return new TicketType(60, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE);
@@ -68,7 +70,19 @@ public final class StationNetwork extends SavedData {
 
     public ShipGuard guard() { return guard; }
 
-    private StationNetwork(List<SignalStation> stations, List<Hold> saved) {
+    private final Map<UUID,Integer> maintenance;
+    static final int BACKPACK = 1, CONVERT = 2, DISABLE_RESCUE = 4, FIELD = 8;
+
+    boolean enabled(UUID owner, int flag) { return (maintenance.getOrDefault(owner, 0) & flag) != 0; }
+
+    void option(UUID owner, int flag, boolean on) {
+        int mask = maintenance.getOrDefault(owner, 0);
+        maintenance.put(owner, on ? mask | flag : mask & ~flag);
+        setDirty();
+    }
+
+    private StationNetwork(List<SignalStation> stations, List<Hold> saved, Map<UUID,Integer> preferences) {
+        maintenance = new HashMap<>(preferences);
         for (var node : stations) {
             nodes.put(node.at, node);
             node.attach(this::setDirty);
@@ -89,7 +103,7 @@ public final class StationNetwork extends SavedData {
 
     SignalStation place(ServerLevel level, BlockPos pos, UUID owner) {
         var key = GlobalPos.of(level.dimension(), pos.immutable());
-        var node = new SignalStation(key, owner, 0, false, Optional.empty(), Map.of(), System.currentTimeMillis());
+        var node = new SignalStation(key, owner, 0, false, Optional.empty(), Map.of(), System.currentTimeMillis(), net.minecraft.world.item.ItemStack.EMPTY);
         node.attach(this::setDirty);
         nodes.put(key, node);
         setDirty();
@@ -150,6 +164,21 @@ public final class StationNetwork extends SavedData {
                     && authorized(server, peer, user, right)) return true;
         }
         return false;
+    }
+
+    final FieldRepair repairs = new FieldRepair();
+
+    List<SignalStation> suppliers(MinecraftServer server, UUID owner, GlobalPos at) {
+        var result = new ArrayList<SignalStation>();
+        boolean gps = satellite(server, owner, at);
+        for (var n : nodes.values()) {
+            if (!n.running || n.stock.isEmpty() || !authorized(server, n, owner, StationAccess.Right.SUPPLY)) continue;
+            var peer = nodes.get(n.peer);
+            if (covers(n, at) || gps && n.module || n.linked && peer != null && peer.linked
+                    && peer.running && covers(peer, at) && authorized(server, peer, owner, StationAccess.Right.SUPPLY))
+                result.add(n);
+        }
+        return result;
     }
 
     private boolean authorized(MinecraftServer server, SignalStation n, UUID id, StationAccess.Right right) {

@@ -1,4 +1,7 @@
 {
+  "item.silence_turrets.repair_supplies": "Repair Supplies",
+  "station.silence_turrets.stock": "Repair stock %s × %s",
+  "station.silence_turrets.cargo": "Medic cargo %s / %s",
   "block.silence_turrets.drone_station": "Drone Signal Station",
   "item.silence_turrets.dimension_relay": "Interdimensional Relay",
   "station.silence_turrets.status": "%s | %s/%s FE | %s FE/s | %s drones | %s charged chunks | range %s",

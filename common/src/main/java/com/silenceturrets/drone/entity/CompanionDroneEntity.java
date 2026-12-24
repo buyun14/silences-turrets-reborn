@@ -9,6 +9,7 @@ import com.silenceturrets.drone.DroneDefinition;
 import com.silenceturrets.drone.DroneFormation;
 import com.silenceturrets.drone.DroneTransit;
 import com.silenceturrets.drone.station.StationNetwork;
+import com.silenceturrets.drone.station.FieldRepair;
 import com.silenceturrets.drone.station.Retaliation;
 import com.silenceturrets.drone.DroneDefinitions;
 import com.silenceturrets.drone.DroneLoadoutData;
@@ -188,6 +189,11 @@ public class CompanionDroneEntity extends MechanicalMob {
     private int laserLockTargetId = -1;
     private int laserLockTicks = 0;
     private int outOfCombatTicks = 0;
+    private int lastFieldHit = -100;
+
+    public boolean needsFieldRepair() {
+        return isAlive() && tickCount - lastFieldHit <= 80 && getHealth() < getMaxHealth();
+    }
     private int shieldPulseTicks = 0;
     private int orphanedTicks = 0;
     private int secondaryCooldown = 0;
@@ -315,6 +321,8 @@ public class CompanionDroneEntity extends MechanicalMob {
     public float getMiningProgress() {
         return Mth.clamp(miningProgress, 0.0F, 1.0F);
     }
+
+    public SimpleContainer repairCargo() { return cargoInventory; }
 
     public int getCargoCapacity() {
         return DronePilotProfile.forDefinition(getDefinition()).cargoSlots();
@@ -529,6 +537,9 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         // A foreign owner pauses AI until the whole pod can move at level tick end.
         ServerPlayer owner = ownerUuid != null ? serverLevel.getServer().getPlayerList().getPlayer(ownerUuid) : null;
+        if (owner != null && owner.isAlive() && getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE
+                && !DronePilotManager.isPodPiloted(podId))
+            FieldRepair.tick(serverLevel, this, owner);
         if (getOrder() == DroneOrder.HOLD_POSITION && !DronePilotManager.isPodPiloted(podId)) {
             var net = StationNetwork.get(serverLevel.getServer());
             if (tickCount <= 2 || tickCount % 20 == 0 || orphanedTicks == 0 && (owner == null || owner.level() != serverLevel))
@@ -2420,6 +2431,12 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         ItemStack held = player.getItemInHand(hand);
         if (player instanceof ServerPlayer sp && this.level() instanceof ServerLevel serverLevel) {
+            if (getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE && FieldRepair.accepts(held)) {
+                if (player.isShiftKeyDown()) unloadCargo(serverLevel, sp, true);
+                else addToCargo(held);
+                sp.sendSystemMessage(Component.translatable("station.silence_turrets.cargo", getCargoUsedSlots(), getCargoCapacity()));
+                return InteractionResult.SUCCESS;
+            }
             // 1. Shift + Empty Hand => Lossless Recall!
             if (player.isShiftKeyDown() && held.isEmpty()) {
                 CompanionDroneManager.recallPod(serverLevel, this, sp, false);
@@ -2513,6 +2530,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             boolean accepted = super.hurtServer(level, source, amount);
             if (accepted && before > getHealth()) {
                 outOfCombatTicks = 0;
+                lastFieldHit = tickCount;
                 Retaliation.hit(level, ownerUuid, source, before - getHealth());
                 if (!isAlive() && !isRemoved() && !recalling)
                     CompanionDroneManager.recallPod(level, this, level.getServer().getPlayerList().getPlayer(ownerUuid), true);
@@ -2523,6 +2541,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             return false;
         }
         this.outOfCombatTicks = 0;
+        lastFieldHit = tickCount;
         // Light-burden zero-loss protection: instead of dying permanently, pack as damaged item!
         if (this.getHealth() - amount <= 0.0F && !recalling) {
             ServerPlayer owner = ownerUuid != null ? level.getServer().getPlayerList().getPlayer(ownerUuid) : null;

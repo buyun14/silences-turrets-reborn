@@ -73,6 +73,7 @@ public final class ModContent {
     public static Supplier<com.silenceturrets.drone.station.StationBlock> DRONE_STATION;
     public static Supplier<net.minecraft.server.level.TicketType> DRONE_TICKET;
     public static Supplier<Item> DIMENSION_RELAY;
+    public static Supplier<Item> REPAIR_SUPPLIES;
     public static Supplier<TeslaTowerBlock> TESLA_TOWER_BLOCK;
     public static Supplier<TrapCopperBulbBlock> TRAP_COPPER_BULB_BLOCK;
     public static Supplier<Block> BLAZE_CATALYST_BLOCK;

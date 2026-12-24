@@ -202,7 +202,7 @@ public final class DroneFpvHud {
             Component cargoTitle = Component.translatable("hud.silence_turrets.fpv.cargo_title",
                     state.cargoUsedSlots(), state.cargoMaxSlots());
             g.text(font, cargoTitle, cxPanel + 7, cyPanel + 5, TurretUiTheme.TEXT_PRIMARY, false);
-            String tierBadge = state.miningTier() >= 3 ? "T3" : "T2";
+            String tierBadge = state.miningTier() == 0 ? "+" : state.miningTier() >= 3 ? "T3" : "T2";
             g.text(font, tierBadge, cxPanel + cw - 7 - font.width(tierBadge), cyPanel + 5, cargoAccent, false);
             float fillRatio = state.cargoUsedSlots() / (float) Math.max(1, state.cargoMaxSlots());
             TurretUiPrimitives.drawSegmentedGauge(g, cxPanel + 7, cyPanel + 17, cw - 14, 5, 12,

@@ -229,6 +229,7 @@ public final class SilenceTurretsNeoForge {
         ModContent.DRONE_STATION = station;
         ITEMS.registerSimpleBlockItem("drone_station", station);
         ModContent.DIMENSION_RELAY = ITEMS.registerItem("dimension_relay", Item::new);
+        ModContent.REPAIR_SUPPLIES = ITEMS.registerItem("repair_supplies", Item::new);
         ITEMS.registerSimpleBlockItem("tesla_electric_tower", teslaTower);
         ITEMS.registerSimpleBlockItem("trap_copper_bulb", trapBulb);
         ITEMS.registerItem("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst.get(), p.useBlockDescriptionPrefix()));

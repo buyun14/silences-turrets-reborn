@@ -243,6 +243,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ModContent.DRONE_STATION = () -> station;
         simpleBlockItem("drone_station", station);
         ModContent.DIMENSION_RELAY = supplier(item("dimension_relay", Item::new));
+        ModContent.REPAIR_SUPPLIES = supplier(item("repair_supplies", Item::new));
         simpleBlockItem("tesla_electric_tower", teslaTower);
         simpleBlockItem("trap_copper_bulb", trapBulb);
         item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p.useBlockDescriptionPrefix()));

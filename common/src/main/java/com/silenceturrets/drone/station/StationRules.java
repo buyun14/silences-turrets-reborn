@@ -12,7 +12,9 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                            int sceneRadius, int sceneInterval, int sceneRefresh, int sceneKiB,
                            int satelliteLimit, int orbitRadius, int orbitAltitude, int shipCriticalPercent,
                            int shipWarningTicks, int escortRange, int torpedoRadius, int focusTicks,
-                           int scoutRadius, int scoutInterval, int retaliationTicks, int retaliationCap, boolean machinePvp) {
+                           int scoutRadius, int scoutInterval, int retaliationTicks, int retaliationCap, boolean machinePvp,
+                           int repairRadius, int repairInterval, int repairPoints, int freePercent, int reserve,
+                           boolean rescue) {
     static StationRules load(MinecraftServer server) {
         var file = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/silence_turrets-stations.properties");
         var props = new Properties();
@@ -25,6 +27,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 Files.createDirectories(file.getParent());
                 try (var out = Files.newBufferedWriter(file)) {
                     props.store(out, "Drone station. Restart after changes. Energy in FE, rates per second, range in blocks.\n"
+                            + "Repair radius in blocks (0 disables), interval in ticks, hull points per unit, free damage threshold in percent. Reserve per item per inventory. Auto rescue requires original parts.\n"
                             + "Retaliation duration in ticks (0 disables), damage cap per hit. machinePvp enables hostile player damage to owned machines.\n"
                             + "Ship critical hull in percent. Escort, torpedo and scout distances in blocks (0 disables). Warning, focus and scout intervals in ticks.\n"
                             + "Satellite limit per owner. Orbit radius and altitude in blocks. Set limit or radius to 0 to disable.\n"
@@ -49,6 +52,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
     }
 
     static StationRules read(Properties p) {
+        p.putIfAbsent("autoRescue", "true");
         p.putIfAbsent("machinePvp", "false");
         return new StationRules(number(p,"capacity",200000,1,1000000000), number(p,"range",96,1,1024),
                 number(p,"idleCost",1,0,100000), number(p,"perDroneCost",4,0,100000),
@@ -64,7 +68,10 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 number(p,"torpedoRadius",12,0,48), number(p,"focusTicks",140,0,1200),
                 number(p,"scoutRadius",32,0,96), number(p,"scoutInterval",100,20,1200),
                 number(p,"retaliationTicks",200,0,1200), number(p,"retaliationCap",4,1,100),
-                Boolean.parseBoolean(p.getProperty("machinePvp").trim()));
+                Boolean.parseBoolean(p.getProperty("machinePvp").trim()),
+                number(p,"repairRadius",16,0,64), number(p,"repairInterval",60,1,12000),
+                number(p,"repairPoints",12,1,100000), number(p,"freeDamagePercent",5,0,100),
+                number(p,"repairReserve",0,0,999), Boolean.parseBoolean(p.getProperty("autoRescue").trim()));
     }
 
     boolean awake(long lastSeen, long now, boolean online) {

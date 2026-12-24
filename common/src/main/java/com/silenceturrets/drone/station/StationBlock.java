@@ -56,6 +56,7 @@ public final class StationBlock extends Block {
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
         super.affectNeighborsAfterRemoval(state, level, pos, moved);
         SignalStation old = StationNetwork.get(level.getServer()).remove(level, pos);
+        if (old != null) popResource(level, pos, old.stock.removeItemNoUpdate(0));
         if (old != null && old.module) popResource(level, pos, new ItemStack(ModContent.DIMENSION_RELAY.get()));
     }
 
@@ -127,7 +128,23 @@ public final class StationBlock extends Block {
                     .then(Commands.argument("z", IntegerArgumentType.integer(-30000000, 30000000))
                         .executes(ctx -> scout(ctx.getSource(), new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
                                 0, IntegerArgumentType.getInteger(ctx, "z")))))));
-        for (String action : new String[]{"pair", "unlink", "remove_module"}) {
+        for (String name : new String[]{"backpack", "convert", "rescue", "field"}) {
+            root.then(Commands.literal(name).then(Commands.argument("enabled", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+                    .executes(ctx -> {
+                        var p = ctx.getSource().getPlayerOrException();
+                        boolean on = com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "enabled");
+                        int flag = switch (name) {
+                            case "backpack" -> StationNetwork.BACKPACK;
+                            case "convert" -> StationNetwork.CONVERT;
+                            case "field" -> StationNetwork.FIELD;
+                            default -> StationNetwork.DISABLE_RESCUE;
+                        };
+                        StationNetwork.get(ctx.getSource().getServer()).option(p.getUUID(), flag, name.equals("rescue") != on);
+                        p.sendSystemMessage(message("updated"));
+                        return 1;
+                    })));
+        }
+        for (String action : new String[]{"stock", "deposit", "withdraw", "pair", "unlink", "remove_module"}) {
             root.then(Commands.literal(action).executes(ctx -> run(ctx.getSource(), action, "", null)));
         }
         for (String action : new String[]{"allow", "deny", "clear"}) {
@@ -161,6 +178,20 @@ public final class StationBlock extends Block {
         UUID user = player.getUUID();
         if (n == null || !n.allows(server, user, StationAccess.Right.MANAGE)) return fail(player);
         if (right == null) {
+            if (action.equals("stock") || action.equals("deposit") || action.equals("withdraw")) {
+                if (!n.owner.equals(user)) return fail(player);
+                var held = player.getMainHandItem();
+                if (action.equals("deposit")) {
+                    if (!FieldRepair.accepts(held) || !n.stock.canAddItem(held)) return fail(player);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, n.stock.addItem(held.copy()));
+                } else if (action.equals("withdraw")) {
+                    var stored = n.stock.removeItem(0, n.stock.getMaxStackSize());
+                    if (!stored.isEmpty() && !player.getInventory().add(stored)) player.spawnAtLocation(level, stored, .3F);
+                }
+                var stack = n.stock.getItem(0);
+                player.sendSystemMessage(message("stock", stack.getHoverName(), stack.getCount()));
+                return 1;
+            }
             if (action.equals("pair")) {
                 String result = net.pair(server, user, n);
                 player.sendSystemMessage(message(result));
