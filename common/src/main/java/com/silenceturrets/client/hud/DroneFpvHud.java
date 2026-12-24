@@ -49,6 +49,21 @@ public final class DroneFpvHud {
         long now = Util.getMillis();
 
         int accent = 0xFF000000 | def.accentRgb();
+        var controls = ClientDronePilotManager.controls;
+        if (controls != null) {
+            for (int i = 0; i < 4; i++) {
+                if (!controls.wheel && i != controls.mode.ordinal()) continue;
+                String label = Component.translatable("flight.silence_turrets." + i).getString();
+                if (i == 3 && controls.mode.ordinal() == 3 && !controls.wheel)
+                    label += "  " + Math.round(state.flight().throttle() * 50) + "%";
+                int x = w / 2 + (controls.wheel ? (i == 1 ? 58 : i == 3 ? -58 : 0) : 0);
+                int y = controls.wheel ? h / 2 + (i == 0 ? -40 : i == 2 ? 40 : 0) : h - 54;
+                int half = font.width(label) / 2;
+                boolean selected = controls.wheel && controls.selected() == i;
+                g.fill(x - half - 5, y - 4, x + half + 5, y + 12, selected ? accent : 0xBB101827);
+                g.text(font, label, x - half, y, selected ? 0xFF101827 : 0xFFFFFFFF, false);
+            }
+        }
         boolean bodyDanger = state.bodyDangerTicks() > 0;
         boolean signalWeak = state.signalRatio() > 0.82F || state.outOfRangeTicks() > 0;
 
@@ -148,7 +163,7 @@ public final class DroneFpvHud {
         g.fill(cx, cy, cx + 1, cy + 1, TurretUiTheme.TEXT_PRIMARY);
 
         // Live optical rangefinder distance readout under reticle
-        Vec3 eye = drone.position().add(0.0, 0.34, 0.0);
+        Vec3 eye = ClientDronePilotManager.prediction.position().add(0.0, 0.34, 0.0);
         Vec3 look = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
         BlockHitResult bhr = mc.level.clip(new ClipContext(eye, eye.add(look.scale(64.0)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, drone));

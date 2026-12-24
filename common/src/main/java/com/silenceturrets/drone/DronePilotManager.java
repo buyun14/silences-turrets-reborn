@@ -46,9 +46,35 @@ public final class DronePilotManager {
         public UUID podUuid;
         public int channelIndex;
         public int channelCount;
-        public float forward;
-        public float strafe;
-        public float vertical;
+        public final long token = java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        public int sequence, ack, step, loss;
+        public float roll, throttle = 1, tickMs = 50;
+        public Flight.Mode mode = Flight.Mode.SPORT;
+        public boolean hover, recovering;
+        private long receivedNs = System.nanoTime(), previousStepNs;
+        public int forward, strafe, vertical;
+
+        public Flight.Input beginStep() {
+            long now = System.nanoTime();
+            if (previousStepNs != 0) {
+                float elapsed = Math.clamp((now - previousStepNs) / 1_000_000f, 25f, 250f);
+                tickMs += (elapsed - tickMs) * 0.15f;
+            }
+            previousStepNs = now;
+            step++;
+            ack = sequence;
+            loss = Flight.lossStage((now - receivedNs) / 1_000_000);
+            if (loss > 0) {
+                primaryHeld = secondaryHeld = sprintBoost = false;
+                forward = strafe = vertical = 0;
+            }
+            if (loss >= 2) {
+                pitch *= 0.65f;
+                roll *= 0.65f;
+            }
+            return new Flight.Input(mode, new Flight.Pose(yaw, pitch, roll), forward, strafe, vertical,
+                    sprintBoost, hover || loss >= 2, recovering || loss == 1);
+        }
         public float yaw;
         public float pitch;
         public boolean primaryHeld;
@@ -237,6 +263,11 @@ public final class DronePilotManager {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        if (payload.action() != DronePilotControlPayload.ACTION_CONNECT) {
+            PilotSession current = SESSIONS_BY_PLAYER.get(player.getUUID());
+            if (current == null || current.token != payload.session()
+                    || Flight.lossStage((System.nanoTime() - current.receivedNs) / 1_000_000) == 3) return;
+        }
         switch (payload.action()) {
             case DronePilotControlPayload.ACTION_CONNECT -> connectOrCycle(player, false);
             case DronePilotControlPayload.ACTION_DISCONNECT_HOLD ->
@@ -308,15 +339,25 @@ public final class DronePilotManager {
         if (!(entity instanceof CompanionDroneEntity drone) || drone.getId() != payload.droneEntityId() || !drone.isAlive()) {
             return;
         }
+        if (payload.session() != session.token || payload.sequence() <= session.sequence
+                || payload.mode() < 0 || payload.mode() >= Flight.Mode.values().length
+                || !Float.isFinite(payload.yaw()) || !Float.isFinite(payload.pitch()) || !Float.isFinite(payload.roll())) return;
+        // Decode time excludes main-thread queueing. A late packet cannot resurrect an expired link.
+        if (Flight.lossStage((payload.receivedNs() - session.receivedNs) / 1_000_000) == 3) {
+            disconnect(player, false, DronePilotStatePayload.NOTICE_SIGNAL_LOST);
+            return;
+        }
+        session.receivedNs = payload.receivedNs();
+        session.sequence = payload.sequence();
+        session.mode = Flight.Mode.values()[payload.mode()];
+        session.roll = Mth.wrapDegrees(payload.roll());
+        session.recovering = (payload.flags() & DronePilotInputPayload.RECOVERING) != 0;
+        session.hover = (payload.flags() & DronePilotInputPayload.HOVER) != 0;
         session.forward = Mth.clamp(payload.forward(), -1, 1);
         session.strafe = Mth.clamp(payload.strafe(), -1, 1);
         session.vertical = Mth.clamp(payload.vertical(), -1, 1);
-        if (Float.isFinite(payload.yaw())) {
-            session.yaw = payload.yaw();
-        }
-        if (Float.isFinite(payload.pitch())) {
-            session.pitch = Mth.clamp(payload.pitch(), -85.0F, 85.0F);
-        }
+        session.yaw = Mth.wrapDegrees(payload.yaw());
+        session.pitch = Mth.clamp(payload.pitch(), -90f, 90f);
         session.primaryHeld = payload.primaryFire();
         session.secondaryHeld = payload.secondaryHold();
         session.sprintBoost = payload.boost();
@@ -397,6 +438,10 @@ public final class DronePilotManager {
                 continue;
             }
 
+            if (Flight.lossStage((System.nanoTime() - session.receivedNs) / 1_000_000) == 3) {
+                disconnect(owner, false, DronePilotStatePayload.NOTICE_SIGNAL_LOST);
+                continue;
+            }
             if (session.bodyDangerTicks > 0) {
                 session.bodyDangerTicks--;
             }
@@ -422,8 +467,8 @@ public final class DronePilotManager {
                 int chCount = Math.max(1, CompanionDroneManager.countActivePods(owner.getUUID()));
                 session.channelCount = chCount;
                 session.channelIndex = Math.min(session.channelIndex, chCount - 1);
-                sendTelemetry(level, owner, drone, session, DronePilotStatePayload.NOTICE_NONE);
             }
+            sendTelemetry(level, owner, drone, session, DronePilotStatePayload.NOTICE_NONE);
         }
     }
 
@@ -450,7 +495,11 @@ public final class DronePilotManager {
                 drone.getCargoTotalItems(),
                 drone.getMiningProgress(),
                 drone.getEffectiveMiningTier(level),
-                drone.getSpecialCooldownRatio()
+                drone.getSpecialCooldownRatio(),
+                new com.silenceturrets.network.FlightSnapshot(session.token, session.step, session.ack,
+                        drone.position(), drone.getDeltaMovement(), session.throttle, session.tickMs, session.loss,
+                        new Flight.Pose(session.yaw, session.pitch, session.roll), session.mode.ordinal(),
+                        session.recovering, profile.maxSpeed(), profile.accel())
         ));
     }
 

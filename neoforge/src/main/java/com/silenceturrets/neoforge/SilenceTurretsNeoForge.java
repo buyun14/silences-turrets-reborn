@@ -154,6 +154,8 @@ public final class SilenceTurretsNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(this::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
+                CompanionDroneManager.clearServer());
         NeoForge.EVENT_BUS.addListener(this::onLivingDamagePost);
         NeoForge.EVENT_BUS.addListener(this::onLivingDeath);
     }
@@ -548,13 +550,17 @@ public final class SilenceTurretsNeoForge {
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+            CompanionDroneManager.onPlayerLeave(serverPlayer);
         }
     }
 
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+            DronePilotManager.onPlayerLeaveOrDeath(serverPlayer);
+            if (serverPlayer.level() instanceof ServerLevel target) {
+                ServerLevel source = target.getServer().getLevel(event.getFrom());
+                if (source != null) com.silenceturrets.drone.DroneTransit.departing(source, serverPlayer);
+            }
         }
     }
 

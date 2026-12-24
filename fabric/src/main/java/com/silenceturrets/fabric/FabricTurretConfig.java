@@ -61,6 +61,8 @@ public final class FabricTurretConfig {
         boolean hostileSentryGunSpawn = getBoolean(json, "hostileSentryGunSpawn", true);
 
         boolean muteTurretSounds = getBoolean(json, "muteTurretSounds", false);
+        boolean droneDimensionFollow = getBoolean(json, "droneDimensionFollow", true);
+        boolean droneShipEscort = getBoolean(json, "droneShipEscort", true);
         boolean allowFriendlyFire = getBoolean(json, "allowFriendlyFire", false);
         boolean enablePassiveOutOfCombatRegen = getBoolean(json, "enablePassiveOutOfCombatRegen", true);
         double techShardDropChance = getDouble(json, "techShardDropChance", 0.20);
@@ -86,6 +88,8 @@ public final class FabricTurretConfig {
             out.addProperty("hostileAmethystCannonSpawn", hostileAmethystCannonSpawn);
             out.addProperty("hostileSentryGunSpawn", hostileSentryGunSpawn);
             out.addProperty("muteTurretSounds", muteTurretSounds);
+            out.addProperty("droneDimensionFollow", droneDimensionFollow);
+            out.addProperty("droneShipEscort", droneShipEscort);
             out.addProperty("allowFriendlyFire", allowFriendlyFire);
             out.addProperty("enablePassiveOutOfCombatRegen", enablePassiveOutOfCombatRegen);
             out.addProperty("techShardDropChance", techShardDropChance);
@@ -101,6 +105,7 @@ public final class FabricTurretConfig {
             SilenceTurrets.LOGGER.warn("Failed to write {}; continuing with in-memory values.", path, e);
         }
 
+        TurretConfig.updateDroneTravel(droneDimensionFollow, droneShipEscort);
         TurretConfig.update(
                 globalDamageMultiplier,
                 globalAttackSpeedMultiplier,

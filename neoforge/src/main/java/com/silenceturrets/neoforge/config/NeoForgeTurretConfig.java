@@ -26,6 +26,8 @@ public final class NeoForgeTurretConfig {
     public static final ModConfigSpec.BooleanValue HOSTILE_SENTRY_GUN_SPAWN;
 
     public static final ModConfigSpec.BooleanValue MUTE_TURRET_SOUNDS;
+    public static final ModConfigSpec.BooleanValue DRONE_DIMENSION_FOLLOW;
+    public static final ModConfigSpec.BooleanValue DRONE_SHIP_ESCORT;
     public static final ModConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
     public static final ModConfigSpec.BooleanValue ENABLE_PASSIVE_REGEN;
     public static final ModConfigSpec.DoubleValue TECH_SHARD_DROP_CHANCE;
@@ -71,6 +73,10 @@ public final class NeoForgeTurretConfig {
         b.pop();
 
         b.comment("Gameplay & quality-of-life rules").push("gameplay");
+        DRONE_DIMENSION_FOLLOW = b.comment("Follow the owner across dimensions. Hold Position stays behind. Disable to recall instead.")
+                .define("droneDimensionFollow", true);
+        DRONE_SHIP_ESCORT = b.comment("Use exterior formation slots when riding an Unbound ship.")
+                .define("droneShipEscort", true);
         MUTE_TURRET_SOUNDS = b.comment("Mute turret firing sound effects globally")
                 .define("muteTurretSounds", false);
         ALLOW_FRIENDLY_FIRE = b.comment("Allow friendly turrets to damage other friendly turrets")
@@ -101,6 +107,7 @@ public final class NeoForgeTurretConfig {
     }
 
     public static void bake() {
+        TurretConfig.updateDroneTravel(DRONE_DIMENSION_FOLLOW.get(), DRONE_SHIP_ESCORT.get());
         TurretConfig.update(
                 GLOBAL_DAMAGE_MULTIPLIER.get(),
                 GLOBAL_ATTACK_SPEED_MULTIPLIER.get(),

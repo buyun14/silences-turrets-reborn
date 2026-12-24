@@ -138,13 +138,16 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     private static <T extends Block> T block(String name, Function<BlockBehaviour.Properties, T> factory,
                                              Function<BlockBehaviour.Properties, BlockBehaviour.Properties> props) {
-        T block = factory.apply(props.apply(BlockBehaviour.Properties.of()));
+        BlockBehaviour.Properties properties = props.apply(BlockBehaviour.Properties.of())
+                .setId(ResourceKey.create(Registries.BLOCK, SilenceTurrets.id(name)));
+        T block = factory.apply(properties);
         Registry.register(BuiltInRegistries.BLOCK, SilenceTurrets.id(name), block);
         return block;
     }
 
     private static Item item(String name, Function<Item.Properties, Item> factory) {
-        Item item = factory.apply(new Item.Properties());
+        Item item = factory.apply(new Item.Properties()
+                .setId(ResourceKey.create(Registries.ITEM, SilenceTurrets.id(name))));
         Registry.register(BuiltInRegistries.ITEM, SilenceTurrets.id(name), item);
         ALL_ITEMS.add(item);
         return item;
@@ -516,7 +519,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 TurretTechSavedData.syncToPlayer(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                CompanionDroneManager.onPlayerLeaveOrDimensionChange(handler.player));
+                CompanionDroneManager.onPlayerLeave(handler.player));
     }
 
     private void registerCommands() {
@@ -531,6 +534,13 @@ public final class SilenceTurretsFabric implements ModInitializer {
     }
 
     private void registerWorldTick() {
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, source, target) -> {
+                    DronePilotManager.onPlayerLeaveOrDeath(player);
+                    com.silenceturrets.drone.DroneTransit.departing(source, player);
+                });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
+                server -> CompanionDroneManager.clearServer());
         ServerTickEvents.END_LEVEL_TICK.register(serverLevel -> {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);

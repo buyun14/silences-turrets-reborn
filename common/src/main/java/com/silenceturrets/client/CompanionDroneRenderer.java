@@ -92,6 +92,11 @@ public class CompanionDroneRenderer extends MobRenderer<CompanionDroneEntity, Co
         state.tiltPitchDeg = (float) Mth.clamp(fwdSpeed * 32.0, -18.0, 18.0);
         state.tiltRollDeg = (float) Mth.clamp(-sideSpeed * 28.0, -16.0, 16.0);
 
+        if (Float.isFinite(entity.flightBank())) {
+            state.tiltRollDeg = -entity.flightBank();
+            state.tiltPitchDeg = -entity.getXRot();
+        }
+
         // Extract active 3D laser / healing beam offset
         state.beamTargetOffset = null;
         int beamTargetId = entity.getBeamTargetId();

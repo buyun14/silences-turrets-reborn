@@ -6,6 +6,7 @@
   "client": [
     "EntityPilotTurnMixin",
     "MinecraftPilotInputMixin",
+    "DroneCameraMixin",
     "DroneLightmapMixin",
     "TheAbyssPilotCompatMixin",
     "GameRendererPilotMixin"

@@ -1,4 +1,9 @@
 {
+  "key.silence_turrets.flight_mode": "切换飞行模式",
+  "flight.silence_turrets.0": "灵敏",
+  "flight.silence_turrets.1": "精准",
+  "flight.silence_turrets.2": "辅助拟真",
+  "flight.silence_turrets.3": "Acro",
   "advancement.silence_turrets.armory_logistics_bench.desc": "合成「军械维护与物流台」，实现核心升阶、炮台维修与 32 格防线战利品自动归集。",
   "advancement.silence_turrets.armory_logistics_bench.title": "全自动防线物流",
   "advancement.silence_turrets.tactical_terminal.desc": "合成「炮台战术中枢终端」，解锁全局科技树、实验室合成与补给商店。",

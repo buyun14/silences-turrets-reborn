@@ -21,6 +21,16 @@ public final class TurretConfig {
     private static volatile boolean hostileSentryGunSpawn = true;
 
     private static volatile boolean muteTurretSounds = false;
+    private static volatile boolean droneDimensionFollow = true;
+    private static volatile boolean droneShipEscort = true;
+
+    public static boolean droneDimensionFollow() { return droneDimensionFollow; }
+    public static boolean droneShipEscort() { return droneShipEscort; }
+
+    public static void updateDroneTravel(boolean follow, boolean escort) {
+        droneDimensionFollow = follow;
+        droneShipEscort = escort;
+    }
     private static volatile boolean allowFriendlyFire = false;
     private static volatile boolean enablePassiveOutOfCombatRegen = true;
     private static volatile double techShardDropChance = 0.20;

@@ -1,4 +1,9 @@
 {
+  "key.silence_turrets.flight_mode": "Flight mode",
+  "flight.silence_turrets.0": "Sport",
+  "flight.silence_turrets.1": "Precision",
+  "flight.silence_turrets.2": "Assist",
+  "flight.silence_turrets.3": "Acro",
   "advancement.silence_turrets.armory_logistics_bench.desc": "Craft an Armory & Logistics Bench to upgrade cores, repair turrets, and aggregate 32m turret loot.",
   "advancement.silence_turrets.armory_logistics_bench.title": "Automated Defense Logistics",
   "advancement.silence_turrets.tactical_terminal.desc": "Craft a Tactical Command Terminal to access Global Tech, Lab Synthesis, and Supply Shop.",
