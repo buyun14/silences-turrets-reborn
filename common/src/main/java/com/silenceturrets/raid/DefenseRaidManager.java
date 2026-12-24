@@ -237,6 +237,9 @@ public final class DefenseRaidManager extends SavedData {
             Entity e = level.getEntity(id);
             if (!(e instanceof LivingEntity living) || !living.isAlive() || living.isRemoved()) {
                 it.remove();
+                var exit = e instanceof LivingEntity dead && dead.isDeadOrDying()
+                        ? RaidExtensions.Exit.DEAD : RaidExtensions.Exit.MISSING;
+                RaidExtensions.dispatch(p -> p.removed(waveContext(level), id, exit));
                 continue;
             }
             // Anti-stall: force raid mobs to advance toward the Defense Beacon!
@@ -255,11 +258,23 @@ public final class DefenseRaidManager extends SavedData {
             if (waveElapsedTicks > 2400) {
                 living.discard();
                 it.remove();
+                RaidExtensions.dispatch(p -> p.removed(waveContext(level), id, RaidExtensions.Exit.TIMEOUT));
             }
         }
     }
 
+    private RaidExtensions.Wave waveContext(ServerLevel level) {
+        return new RaidExtensions.Wave(level, beaconPos, tier, currentWave, totalWaves);
+    }
+
+    boolean captured(ServerLevel level, UUID mob) {
+        if (!active || !aliveMobs.remove(mob)) return false;
+        RaidExtensions.dispatch(p -> p.removed(waveContext(level), mob, RaidExtensions.Exit.CAPTURED));
+        return true;
+    }
+
     private void onWaveCleared(ServerLevel level) {
+        RaidExtensions.dispatch(p -> p.cleared(waveContext(level)));
         // Per-wave coin reward
         int waveCoins = 3 + tier * 2 + currentWave;
         dropAtBeacon(level, new ItemStack(ModContent.COIN.get(), waveCoins));
@@ -431,13 +446,19 @@ public final class DefenseRaidManager extends SavedData {
             }
         }
 
+        RaidExtensions.dispatch(provider -> {
+            for (Identifier id : provider.reinforcements(waveContext(level))) {
+                if (BuiltInRegistries.ENTITY_TYPE.containsKey(id))
+                    spawnRaidMob(level, id.toString(), pickSafeRingPos(level, 16.0, 22.0), hpMult, false);
+            }
+        });
         waveInitialCount = Math.max(1, aliveMobs.size());
         updateBossBarDisplay();
     }
 
     @Nullable
-    private Mob spawnRaidMob(ServerLevel level, String vanillaEntityPath, Vec3 pos, double hpMult, boolean armored) {
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace(vanillaEntityPath));
+    private Mob spawnRaidMob(ServerLevel level, String entityId, Vec3 pos, double hpMult, boolean armored) {
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entityId));
         if (type == null) {
             return null;
         }
@@ -460,7 +481,7 @@ public final class DefenseRaidManager extends SavedData {
             mob.setDropChance(EquipmentSlot.CHEST, 0.0F);
         }
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 2400, 0));
-        level.addFreshEntity(mob);
+        if (!level.addFreshEntity(mob)) return null;
         aliveMobs.add(mob.getUUID());
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.8, pos.z, 10, 0.35, 0.5, 0.35, 0.04);
         return mob;
