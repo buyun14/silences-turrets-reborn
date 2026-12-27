@@ -21,6 +21,24 @@ public final class TurretConfig {
     private static volatile boolean hostileSentryGunSpawn = true;
 
     private static volatile boolean muteTurretSounds = false;
+    private static volatile boolean droneDimensionFollow = true;
+    private static volatile boolean droneShipEscort = true;
+
+    private static volatile double droneEvasionRadius = 3.5;
+
+    public static double droneEvasionRadius() { return droneEvasionRadius; }
+
+    public static void setDroneEvasionRadius(double radius) {
+        droneEvasionRadius = Double.isFinite(radius) ? Math.clamp(radius, 0.0, 6.0) : 3.5;
+    }
+
+    public static boolean droneDimensionFollow() { return droneDimensionFollow; }
+    public static boolean droneShipEscort() { return droneShipEscort; }
+
+    public static void updateDroneTravel(boolean follow, boolean escort) {
+        droneDimensionFollow = follow;
+        droneShipEscort = escort;
+    }
     private static volatile boolean allowFriendlyFire = false;
     private static volatile boolean enablePassiveOutOfCombatRegen = true;
     private static volatile double techShardDropChance = 0.20;
@@ -157,16 +175,24 @@ public final class TurretConfig {
         revision++;
     }
 
+    private static volatile boolean localHud = true, localRange = true, localAnimations = true;
+
+    public static void localDisplay(boolean hud, boolean range, boolean animations) {
+        localHud = hud;
+        localRange = range;
+        localAnimations = animations;
+    }
+
     public static boolean enableTacticalHud() {
-        return enableTacticalHud;
+        return enableTacticalHud && localHud;
     }
 
     public static boolean enableRangeOverlay() {
-        return enableRangeOverlay;
+        return enableRangeOverlay && localRange;
     }
 
     public static boolean enableGuiAnimations() {
-        return enableGuiAnimations;
+        return enableGuiAnimations && localAnimations;
     }
 
     public static int revision() {

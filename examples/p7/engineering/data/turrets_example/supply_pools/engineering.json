@@ -1,0 +1,21 @@
+{
+  "title": "工程补给",
+  "price": 5,
+  "pity": 10,
+  "entries": [
+    {
+      "item": "silence_turrets:repair_supplies",
+      "count": 3,
+      "weight": 95,
+      "rarity": 0,
+      "buy": 3
+    },
+    {
+      "item": "silence_turrets:precision_components_2",
+      "weight": 5,
+      "rarity": 2,
+      "buy": 28,
+      "recycle": 4
+    }
+  ]
+}

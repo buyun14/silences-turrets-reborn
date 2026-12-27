@@ -4,6 +4,9 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.api.TargetMode;
+import com.silenceturrets.drone.station.Retaliation;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import com.silenceturrets.api.TargetPriority;
 import com.silenceturrets.api.TurretAttackBehavior;
 import com.silenceturrets.api.TurretStatsBuilder;
@@ -169,6 +172,12 @@ public class BaseTurretEntity extends MechanicalMob {
     private int lastConfigRevision = -1;
     private int lastDefGeneration = -1;
     private boolean statsDirty = true;
+
+    private @Nullable UUID defenderOwner;
+
+    public void bindDefender(UUID player) {
+        if (defenderOwner == null) defenderOwner = player;
+    }
 
     private int attackCooldown = 0;
     private int burstRemaining = 0;
@@ -1037,6 +1046,12 @@ public class BaseTurretEntity extends MechanicalMob {
             return;
         }
 
+        if (!def.hostile() && getTargetMode() != TargetMode.CEASE_FIRE
+                && Retaliation.fire(serverLevel, defenderOwner, this, stats.range(), stats.damage())) {
+            attackCooldown = stats.cooldownTicks();
+            return;
+        }
+
         // Smart standby throttling when no enemies are nearby
         if (standbyTicks > 0) {
             standbyTicks--;
@@ -1674,7 +1689,8 @@ public class BaseTurretEntity extends MechanicalMob {
             return super.hurtServer(level, source, amount);
         }
         TurretDefinition def = getDefinition();
-        if (!acceptsAttack(def, source)) {
+        if (!acceptsAttack(def, source) && (def.hostile() || def.trainingDummy()
+                || !Retaliation.canDamageMachine(level, defenderOwner, source))) {
             return false;
         }
         Entity attacker = source.getEntity();
@@ -1731,7 +1747,9 @@ public class BaseTurretEntity extends MechanicalMob {
 
         // Native armor protection mitigation (replaces MCreator enchanted-helmet hack!)
         float mitigated = (float) (amount * (1.0 - stats.protectionPercent()));
+        float beforeHit = getHealth();
         boolean result = super.hurtServer(level, source, mitigated);
+        if (result && !def.hostile()) Retaliation.hit(level, defenderOwner, source, beforeHit - getHealth());
 
         // Authentic CR Sparky counterplay: heavy blast/zap shocks reset 2 charge stages!
         if (result && TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(def.attackBehaviorId())
@@ -2447,6 +2465,7 @@ public class BaseTurretEntity extends MechanicalMob {
     @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+        output.storeNullable("DefenderOwner", UUIDUtil.CODEC, defenderOwner);
         output.putString("TurretDefinition", getDefinition().id().toString());
         output.putInt("TargetMode", getTargetMode().id());
         output.putInt("TargetPriority", getTargetPriority().id());
@@ -2482,6 +2501,7 @@ public class BaseTurretEntity extends MechanicalMob {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        defenderOwner = input.read("DefenderOwner", UUIDUtil.CODEC).orElse(null);
         String defStr = input.getStringOr("TurretDefinition", TurretDefinitions.CANNON_LV1.id().toString());
         Identifier parsed = Identifier.tryParse(defStr);
         if (parsed != null) {

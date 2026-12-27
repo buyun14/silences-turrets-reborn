@@ -87,6 +87,7 @@ public class CompanionDroneItem extends Item {
                 : 1.0F;
         UUID podId = UUID.randomUUID();
         int count = Math.max(1, definition.swarmCount());
+        var deployed = new java.util.ArrayList<CompanionDroneEntity>();
         for (int i = 0; i < count; i++) {
             CompanionDroneEntity drone = new CompanionDroneEntity(ModContent.COMPANION_DRONE_ENTITY.get(), serverLevel);
             double ang = (i / (double) count) * Math.PI * 2.0;
@@ -95,7 +96,17 @@ public class CompanionDroneItem extends Item {
             double sz = player.getZ() + Math.sin(ang) * 1.3;
             drone.setPos(sx, sy, sz);
             drone.configure(definition, sp.getUUID(), podId, i, loadout, hpRatio);
-            serverLevel.addFreshEntity(drone);
+            deployed.add(drone);
+            if (!serverLevel.addFreshEntity(drone) || drone.isRemoved()) {
+                // configure registers before insertion. Roll back the entire pod on a veto.
+                for (var member : deployed) {
+                    CompanionDroneManager.unregisterDrone(sp.getUUID(), podId, member.getUUID());
+                    member.markRecalling();
+                    member.discard();
+                }
+                return InteractionResult.FAIL;
+            }
+            com.silenceturrets.drone.DroneFleet.track(serverLevel, drone);
             serverLevel.sendParticles(ParticleTypes.END_ROD, sx, sy + 0.25, sz, 6, 0.2, 0.2, 0.2, 0.03);
         }
 

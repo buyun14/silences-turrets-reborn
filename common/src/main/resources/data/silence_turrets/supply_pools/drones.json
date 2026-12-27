@@ -1,0 +1,55 @@
+{
+  "title": "supply.silence_turrets.drones",
+  "price": 12,
+  "pity": 10,
+  "entries": [
+    {
+      "item": "silence_turrets:repair_supplies",
+      "count": 6,
+      "weight": 45,
+      "rarity": 0,
+      "buy": 6,
+      "recycle": 0
+    },
+    {
+      "item": "silence_turrets:precision_components_2",
+      "count": 1,
+      "weight": 25,
+      "rarity": 1,
+      "buy": 28,
+      "recycle": 4
+    },
+    {
+      "item": "silence_turrets:assault_hummingbird",
+      "count": 1,
+      "weight": 12,
+      "rarity": 1,
+      "buy": 36,
+      "recycle": 6
+    },
+    {
+      "item": "silence_turrets:explorer_utility_drone",
+      "count": 1,
+      "weight": 10,
+      "rarity": 1,
+      "buy": 40,
+      "recycle": 7
+    },
+    {
+      "item": "silence_turrets:medic_repair_drone",
+      "count": 1,
+      "weight": 5,
+      "rarity": 2,
+      "buy": 60,
+      "recycle": 9
+    },
+    {
+      "item": "silence_turrets:aegis_interceptor_drone",
+      "count": 1,
+      "weight": 3,
+      "rarity": 2,
+      "buy": 70,
+      "recycle": 10
+    }
+  ]
+}

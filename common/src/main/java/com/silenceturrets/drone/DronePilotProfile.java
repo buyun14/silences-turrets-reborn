@@ -21,7 +21,7 @@ public record DronePilotProfile(
     private static final DronePilotProfile SWARM = new DronePilotProfile(64.0, 0.52, 0.17, false, false, 50, 0, 0);
     private static final DronePilotProfile PRISM = new DronePilotProfile(58.0, 0.46, 0.15, false, false, 60, 0, 0);
     private static final DronePilotProfile CRYO = new DronePilotProfile(58.0, 0.46, 0.15, false, false, 55, 0, 0);
-    private static final DronePilotProfile MEDIC = new DronePilotProfile(64.0, 0.48, 0.16, false, false, 70, 0, 0);
+    private static final DronePilotProfile MEDIC = new DronePilotProfile(64.0, 0.48, 0.16, false, false, 70, 0, 4);
     private static final DronePilotProfile AEGIS = new DronePilotProfile(64.0, 0.48, 0.16, false, false, 65, 0, 0);
     private static final DronePilotProfile SCAVENGER = new DronePilotProfile(64.0, 0.48, 0.16, false, false, 40, 2, 12);
 

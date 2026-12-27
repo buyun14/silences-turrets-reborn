@@ -1,6 +1,7 @@
 package com.silenceturrets.drone;
 
 import com.silenceturrets.config.TurretConfig;
+import com.silenceturrets.drone.station.ShipGuard;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.drone.item.DroneControllerItem;
 import com.silenceturrets.network.DronePilotControlPayload;
@@ -42,13 +43,42 @@ public final class DronePilotManager {
 
     public static final class PilotSession {
         public final UUID playerUuid;
+        public final ServerLevel target;
+        public final ServerLevel origin;
+        public final RemoteFeed feed;
         public UUID droneUuid;
         public UUID podUuid;
         public int channelIndex;
         public int channelCount;
-        public float forward;
-        public float strafe;
-        public float vertical;
+        public final long token = java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        public int sequence, ack, step, loss;
+        public float roll, throttle = 1, tickMs = 50;
+        public Flight.Mode mode = Flight.Mode.SPORT;
+        public boolean hover, recovering;
+        private long receivedNs = System.nanoTime(), previousStepNs;
+        public int forward, strafe, vertical;
+
+        public Flight.Input beginStep() {
+            long now = System.nanoTime();
+            if (previousStepNs != 0) {
+                float elapsed = Math.clamp((now - previousStepNs) / 1_000_000f, 25f, 250f);
+                tickMs += (elapsed - tickMs) * 0.15f;
+            }
+            previousStepNs = now;
+            step++;
+            ack = sequence;
+            loss = Flight.lossStage((now - receivedNs) / 1_000_000);
+            if (loss > 0) {
+                primaryHeld = secondaryHeld = sprintBoost = false;
+                forward = strafe = vertical = 0;
+            }
+            if (loss >= 2) {
+                pitch *= 0.65f;
+                roll *= 0.65f;
+            }
+            return new Flight.Input(mode, new Flight.Pose(yaw, pitch, roll), forward, strafe, vertical,
+                    sprintBoost, hover || loss >= 2, recovering || loss == 1);
+        }
         public float yaw;
         public float pitch;
         public boolean primaryHeld;
@@ -57,10 +87,15 @@ public final class DronePilotManager {
         public boolean nightVisionEnabled;
         public int outOfRangeTicks;
         public int bodyDangerTicks;
+        public final ShipGuard.Watch ship;
         public int syncTicker;
 
-        PilotSession(UUID playerUuid, CompanionDroneEntity drone, int channelIndex, int channelCount) {
-            this.playerUuid = playerUuid;
+        PilotSession(ServerPlayer player, CompanionDroneEntity drone, int channelIndex, int channelCount) {
+            ship = new ShipGuard.Watch(player);
+            this.playerUuid = player.getUUID();
+            target = (ServerLevel) drone.level();
+            origin = (ServerLevel) player.level();
+            feed = RemoteFeed.required(player, drone) && RemoteFeed.linked(player, drone) ? new RemoteFeed() : null;
             this.droneUuid = drone.getUUID();
             this.podUuid = drone.getPodId() != null ? drone.getPodId() : drone.getUUID();
             this.channelIndex = channelIndex;
@@ -112,7 +147,7 @@ public final class DronePilotManager {
                     Component.translatable("message.silence_turrets.drone_pilot_no_controller"));
             return false;
         }
-        List<CompanionDroneEntity> leads = CompanionDroneManager.getOrderedPodLeads(level, player.getUUID());
+        List<CompanionDroneEntity> leads = RemoteFeed.channels(level, player);
         if (leads.isEmpty()) {
             TacticalNotice.send(player, TacticalNotice.Kind.HINT,
                     Component.translatable("message.silence_turrets.drone_none_active"));
@@ -134,8 +169,7 @@ public final class DronePilotManager {
         }
 
         CompanionDroneEntity target = leads.get(targetIndex);
-        bindSession(level, player, target, targetIndex, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
-        return true;
+        return bindSession(level, player, target, targetIndex, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
     }
 
     public static void switchChannel(ServerPlayer player, int delta) {
@@ -147,7 +181,7 @@ public final class DronePilotManager {
             connectOrCycle(player, false);
             return;
         }
-        List<CompanionDroneEntity> leads = CompanionDroneManager.getOrderedPodLeads(level, player.getUUID());
+        List<CompanionDroneEntity> leads = RemoteFeed.channels(level, player);
         if (leads.isEmpty()) {
             disconnect(player, true, DronePilotStatePayload.NOTICE_NONE);
             return;
@@ -161,19 +195,24 @@ public final class DronePilotManager {
         bindSession(level, player, target, next, leads.size(), DronePilotStatePayload.NOTICE_CONNECTED);
     }
 
-    private static void bindSession(ServerLevel level, ServerPlayer player, CompanionDroneEntity drone,
+    private static boolean bindSession(ServerLevel level, ServerPlayer player, CompanionDroneEntity drone,
                                     int channelIndex, int channelCount, int noticeCode) {
         UUID playerUuid = player.getUUID();
         PilotSession prev = SESSIONS_BY_PLAYER.get(playerUuid);
+        PilotSession session = new PilotSession(player, drone, channelIndex, channelCount);
+        if (!session.ship.update(player) || prev != null && !prev.ship.update(player)) {
+            if (prev != null) disconnect(player, true, DronePilotStatePayload.NOTICE_HELM);
+            else TacticalNotice.send(player, TacticalNotice.Kind.WARN, Component.translatable("station.silence_turrets.helm"));
+            return false;
+        }
         if (prev != null) {
-            Entity prevEntity = level.getEntity(prev.droneUuid);
+            Entity prevEntity = prev.target.getEntity(prev.droneUuid);
             if (prevEntity instanceof CompanionDroneEntity prevDrone) {
-                prevDrone.clearMiningProgress(level);
+                prevDrone.clearMiningProgress(prev.target);
             }
             OWNER_BY_DRONE.remove(prev.droneUuid);
             OWNER_BY_POD.remove(prev.podUuid);
         }
-        PilotSession session = new PilotSession(playerUuid, drone, channelIndex, channelCount);
         SESSIONS_BY_PLAYER.put(playerUuid, session);
         OWNER_BY_DRONE.put(session.droneUuid, playerUuid);
         OWNER_BY_POD.put(session.podUuid, playerUuid);
@@ -186,6 +225,7 @@ public final class DronePilotManager {
                 Component.translatable("message.silence_turrets.drone_pilot_connected",
                         drone.getDisplayName(), channelIndex + 1, channelCount));
         sendTelemetry(level, player, drone, session, noticeCode);
+        return true;
     }
 
     public static void disconnect(ServerPlayer player, boolean parkHoldPosition, int noticeCode) {
@@ -196,11 +236,16 @@ public final class DronePilotManager {
         OWNER_BY_DRONE.remove(session.droneUuid);
         OWNER_BY_POD.remove(session.podUuid);
 
-        if (player.level() instanceof ServerLevel level) {
+        {
+            ServerLevel level = session.target;
+            if (session.feed != null && noticeCode != DronePilotStatePayload.NOTICE_RETURNING) {
+                parkHoldPosition = true;
+                if (noticeCode == DronePilotStatePayload.NOTICE_SIGNAL_LOST) noticeCode = DronePilotStatePayload.NOTICE_PARKED;
+            }
             DroneOrder targetOrder = parkHoldPosition ? DroneOrder.HOLD_POSITION : DroneOrder.FOLLOW_GUARD;
             List<CompanionDroneEntity> members = CompanionDroneManager.findPodEntities(level, player.getUUID(), session.podUuid);
             if (members.isEmpty()) {
-                Entity e = level.getEntity(session.droneUuid);
+                Entity e = RemoteFeed.resolve(player, session);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
                     drone.clearMiningProgress(level);
                     drone.setOrder(targetOrder);
@@ -214,7 +259,7 @@ public final class DronePilotManager {
                 }
             }
             if (!TurretConfig.muteTurretSounds()) {
-                level.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.35F, 1.35F);
+                session.origin.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.35F, 1.35F);
             }
         }
 
@@ -226,6 +271,8 @@ public final class DronePilotManager {
                     Component.translatable("message.silence_turrets.drone_pilot_returning"));
             case DronePilotStatePayload.NOTICE_SIGNAL_LOST -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                     Component.translatable("message.silence_turrets.drone_pilot_signal_lost"));
+            case DronePilotStatePayload.NOTICE_HELM -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
+                    Component.translatable("station.silence_turrets.helm"));
             case DronePilotStatePayload.NOTICE_BODY_DANGER -> TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                     Component.translatable("message.silence_turrets.drone_pilot_body_danger"));
             default -> {
@@ -237,6 +284,11 @@ public final class DronePilotManager {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
+        if (payload.action() != DronePilotControlPayload.ACTION_CONNECT) {
+            PilotSession current = SESSIONS_BY_PLAYER.get(player.getUUID());
+            if (current == null || current.token != payload.session() || RemoteFeed.resolve(player, current) == null
+                    || Flight.lossStage((System.nanoTime() - current.receivedNs) / 1_000_000) == 3) return;
+        }
         switch (payload.action()) {
             case DronePilotControlPayload.ACTION_CONNECT -> connectOrCycle(player, false);
             case DronePilotControlPayload.ACTION_DISCONNECT_HOLD ->
@@ -247,7 +299,7 @@ public final class DronePilotManager {
             case DronePilotControlPayload.ACTION_TOGGLE_NIGHT_VISION -> {
                 PilotSession s = SESSIONS_BY_PLAYER.get(player.getUUID());
                 if (s == null) return;
-                Entity e = level.getEntity(s.droneUuid);
+                Entity e = RemoteFeed.resolve(player, s);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
                     toggleNightVision(player, drone, s);
                     sendTelemetry(level, player, drone, s, DronePilotStatePayload.NOTICE_NONE);
@@ -256,26 +308,26 @@ public final class DronePilotManager {
             case DronePilotControlPayload.ACTION_DESIGNATE_TARGET -> {
                 PilotSession s = SESSIONS_BY_PLAYER.get(player.getUUID());
                 if (s == null) return;
-                Entity e = level.getEntity(s.droneUuid);
+                Entity e = RemoteFeed.resolve(player, s);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
-                    drone.executePilotedDesignate(level, player, s);
+                    drone.executePilotedDesignate(s.target, player, s);
                 }
             }
             case DronePilotControlPayload.ACTION_SECONDARY_CLICK -> {
                 PilotSession s = SESSIONS_BY_PLAYER.get(player.getUUID());
                 if (s == null) return;
-                Entity e = level.getEntity(s.droneUuid);
+                Entity e = RemoteFeed.resolve(player, s);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
-                    drone.executePilotedSecondary(level, player, s);
+                    drone.executePilotedSecondary(s.target, player, s);
                     sendTelemetry(level, player, drone, s, DronePilotStatePayload.NOTICE_NONE);
                 }
             }
             case DronePilotControlPayload.ACTION_SPECIAL -> {
                 PilotSession s = SESSIONS_BY_PLAYER.get(player.getUUID());
                 if (s == null) return;
-                Entity e = level.getEntity(s.droneUuid);
+                Entity e = RemoteFeed.resolve(player, s);
                 if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
-                    drone.executePilotedSpecial(level, player, s);
+                    drone.executePilotedSpecial(s.target, player, s);
                     sendTelemetry(level, player, drone, s, DronePilotStatePayload.NOTICE_NONE);
                 }
             }
@@ -304,19 +356,29 @@ public final class DronePilotManager {
         if (session == null || !(player.level() instanceof ServerLevel level)) {
             return;
         }
-        Entity entity = level.getEntity(session.droneUuid);
+        Entity entity = RemoteFeed.resolve(player, session);
         if (!(entity instanceof CompanionDroneEntity drone) || drone.getId() != payload.droneEntityId() || !drone.isAlive()) {
             return;
         }
+        if (payload.session() != session.token || payload.sequence() <= session.sequence
+                || payload.mode() < 0 || payload.mode() >= Flight.Mode.values().length
+                || !Float.isFinite(payload.yaw()) || !Float.isFinite(payload.pitch()) || !Float.isFinite(payload.roll())) return;
+        // Decode time excludes main-thread queueing. A late packet cannot resurrect an expired link.
+        if (Flight.lossStage((payload.receivedNs() - session.receivedNs) / 1_000_000) == 3) {
+            disconnect(player, false, DronePilotStatePayload.NOTICE_SIGNAL_LOST);
+            return;
+        }
+        session.receivedNs = payload.receivedNs();
+        session.sequence = payload.sequence();
+        session.mode = Flight.Mode.values()[payload.mode()];
+        session.roll = Mth.wrapDegrees(payload.roll());
+        session.recovering = (payload.flags() & DronePilotInputPayload.RECOVERING) != 0;
+        session.hover = (payload.flags() & DronePilotInputPayload.HOVER) != 0;
         session.forward = Math.clamp(payload.forward(), -1, 1);
         session.strafe = Math.clamp(payload.strafe(), -1, 1);
         session.vertical = Math.clamp(payload.vertical(), -1, 1);
-        if (Float.isFinite(payload.yaw())) {
-            session.yaw = payload.yaw();
-        }
-        if (Float.isFinite(payload.pitch())) {
-            session.pitch = Math.clamp(payload.pitch(), -85.0F, 85.0F);
-        }
+        session.yaw = Mth.wrapDegrees(payload.yaw());
+        session.pitch = Math.clamp(payload.pitch(), -90f, 90f);
         session.primaryHeld = payload.primaryFire();
         session.secondaryHeld = payload.secondaryHold();
         session.sprintBoost = payload.boost();
@@ -340,7 +402,7 @@ public final class DronePilotManager {
             return;
         }
         if (player.level() instanceof ServerLevel level) {
-            Entity e = level.getEntity(session.droneUuid);
+            Entity e = RemoteFeed.resolve(player, session);
             if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
                 sendTelemetry(level, player, drone, session, DronePilotStatePayload.NOTICE_NONE);
             }
@@ -391,12 +453,21 @@ public final class DronePilotManager {
             if (owner.level() != level) {
                 continue;
             }
-            Entity entity = level.getEntity(session.droneUuid);
+            if (!session.ship.update(owner)) {
+                disconnect(owner, true, DronePilotStatePayload.NOTICE_HELM);
+                continue;
+            }
+            Entity entity = RemoteFeed.resolve(owner, session);
             if (!(entity instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
-                disconnect(owner, true, DronePilotStatePayload.NOTICE_DRONE_DAMAGED);
+                disconnect(owner, true, session.feed != null ? DronePilotStatePayload.NOTICE_PARKED
+                        : DronePilotStatePayload.NOTICE_DRONE_DAMAGED);
                 continue;
             }
 
+            if (Flight.lossStage((System.nanoTime() - session.receivedNs) / 1_000_000) == 3) {
+                disconnect(owner, false, DronePilotStatePayload.NOTICE_SIGNAL_LOST);
+                continue;
+            }
             if (session.bodyDangerTicks > 0) {
                 session.bodyDangerTicks--;
             }
@@ -405,7 +476,7 @@ public final class DronePilotManager {
             DronePilotProfile profile = DronePilotProfile.forDefinition(drone.getDefinition());
             double maxRange = profile.effectiveSignalRange(TurretTechSavedData.get(level));
             double dist = Math.sqrt(drone.distanceToSqr(owner));
-            if (dist > maxRange) {
+            if (session.feed == null && dist > maxRange) {
                 session.outOfRangeTicks++;
                 if (session.outOfRangeTicks >= OUT_OF_RANGE_DISCONNECT_TICKS) {
                     disconnect(owner, false, DronePilotStatePayload.NOTICE_SIGNAL_LOST);
@@ -419,11 +490,11 @@ public final class DronePilotManager {
             boolean fastSync = session.outOfRangeTicks > 0 || session.bodyDangerTicks > 0 || drone.getMiningProgress() > 0.0F;
             if (session.syncTicker >= (fastSync ? 2 : 4)) {
                 session.syncTicker = 0;
-                int chCount = Math.max(1, CompanionDroneManager.countActivePods(owner.getUUID()));
+                int chCount = Math.max(1, RemoteFeed.channels(level, owner).size());
                 session.channelCount = chCount;
                 session.channelIndex = Math.min(session.channelIndex, chCount - 1);
-                sendTelemetry(level, owner, drone, session, DronePilotStatePayload.NOTICE_NONE);
             }
+            sendTelemetry(level, owner, drone, session, DronePilotStatePayload.NOTICE_NONE);
         }
     }
 
@@ -433,25 +504,31 @@ public final class DronePilotManager {
         double maxRange = profile.effectiveSignalRange(TurretTechSavedData.get(level));
         double dist = Math.sqrt(drone.distanceToSqr(player));
         float signalRatio = (float) Math.max(0.0, dist / Math.max(1.0, maxRange));
-        Services.PLATFORM.sendToPlayer(player, new DronePilotStatePayload(
+        var payload = new DronePilotStatePayload(
                 true,
                 drone.getId(),
                 session.channelIndex,
                 Math.max(1, session.channelCount),
-                signalRatio,
+                session.feed == null ? signalRatio : 0,
                 (float) maxRange,
                 session.outOfRangeTicks,
                 session.bodyDangerTicks,
                 session.nightVisionEnabled,
                 drone.getSecondaryCooldownRatio(),
-                noticeCode,
+                session.ship.warning(player) ? DronePilotStatePayload.NOTICE_SHIP_HIT : noticeCode,
                 drone.getCargoUsedSlots(),
                 drone.getCargoCapacity(),
                 drone.getCargoTotalItems(),
                 drone.getMiningProgress(),
-                drone.getEffectiveMiningTier(level),
-                drone.getSpecialCooldownRatio()
-        ));
+                drone.getEffectiveMiningTier(session.target),
+                drone.getSpecialCooldownRatio(),
+                new com.silenceturrets.network.FlightSnapshot(session.token, session.step, session.ack,
+                        drone.position(), drone.getDeltaMovement(), session.throttle, session.tickMs, session.loss,
+                        new Flight.Pose(session.yaw, session.pitch, session.roll), session.mode.ordinal(),
+                        session.recovering, profile.maxSpeed(), profile.accel())
+        );
+        if (session.feed == null) Services.PLATFORM.sendToPlayer(player, payload);
+        else session.feed.send(player, drone, session.target, payload);
     }
 
     private static int indexOfPod(List<CompanionDroneEntity> leads, UUID podId) {

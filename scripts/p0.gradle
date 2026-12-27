@@ -1,0 +1,23 @@
+// Invoke with -I scripts/p0.gradle :neoforge:runClient in a disposable checkout.
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p0/java'
+        neoForge.runs.client.gameDirectory = file('build/p0-worlds')
+        if (project.hasProperty('p0Unbound')) {
+            sourceSets.main.java.srcDir 'src/p0Unbound/java'
+            dependencies.add('compileOnly', files(project.property('p0Unbound')))
+            dependencies.add('compileOnly', fileTree('build/p0-unbound/mods') { include 'geckolib-*.jar' })
+            neoForge.runs.client.gameDirectory = file('build/p0-unbound')
+        }
+        if (project.hasProperty('p0Port')) {
+            neoForge.runs.client.systemProperty 'turrets.p0.port', project.property('p0Port')
+            neoForge.runs.create('p0Observer') {
+                client()
+                gameDirectory = file('build/p0-observer')
+                programArguments.addAll '--username', 'P0Observer'
+                systemProperty 'turrets.p0.observer', project.property('p0Port')
+            }
+        }
+        tasks.withType(Jar).configureEach { exclude 'com/silenceturrets/p0/**' }
+    }
+} }

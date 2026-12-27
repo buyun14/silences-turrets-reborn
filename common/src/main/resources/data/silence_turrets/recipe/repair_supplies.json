@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": ["#silence_turrets:repair_inputs"],
+  "result": {"id": "silence_turrets:repair_supplies", "count": 1}
+}

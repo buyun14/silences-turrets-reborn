@@ -33,7 +33,15 @@ public final class DronePilotKeyMappings {
             KeyMapping.Category.GAMEPLAY
     );
 
+    public static final KeyMapping KEY_MODE = new KeyMapping(
+            "key.silence_turrets.flight_mode", InputConstants.KEY_B, KeyMapping.Category.GAMEPLAY);
+
+    public static final KeyMapping KEY_FLEET = new KeyMapping(
+            "key.silence_turrets.fleet", InputConstants.KEY_J, KeyMapping.Category.GAMEPLAY);
+
     public static final KeyMapping[] ALL = {
+            KEY_FLEET,
+            KEY_MODE,
             KEY_PILOT_TOGGLE,
             KEY_CHANNEL_NEXT,
             KEY_LASER_DESIGNATE,

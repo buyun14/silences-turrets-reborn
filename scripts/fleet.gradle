@@ -1,0 +1,7 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/fleet/java'
+        neoForge.runs.client.gameDirectory = file('build/fleet-worlds')
+        tasks.withType(Jar).configureEach { exclude '**/FleetSmoke*' }
+    }
+} }

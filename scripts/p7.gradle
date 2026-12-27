@@ -1,0 +1,16 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p7/java'
+        neoForge.runs.server.gameDirectory = file('build/p7-server')
+        neoForge.runs.server.systemProperty 'turrets.p7.phase', project.findProperty('p7Phase') ?: '1'
+        ['Pilot', 'Observer'].each { role ->
+            neoForge.runs.create('p7' + role) {
+                client()
+                gameDirectory = file('build/p7-' + role)
+                programArguments.addAll '--username', 'Fleet' + role
+                systemProperty 'turrets.p7.port', project.property('p7' + role)
+            }
+        }
+        tasks.withType(Jar).configureEach { exclude '**/FleetServer*', '**/FleetClient*' }
+    }
+} }

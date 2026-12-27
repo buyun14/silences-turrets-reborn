@@ -1,0 +1,9 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p3b/java'
+        dependencies.add('compileOnly', files(project.property('p3Unbound')))
+        dependencies.add('compileOnly', fileTree('build/p3b-worlds/mods') { include 'geckolib-*.jar' })
+        neoForge.runs.client.gameDirectory = file('build/p3b-worlds')
+        tasks.withType(Jar).configureEach { exclude '**/RelaySmoke*' }
+    }
+} }

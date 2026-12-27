@@ -3,6 +3,8 @@ package com.silenceturrets.fabric;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
 import com.silenceturrets.block.DefenseRaidBeaconBlock;
 import com.silenceturrets.block.ProjectileCatalystBlock;
 import com.silenceturrets.block.TacticalTerminalBlock;
@@ -50,8 +52,12 @@ import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.DronePilotControlPayload;
 import com.silenceturrets.network.DronePilotInputPayload;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.supply.SupplyPool;
+import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.network.WorkstationActionPayload;
@@ -124,6 +130,11 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        var ticket = Registry.register(BuiltInRegistries.TICKET_TYPE, SilenceTurrets.id("station"), StationNetwork.ticket());
+        ModContent.DRONE_TICKET = () -> ticket;
+        ServerTickEvents.END_SERVER_TICK.register(StationNetwork::tick);
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register(
+                (world, player, pos, state, be) -> StationBlock.canBreak(world, pos, state, player));
         SilenceTurrets.init();
         registerContent();
         registerNetworking();
@@ -230,6 +241,12 @@ public final class SilenceTurretsFabric implements ModInitializer {
         simpleBlockItem("turret_base", turretBase);
         simpleBlockItem("tactical_terminal", tacticalTerminal);
         simpleBlockItem("armory_logistics_bench", armoryLogistics);
+        StationBlock station = block("drone_station", StationBlock::new, p -> p.strength(4, 8)
+                .sound(BlockSoundSets.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+        ModContent.DRONE_STATION = () -> station;
+        simpleBlockItem("drone_station", station);
+        ModContent.DIMENSION_RELAY = supplier(item("dimension_relay", Item::new));
+        ModContent.REPAIR_SUPPLIES = supplier(item("repair_supplies", Item::new));
         simpleBlockItem("tesla_electric_tower", teslaTower);
         simpleBlockItem("trap_copper_bulb", trapBulb);
         item("blaze_catalyst", p -> new CatalystBlockItem(blazeCatalyst, p.useBlockDescriptionPrefix()));
@@ -503,8 +520,17 @@ public final class SilenceTurretsFabric implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(DronePilotControlPayload.TYPE, DronePilotControlPayload.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DronePilotInputPayload.TYPE, DronePilotInputPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM);
+        PayloadTypeRegistry.serverboundPlay().register(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM);
+        ServerPlayNetworking.registerGlobalReceiver(SupplyShop.Request.TYPE, (payload, context) ->
+                context.server().execute(() -> SupplyShop.handle(payload, context.player())));
+        PayloadTypeRegistry.clientboundPlay().register(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM);
+        PayloadTypeRegistry.serverboundPlay().register(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM);
+        ServerPlayNetworking.registerGlobalReceiver(DroneFleet.Request.TYPE, (payload, context) ->
+                context.server().execute(() -> DroneFleet.handle(payload, context.player())));
         PayloadTypeRegistry.clientboundPlay().register(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RemoteScenePayload.TYPE, RemoteScenePayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.TYPE, (payload, context) ->
@@ -519,7 +545,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 TurretTechSavedData.syncToPlayer(handler.player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                CompanionDroneManager.onPlayerLeaveOrDimensionChange(handler.player));
+                CompanionDroneManager.onPlayerLeave(handler.player));
     }
 
     private void registerCommands() {
@@ -529,11 +555,20 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
     private void registerReloadListener() {
         ResourceLoader.get(PackType.SERVER_DATA)
+                .registerReloadListener(SilenceTurrets.id("supply_pools"), new SupplyPool.Loader());
+        ResourceLoader.get(PackType.SERVER_DATA)
                 .registerReloadListener(SilenceTurrets.id("turret_definitions"),
                         new TurretDefinitionReloadListener());
     }
 
     private void registerWorldTick() {
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
+                (player, source, target) -> {
+                    DronePilotManager.onPlayerLeaveOrDeath(player);
+                    com.silenceturrets.drone.DroneTransit.departing(source, player);
+                });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(
+                server -> CompanionDroneManager.clearServer());
         ServerTickEvents.END_LEVEL_TICK.register(serverLevel -> {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);
@@ -544,6 +579,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
         });
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
             if (entity instanceof ServerPlayer serverPlayer && damageTaken > 0.0F) {
+                com.silenceturrets.drone.station.Retaliation.hit((ServerLevel)serverPlayer.level(),
+                        serverPlayer.getUUID(), source, blocked ? 0 : damageTaken);
                 DronePilotManager.onPlayerDamaged(serverPlayer, damageTaken);
             }
         });

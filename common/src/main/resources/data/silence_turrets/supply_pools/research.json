@@ -1,0 +1,55 @@
+{
+  "title": "supply.silence_turrets.research",
+  "price": 6,
+  "pity": 15,
+  "entries": [
+    {
+      "item": "silence_turrets:tech_damage_shard",
+      "count": 2,
+      "weight": 19,
+      "rarity": 0,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:tech_speed_shard",
+      "count": 2,
+      "weight": 19,
+      "rarity": 0,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:tech_range_shard",
+      "count": 2,
+      "weight": 19,
+      "rarity": 0,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:tech_health_shard",
+      "count": 2,
+      "weight": 19,
+      "rarity": 1,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:tech_heal_shard",
+      "count": 2,
+      "weight": 19,
+      "rarity": 1,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:precision_components_2",
+      "count": 1,
+      "weight": 5,
+      "rarity": 2,
+      "buy": 28,
+      "recycle": 4
+    }
+  ]
+}

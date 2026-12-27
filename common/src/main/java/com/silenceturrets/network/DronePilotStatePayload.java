@@ -28,7 +28,8 @@ public record DronePilotStatePayload(
         int cargoItemCount,
         float miningProgress,
         int miningTier,
-        float specialCooldownRatio
+        float specialCooldownRatio,
+        FlightSnapshot flight
 ) implements CustomPacketPayload {
     public static final int NOTICE_NONE = 0;
     public static final int NOTICE_CONNECTED = 1;
@@ -36,9 +37,11 @@ public record DronePilotStatePayload(
     public static final int NOTICE_RETURNING = 3;
     public static final int NOTICE_SIGNAL_LOST = 4;
     public static final int NOTICE_BODY_DANGER = 5;
+    public static final int NOTICE_SHIP_HIT = 7;
+    public static final int NOTICE_HELM = 8;
     public static final int NOTICE_DRONE_DAMAGED = 6;
 
-    public static final Type<DronePilotStatePayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_state"));
+    public static final Type<DronePilotStatePayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_state_v2"));
 
     public static final StreamCodec<ByteBuf, DronePilotStatePayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -62,7 +65,7 @@ public record DronePilotStatePayload(
             float specCd = buf.readFloat();
             return new DronePilotStatePayload(active, entityId, chIdx, chCnt, sigRatio, maxRange,
                     oorTicks, dangerTicks, nv, secCd, notice,
-                    cargoUsed, cargoMax, cargoItems, mineProg, mineTier, specCd);
+                    cargoUsed, cargoMax, cargoItems, mineProg, mineTier, specCd, active ? FlightSnapshot.read(buf) : null);
         }
 
         @Override
@@ -84,12 +87,13 @@ public record DronePilotStatePayload(
             buf.writeFloat(p.miningProgress);
             ByteBufCodecs.VAR_INT.encode(buf, p.miningTier);
             buf.writeFloat(p.specialCooldownRatio);
+            if (p.active) p.flight.write(buf);
         }
     };
 
     public static DronePilotStatePayload inactive(int noticeCode) {
         return new DronePilotStatePayload(false, -1, 0, 0, 0.0F, 0.0F, 0, 0, false, 0.0F, noticeCode,
-                0, 0, 0, 0.0F, 0, 0.0F);
+                0, 0, 0, 0.0F, 0, 0.0F, null);
     }
 
     @Override

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "silence_turrets:tech_damage_shard",
+    "silence_turrets:tech_health_shard",
+    "silence_turrets:tech_speed_shard",
+    "silence_turrets:tech_heal_shard",
+    "silence_turrets:tech_range_shard"
+  ]
+}

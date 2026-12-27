@@ -374,7 +374,9 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
             }
             while (s.isDamaged()) {
                 if (!player.getAbilities().instabuild) {
-                    if (countItem(player, faction.repairIngot()) < 1) {
+                    Item material = s.getItem() instanceof CompanionDroneItem && countItem(player, ModContent.REPAIR_SUPPLIES.get()) > 0
+                            ? ModContent.REPAIR_SUPPLIES.get() : faction.repairIngot();
+                    if (countItem(player, material) < 1) {
                         if (slotIndex >= 0 && repairedCount == 0) {
                             TacticalNotice.send(player, TacticalNotice.Kind.WARN,
                                     Component.translatable("message.silence_turrets.need_repair_ingot",
@@ -382,7 +384,7 @@ public record WorkstationActionPayload(BlockPos blockPos, int category, int acti
                         }
                         break;
                     }
-                    consumeItem(player, faction.repairIngot(), 1);
+                    consumeItem(player, material, 1);
                 }
                 s.setDamageValue(Math.max(0, s.getDamageValue() - faction.repairValue()));
                 repairedCount++;

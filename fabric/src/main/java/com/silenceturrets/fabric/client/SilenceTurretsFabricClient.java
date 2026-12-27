@@ -23,8 +23,12 @@ import com.silenceturrets.client.model.PortedProjectileModels;
 import com.silenceturrets.client.model.PortedTurretModels;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.DronePilotStatePayload;
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
+import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
+import com.silenceturrets.client.drone.DroneFleetScreen;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
@@ -48,6 +52,7 @@ import com.silenceturrets.block.entity.CatalystFieldBlockEntity;
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.silenceturrets.client.ClientOptions.init();
         Registry.register(BuiltInClientRegistries.MENU_SCREEN,
                 BuiltInRegistries.MENU.getKey(ModContent.TURRET_MENU.get()),
                 (MenuScreens.ScreenConstructor<?, ?>) (MenuScreens.ScreenConstructor<TurretMenu, TurretScreen>) TurretScreen::new);
@@ -87,11 +92,17 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SyncTechPayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(SupplyShop.Page.TYPE, (payload, context) ->
+                context.client().execute(() -> WorkstationTerminalScreen.receiveSupply(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(DroneFleet.Page.TYPE, (payload, context) ->
+                context.client().execute(() -> DroneFleetScreen.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> Minecraft.getInstance().gui.setScreen(
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
         ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.TYPE, (payload, context) ->
                 context.client().execute(() -> DronePilotStatePayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(RemoteScenePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> RemoteScenePayload.handleClient(payload)));
         ClientPlayNetworking.registerGlobalReceiver(DroneSonarPulsePayload.TYPE, (payload, context) ->
                 context.client().execute(() -> DroneSonarPulsePayload.handleClient(payload)));
     }

@@ -1,0 +1,9 @@
+// Run only in a disposable development checkout.
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/p1/java'
+        neoForge.runs.client.gameDirectory = file(project.hasProperty('p1Ship') ? 'build/p1-ship' : 'build/p1-worlds')
+        if (project.hasProperty('p1Resume')) neoForge.runs.client.systemProperty 'turrets.p1.resume', 'true'
+        tasks.withType(Jar).configureEach { exclude 'com/silenceturrets/p1/**' }
+    }
+} }

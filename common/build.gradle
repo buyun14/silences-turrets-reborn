@@ -31,3 +31,17 @@ artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
+
+// Headless replay uses the same Minecraft math and network types as the mod.
+sourceSets {
+    replay {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+tasks.register('flightReplay', JavaExec) {
+    dependsOn replayClasses
+    classpath = sourceSets.replay.runtimeClasspath
+    mainClass = 'com.silenceturrets.network.FlightReplay'
+}
+tasks.named('check') { dependsOn flightReplay }

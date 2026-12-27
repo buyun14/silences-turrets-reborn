@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
  * C2S discrete control packet for Drone FPV piloting (connect, disconnect, switch channel,
  * laser designation, secondary interaction/ability, and night vision toggle).
  */
-public record DronePilotControlPayload(int action, int param) implements CustomPacketPayload {
+public record DronePilotControlPayload(int action, long session) implements CustomPacketPayload {
     public static final int ACTION_CONNECT = 0;
     public static final int ACTION_DISCONNECT_HOLD = 1;
     public static final int ACTION_DISCONNECT_FOLLOW = 2;
@@ -22,11 +22,11 @@ public record DronePilotControlPayload(int action, int param) implements CustomP
     public static final int ACTION_SECONDARY_CLICK = 6;
     public static final int ACTION_SPECIAL = 7;
 
-    public static final Type<DronePilotControlPayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_control"));
+    public static final Type<DronePilotControlPayload> TYPE = new Type<>(SilenceTurrets.id("drone_pilot_control_v2"));
 
     public static final StreamCodec<ByteBuf, DronePilotControlPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, DronePilotControlPayload::action,
-            ByteBufCodecs.VAR_INT, DronePilotControlPayload::param,
+            ByteBufCodecs.LONG, DronePilotControlPayload::session,
             DronePilotControlPayload::new
     );
 
