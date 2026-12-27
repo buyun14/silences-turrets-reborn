@@ -81,8 +81,14 @@
 | machinePvp | false | 开启后，满足 PvP 交战条件的玩家可以攻击有归属的友方炮塔及无人机 |
 | shipCriticalPercent | 25 | 船体耐久百分比达到或低于此值时退出遥控，0 仅在耐久耗尽时触发 |
 | shipWarningTicks | 60 | 船体受损提示持续刻数 |
-| escortRange | 48 | 掠夺舰交战距离，0 关闭 |
-| torpedoRadius | 12 | 以母舰中心为基准的鱼雷拦截半径，0 关闭 |
+| escortRange | 48 | 非太空护航射程，太空满伤距离。0 同时关闭普通与太空护航射击及集火 |
+| spaceAssaultRange | 128 | 太空蜂鸟突击无人机射程 |
+| spacePrismRange | 160 | 太空棱镜激光机射程 |
+| spaceCryoRange | 96 | 太空极寒喷雾无人机射程 |
+| spaceSwarmRange | 112 | 太空蜂群射程 |
+| spaceEdgeDamagePercent | 60 | 太空射程边缘保留的伤害百分比 |
+| torpedoRadius | 12 | 非太空鱼雷拦截半径，0 同时关闭太空拦截 |
+| spaceTorpedoRadius | 24 | 太空鱼雷拦截半径，以母舰中心为基准，0 关闭 |
 | focusTicks | 140 | 集火优先级持续刻数，0 关闭 |
 | scoutRadius | 32 | 外派探险机被动雷达半径，0 关闭 |
 | scoutInterval | 100 | 雷达两次扫描最短间隔，按每 20 刻调度，单位为刻 |

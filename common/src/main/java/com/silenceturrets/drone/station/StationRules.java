@@ -14,7 +14,11 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                            int shipWarningTicks, int escortRange, int torpedoRadius, int focusTicks,
                            int scoutRadius, int scoutInterval, int retaliationTicks, int retaliationCap, boolean machinePvp,
                            int repairRadius, int repairInterval, int repairPoints, int freePercent, int reserve,
-                           boolean rescue) {
+                           boolean rescue, SpaceCombat space) {
+    public record SpaceCombat(int assault, int prism, int cryo, int swarm, int intercept, int edgePercent) {
+        int reach() { return Math.max(Math.max(assault, prism), Math.max(cryo, swarm)); }
+    }
+
     static StationRules load(MinecraftServer server) {
         var file = server.getWorldPath(LevelResource.ROOT).resolve("serverconfig/silence_turrets-stations.properties");
         var props = new Properties();
@@ -30,6 +34,7 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                             + "Repair radius in blocks (0 disables), interval in ticks, hull points per unit, free damage threshold in percent. Reserve per item per inventory. Auto rescue requires original parts.\n"
                             + "Retaliation duration in ticks (0 disables), damage cap per hit. machinePvp enables hostile player damage to owned machines.\n"
                             + "Ship critical hull in percent. Escort, torpedo and scout distances in blocks (0 disables). Warning, focus and scout intervals in ticks.\n"
+                            + "Unbound space: ranges and intercept radius in blocks (0 disables). escortRange and torpedoRadius remain master switches. Edge damage in percent.\n"
                             + "Satellite limit per owner. Orbit radius and altitude in blocks. Set limit or radius to 0 to disable.\n"
                             + "Scene radius in chunks, interval and refresh in ticks, throughput per pilot.\n"
                             + "Chunk limits count distinct requested centers (0 disables loading). Offline minutes: -1 unlimited, 0 disabled.");
@@ -71,7 +76,10 @@ public record StationRules(int capacity, int range, int idle, int drone, int chu
                 Boolean.parseBoolean(p.getProperty("machinePvp").trim()),
                 number(p,"repairRadius",16,0,64), number(p,"repairInterval",60,1,12000),
                 number(p,"repairPoints",12,1,100000), number(p,"freeDamagePercent",5,0,100),
-                number(p,"repairReserve",0,0,999), Boolean.parseBoolean(p.getProperty("autoRescue").trim()));
+                number(p,"repairReserve",0,0,999), Boolean.parseBoolean(p.getProperty("autoRescue").trim()),
+                new SpaceCombat(number(p,"spaceAssaultRange",128,0,256), number(p,"spacePrismRange",160,0,256),
+                        number(p,"spaceCryoRange",96,0,256), number(p,"spaceSwarmRange",112,0,256),
+                        number(p,"spaceTorpedoRadius",24,0,64), number(p,"spaceEdgeDamagePercent",60,0,100)));
     }
 
     boolean awake(long lastSeen, long now, boolean online) {
