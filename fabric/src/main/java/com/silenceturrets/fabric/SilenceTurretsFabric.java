@@ -57,6 +57,7 @@ import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.supply.SupplyPool;
 import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.network.WorkstationActionPayload;
@@ -523,6 +524,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM);
         ServerPlayNetworking.registerGlobalReceiver(SupplyShop.Request.TYPE, (payload, context) ->
                 context.server().execute(() -> SupplyShop.handle(payload, context.player())));
+        PayloadTypeRegistry.clientboundPlay().register(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM);
+        PayloadTypeRegistry.serverboundPlay().register(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM);
+        ServerPlayNetworking.registerGlobalReceiver(DroneFleet.Request.TYPE, (payload, context) ->
+                context.server().execute(() -> DroneFleet.handle(payload, context.player())));
         PayloadTypeRegistry.clientboundPlay().register(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(RemoteScenePayload.TYPE, RemoteScenePayload.STREAM_CODEC);

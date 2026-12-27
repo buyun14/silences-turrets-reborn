@@ -26,6 +26,8 @@ import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
+import com.silenceturrets.client.drone.DroneFleetScreen;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.fabricmc.api.ClientModInitializer;
@@ -80,6 +82,8 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
                 context.client().execute(() -> SyncTechPayload.handleClient(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SupplyShop.Page.TYPE, (payload, context) ->
                 context.client().execute(() -> WorkstationTerminalScreen.receiveSupply(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(DroneFleet.Page.TYPE, (payload, context) ->
+                context.client().execute(() -> DroneFleetScreen.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> Minecraft.getInstance().gui.setScreen(
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));

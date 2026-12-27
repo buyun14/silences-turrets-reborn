@@ -536,6 +536,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             CompanionDroneManager.registerDrone(ownerUuid, podId, getUUID());
         }
         // A foreign owner pauses AI until the whole pod can move at level tick end.
+            com.silenceturrets.drone.DroneFleet.track(serverLevel, this);
         ServerPlayer owner = ownerUuid != null ? serverLevel.getServer().getPlayerList().getPlayer(ownerUuid) : null;
         if (owner != null && owner.isAlive() && getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE
                 && !DronePilotManager.isPodPiloted(podId))
@@ -2446,6 +2447,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             }
             // 2. Holding a Turret Chip => Install directly into Slot 0/1!
             if (held.getItem() instanceof ITurretModule mod && mod.slotKind() == ITurretModule.SlotKind.CHIP) {
+        // Tactical orders require an explicit terminal selection. Let off-hand use through.
+        if (held.isEmpty() && !player.isShiftKeyDown()) return InteractionResult.PASS;
                 int targetSlot = chipInventory.getItem(0).isEmpty() ? 0 : (chipInventory.getItem(1).isEmpty() ? 1 : 0);
                 ItemStack prev = chipInventory.getItem(targetSlot).copy();
                 ItemStack toInstall = held.copyWithCount(1);
@@ -2495,17 +2498,7 @@ public class CompanionDroneEntity extends MechanicalMob {
                 }
                 return InteractionResult.SUCCESS;
             }
-            // 4. Empty-Hand Right-Click => Cycle Tactical Order (FOLLOW_GUARD -> HOLD_POSITION -> PASSIVE_FOLLOW)
-            if (held.isEmpty()) {
-                DroneOrder next = getOrder().next();
-                for (CompanionDroneEntity m : getPodSiblings(serverLevel)) {
-                    m.setOrder(next);
-                }
-                TacticalNotice.send(sp, TacticalNotice.Kind.HINT,
-                        Component.translatable("message.silence_turrets.drone_order_changed", getDisplayName(), next.displayName()));
-                serverLevel.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.6F, 1.3F);
-                return InteractionResult.SUCCESS;
-            }
+
         }
         return InteractionResult.SUCCESS;
     }

@@ -58,6 +58,7 @@ import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.supply.SupplyPool;
 import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.network.TurretActionPayload;
 import com.silenceturrets.network.WorkstationActionPayload;
@@ -562,6 +563,10 @@ public final class SilenceTurretsNeoForge {
         registrar.playToClient(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM);
         registrar.playToServer(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer player) ctx.enqueueWork(() -> SupplyShop.handle(payload, player));
+        });
+        registrar.playToClient(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM);
+        registrar.playToServer(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer player) ctx.enqueueWork(() -> DroneFleet.handle(payload, player));
         });
         registrar.playToClient(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);

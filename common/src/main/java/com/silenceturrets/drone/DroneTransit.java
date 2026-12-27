@@ -164,6 +164,7 @@ public final class DroneTransit extends SavedData {
             // remove() unregisters by UUID. Both copies share that UUID until this point.
             for (var current : committed ? staged : members) {
                 CompanionDroneManager.registerDrone(owner.getUUID(), pod, current.getUUID());
+                DroneFleet.track(committed ? target : source, current);
             }
         }
     }

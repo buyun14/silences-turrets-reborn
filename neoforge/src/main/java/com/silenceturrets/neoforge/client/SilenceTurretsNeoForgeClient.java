@@ -26,6 +26,8 @@ import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.network.DroneSonarPulsePayload;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.supply.SupplyShop;
+import com.silenceturrets.drone.DroneFleet;
+import com.silenceturrets.client.drone.DroneFleetScreen;
 import com.silenceturrets.network.SyncTechPayload;
 import com.silenceturrets.registry.ModContent;
 import net.minecraft.client.KeyMapping;
@@ -70,6 +72,8 @@ public final class SilenceTurretsNeoForgeClient {
                 ctx.enqueueWork(() -> SyncTechPayload.handleClient(payload)));
         event.register(SupplyShop.Page.TYPE, (payload, ctx) ->
                 ctx.enqueueWork(() -> WorkstationTerminalScreen.receiveSupply(payload)));
+        event.register(DroneFleet.Page.TYPE, (payload, ctx) ->
+                ctx.enqueueWork(() -> DroneFleetScreen.receive(payload)));
         event.register(OpenTerminalPayload.TYPE, (payload, ctx) ->
                 ctx.enqueueWork(() -> Minecraft.getInstance().gui.setScreen(
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));

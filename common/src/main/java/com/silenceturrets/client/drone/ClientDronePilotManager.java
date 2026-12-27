@@ -249,6 +249,10 @@ public final class ClientDronePilotManager {
             return;
         }
 
+        while (DronePilotKeyMappings.KEY_FLEET.consumeClick()) {
+            if (!active && mc.gui.screen() == null && DroneControllerItem.hasControllerInInventory(mc.player))
+                DroneFleetScreen.open();
+        }
         if (!active) {
             while (DronePilotKeyMappings.KEY_MODE.consumeClick()) {}
             // Drain stray drone-only key presses while not piloting

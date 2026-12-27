@@ -44,6 +44,7 @@ public final class CompanionDroneManager {
     public static void clearServer() {
         TRANSFERS.clear();
         ACTIVE_PODS.clear();
+        DroneFleet.clear();
     }
 
     private CompanionDroneManager() {
@@ -62,7 +63,7 @@ public final class CompanionDroneManager {
         }
         Set<UUID> members = pods.get(podId);
         if (members != null) {
-            members.remove(entityUuid);
+            if (members.remove(entityUuid)) DroneFleet.forget(ownerUuid, podId, entityUuid);
             if (members.isEmpty()) {
                 pods.remove(podId);
             }
@@ -70,6 +71,12 @@ public final class CompanionDroneManager {
         if (pods.isEmpty()) {
             ACTIVE_PODS.remove(ownerUuid);
         }
+    }
+
+    static Map<UUID, Set<UUID>> pods(UUID owner) {
+        var snapshot = new java.util.TreeMap<UUID, Set<UUID>>();
+        ACTIVE_PODS.getOrDefault(owner, Map.of()).forEach((pod, ids) -> snapshot.put(pod, Set.copyOf(ids)));
+        return snapshot;
     }
 
     public static int countActivePods(UUID ownerUuid) {
@@ -142,12 +149,17 @@ public final class CompanionDroneManager {
      */
     public static boolean recallPod(ServerLevel level, CompanionDroneEntity representative,
                                     @Nullable ServerPlayer owner, boolean destroyed) {
+        return recallPod(level, representative, owner, destroyed, false);
+    }
+
+    static boolean recallPod(ServerLevel level, CompanionDroneEntity representative,
+                             @Nullable ServerPlayer owner, boolean destroyed, boolean managed) {
         UUID ownerUuid = representative.getOwnerUuid();
         UUID podId = representative.getPodId();
         DroneDefinition def = representative.getDefinition();
         Item droneItem = ModContent.getDroneItemFor(def);
         if (droneItem == null) {
-            representative.discard();
+            if (!managed) representative.discard();
             return false;
         }
 
@@ -161,7 +173,7 @@ public final class CompanionDroneManager {
 
         // Build lossless ItemStack with chips + order + health-based durability
         // Auto-unload Scavenger cargo into owner inventory / nearby Armory Bench on clean recall
-        if (!destroyed && owner != null && owner.level() == level) {
+        if (!managed && !destroyed && owner != null && owner.level() == level) {
             int totalUnloaded = 0;
             for (CompanionDroneEntity m : members) {
                 totalUnloaded += m.unloadCargo(level, owner, true);
@@ -215,7 +227,7 @@ public final class CompanionDroneManager {
             if (!owner.getInventory().add(packed) && owner.level() instanceof ServerLevel destination) {
                 owner.spawnAtLocation(destination, packed, 0.3F);
             }
-            level.playSound(null, owner.blockPosition(),
+            owner.level().playSound(null, owner.blockPosition(),
                     destroyed ? SoundEvents.ITEM_BREAK.value() : SoundEvents.EXPERIENCE_ORB_PICKUP,
                     SoundSource.PLAYERS, 0.7F, destroyed ? 0.85F : 1.35F);
         } else {
