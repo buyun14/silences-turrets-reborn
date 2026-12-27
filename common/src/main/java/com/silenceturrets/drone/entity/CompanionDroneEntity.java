@@ -122,6 +122,42 @@ public class CompanionDroneEntity extends MechanicalMob {
             SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.FLOAT);
     public float flightBank() { return entityData.get(DATA_BANK); }
 
+    // Short-lived, relative vectors retain precision far from the world origin.
+    // Vanilla tracking delivers a single event even for a 160-block escort shot.
+    public enum Shot { NONE, STRIKE, INTERCEPT, MIST, MISS, MARK }
+    private static final Shot[] SHOTS = Shot.values();
+    private static final EntityDataAccessor<org.joml.Vector3fc> DATA_SHOT_VECTOR =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DATA_SHOT =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
+    private int shotStart = -100;
+    private Vec3 shotOrigin = Vec3.ZERO;
+
+    public void showShot(Shot kind, Vec3 end) {
+        Vec3 delta = end.subtract(position().add(0, .24, 0));
+        entityData.set(DATA_SHOT_VECTOR, new org.joml.Vector3f((float)delta.x, (float)delta.y, (float)delta.z));
+        entityData.set(DATA_SHOT, kind.ordinal(), true);
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == DATA_SHOT && entityData.get(DATA_SHOT) != 0) {
+            shotStart = tickCount;
+            shotOrigin = position();
+        }
+    }
+
+    public Shot shot() {
+        return tickCount - shotStart < 7 ? SHOTS[entityData.get(DATA_SHOT)] : Shot.NONE;
+    }
+
+    public float shotAge(float partial) { return tickCount - shotStart + partial; }
+    public Vec3 shotOrigin() { return shotOrigin; }
+    public Vec3 shotVector() {
+        var delta = entityData.get(DATA_SHOT_VECTOR);
+        return new Vec3(delta.x(), delta.y(), delta.z());
+    }
+
     private static final EntityDataAccessor<Integer> DATA_BEAM_TARGET_ID =
             SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_BEAM_COLOR =
@@ -244,6 +280,8 @@ public class CompanionDroneEntity extends MechanicalMob {
         builder.define(DATA_ORDER, DroneOrder.FOLLOW_GUARD.id());
         builder.define(DATA_CHIP_SUMMARY, ",");
         builder.define(DATA_BANK, Float.NaN);
+        builder.define(DATA_SHOT_VECTOR, new org.joml.Vector3f());
+        builder.define(DATA_SHOT, 0);
         builder.define(DATA_BEAM_TARGET_ID, -1);
         builder.define(DATA_BEAM_COLOR, 0xFF8C2E);
         builder.define(DATA_CRYO_VARIANT, false);
@@ -396,7 +434,11 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     public int getBeamColor() {
-        return this.entityData.get(DATA_BEAM_COLOR);
+        return this.entityData.get(DATA_BEAM_COLOR) & 0xFFFFFF;
+    }
+
+    public float beamCharge() {
+        return (entityData.get(DATA_BEAM_COLOR) >>> 24) / 80f;
     }
 
     public boolean isCryoVariant() {
@@ -511,6 +553,7 @@ public class CompanionDroneEntity extends MechanicalMob {
 
         if (this.level().isClientSide()) {
             if (!hidePilotParticles) tickClientParticles();
+            if (shot() == Shot.MIST && tickCount - shotStart == 1) emitMist();
             return;
         }
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
@@ -519,6 +562,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (chipsDirty) {
             refreshChipModifiers();
         }
+        if (tickCount - shotStart >= 7 && entityData.get(DATA_SHOT) != 0) entityData.set(DATA_SHOT, 0);
         if (beamPersistTicks > 0) {
             beamPersistTicks--;
             if (beamPersistTicks == 0 && this.entityData.get(DATA_BEAM_TARGET_ID) != -1) {
@@ -705,6 +749,23 @@ public class CompanionDroneEntity extends MechanicalMob {
         boolean acted = tickArchetypeBehavior(serverLevel, owner, def, tech);
         if (acted) {
             actionCooldown = effectiveCd;
+        }
+    }
+
+    private void emitMist() {
+        Vec3 direction = shotVector();
+        Vec3 forward = direction.normalize();
+        Vec3 side = forward.cross(Math.abs(forward.y) > .94 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
+        Vec3 up = side.cross(forward);
+        for (int i = 0; i < 15; i++) {
+            double fraction = (i + 1) / 16.0;
+            double angle = i * 2.4 + tickCount;
+            Vec3 drift = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 point = shotOrigin.add(0,.24,0).add(direction.scale(fraction))
+                    .add(drift.scale(fraction * direction.length() * .19));
+            Vec3 velocity = forward.scale(.12).add(drift.scale(.035));
+            level().addParticle(i % 5 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
+                    point.x, point.y, point.z, velocity.x, velocity.y, velocity.z);
         }
     }
 
@@ -1318,17 +1379,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         faceTarget(primary.position());
 
         // Cone mist visual particles
-        for (int i = 0; i < 16; i++) {
-            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
-            Vec3 jitter = new Vec3(
-                    (this.random.nextDouble() - 0.5) * 0.65,
-                    (this.random.nextDouble() - 0.5) * 0.45,
-                    (this.random.nextDouble() - 0.5) * 0.65
-            ).scale(dist * 0.38);
-            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
-                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        showShot(Shot.MIST, origin.add(forward.scale(Math.min(range, 8.5))));
 
         // Hit all hostiles inside 35-degree cone
         AABB box = this.getBoundingBox().inflate(range);
@@ -1455,13 +1506,9 @@ public class CompanionDroneEntity extends MechanicalMob {
         Projectile threat = threats.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(owner))).orElse(null);
         if (threat == null) return false;
 
-        Vec3 from = this.position().add(0.0, 0.25, 0.0);
         Vec3 to = threat.position();
         faceTarget(to);
-        for (int s = 1; s <= 7; s++) {
-            Vec3 p = from.lerp(to, s / 7.0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.INTERCEPT, to);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
         threat.discard();
         if (!TurretConfig.muteTurretSounds()) {
@@ -1805,12 +1852,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             Vec3 end = eye.add(look.scale(Math.min(18.0, maxDist)));
             BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             Vec3 stop = hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
-            int steps = Math.min(24, Math.max(6, (int) (eye.distanceTo(stop) * 1.4)));
-            for (int i = 1; i <= steps; i++) {
-                Vec3 p = eye.lerp(stop, i / (double) steps);
-                level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
-                        p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-            }
+            entityData.set(DATA_BEAM_TARGET_ID, -1);
+            showShot(Shot.MISS, stop);
             return;
         }
         if (target.getId() == laserLockTargetId) {
@@ -1846,17 +1889,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     private void fireCryoConeManual(ServerLevel level, Vec3 origin, Vec3 forward, double range, float dmg) {
-        for (int i = 0; i < 16; i++) {
-            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
-            Vec3 jitter = new Vec3(
-                    (this.random.nextDouble() - 0.5) * 0.65,
-                    (this.random.nextDouble() - 0.5) * 0.45,
-                    (this.random.nextDouble() - 0.5) * 0.65
-            ).scale(dist * 0.38);
-            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
-                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        showShot(Shot.MIST, origin.add(forward.scale(Math.min(range, 8.5))));
         AABB box = this.getBoundingBox().inflate(range);
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, this::isValidEnemy)) {
             Vec3 toMob = mob.getBoundingBox().getCenter().subtract(origin);
@@ -2027,11 +2060,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         LaserDesignatorTracker.designate(level, target, 140);
         Vec3 end = target.getBoundingBox().getCenter();
-        int steps = Math.min(40, Math.max(8, (int) (eye.distanceTo(end) * 1.3)));
-        for (int i = 1; i <= steps; i++) {
-            Vec3 p = eye.lerp(end, i / (double) steps);
-            level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.MARK, end);
         TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
                 Component.translatable("message.silence_turrets.designator_locked", target.getDisplayName()));
         if (!TurretConfig.muteTurretSounds()) {
@@ -2061,12 +2090,8 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (threat == null) {
             return;
         }
-        Vec3 from = this.position().add(0.0, 0.25, 0.0);
         Vec3 to = threat.position();
-        for (int s = 1; s <= 7; s++) {
-            Vec3 p = from.lerp(to, s / 7.0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.INTERCEPT, to);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
         threat.discard();
         if (!TurretConfig.muteTurretSounds()) {
@@ -2434,7 +2459,8 @@ public class CompanionDroneEntity extends MechanicalMob {
 
     private void setBeamVisual(int targetId, int rgb, int durationTicks) {
         this.entityData.set(DATA_BEAM_TARGET_ID, targetId);
-        this.entityData.set(DATA_BEAM_COLOR, rgb);
+        int charge = getDefinition() == DroneDefinitions.PRISM_LASER_DRONE ? laserLockTicks : 0;
+        this.entityData.set(DATA_BEAM_COLOR, (charge << 24) | (rgb & 0xFFFFFF));
         this.beamPersistTicks = durationTicks;
     }
 

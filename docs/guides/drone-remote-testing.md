@@ -24,6 +24,12 @@
 
 不安装 Unbound 时，仍用上面的 p3.gradle 测试双端基站。
 
+## 无人机攻击特效
+
+26.3 NeoForge 开发环境可用 `-I scripts/effects.gradle :neoforge:runClient` 在独立测试存档查看效果。测试挂载在 `neoforge/src/effects`，不会进入发行包。
+
+测试会固定视角并分行展示棱镜蓄能、护航光迹、宙斯盾拦截、极寒喷雾与实体弹丸。检查客户端日志出现 `FX PASS`，确认收到不同攻击类型、识别弹丸来源并清除过期效果。此测试直接触发视觉事件，不验证实际伤害或敌舰 AI。
+
 ## 舰队护航与接管（P4）
 
 使用与 P3b 相同的依赖版本，放入 `neoforge/build/p4-worlds/mods`。单独执行以下测试。
