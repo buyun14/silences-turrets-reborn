@@ -51,6 +51,18 @@ public class TurretProjectileRenderer extends EntityRenderer<TurretProjectileEnt
             return;
         }
         ProjectileStyle style = entity.getStyle();
+        if (entity.getOwner() instanceof com.silenceturrets.drone.entity.CompanionDroneEntity drone) {
+            var velocity = entity.getDeltaMovement();
+            double speed = velocity.length();
+            // Stop short of the shooter's camera on the first frame.
+            double length = Math.min(style == ProjectileStyle.DART ? 1.05 : 1.85,
+                    Math.max(0, speed * (entity.tickCount + partialTick) - .65));
+            if (speed > .05 && length > .05) {
+                var tail = velocity.scale(-length / speed);
+                int color = style == ProjectileStyle.ELECTRO_BOLT ? 0xB39BFF : drone.getDefinition().accentRgb();
+                DroneWeaponEffects.trail(tail, color, style, poseStack, buffer);
+            }
+        }
         StaticProjectileModel model = models.getOrDefault(style.modelId(), fallbackModel);
         if (model == null) {
             return;

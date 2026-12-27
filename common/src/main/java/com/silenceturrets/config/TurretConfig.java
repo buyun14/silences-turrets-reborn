@@ -20,6 +20,14 @@ public final class TurretConfig {
     private static volatile boolean hostileAmethystCannonSpawn = true;
     private static volatile boolean hostileSentryGunSpawn = true;
 
+    private static volatile double droneEvasionRadius = 3.5;
+
+    public static double droneEvasionRadius() { return droneEvasionRadius; }
+
+    public static void setDroneEvasionRadius(double radius) {
+        droneEvasionRadius = Double.isFinite(radius) ? net.minecraft.util.Mth.clamp(radius, 0.0, 6.0) : 3.5;
+    }
+
     private static volatile boolean muteTurretSounds = false;
     private static volatile boolean allowFriendlyFire = false;
     private static volatile boolean enablePassiveOutOfCombatRegen = true;

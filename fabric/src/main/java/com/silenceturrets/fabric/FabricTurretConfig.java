@@ -60,6 +60,7 @@ public final class FabricTurretConfig {
         boolean hostileAmethystCannonSpawn = getBoolean(json, "hostileAmethystCannonSpawn", true);
         boolean hostileSentryGunSpawn = getBoolean(json, "hostileSentryGunSpawn", true);
 
+        double droneEvasionRadius = getDouble(json, "droneEvasionRadius", 3.5);
         boolean muteTurretSounds = getBoolean(json, "muteTurretSounds", false);
         boolean allowFriendlyFire = getBoolean(json, "allowFriendlyFire", false);
         boolean enablePassiveOutOfCombatRegen = getBoolean(json, "enablePassiveOutOfCombatRegen", true);
@@ -86,6 +87,7 @@ public final class FabricTurretConfig {
             out.addProperty("hostileFireworkLauncherSpawn", hostileFireworkLauncherSpawn);
             out.addProperty("hostileAmethystCannonSpawn", hostileAmethystCannonSpawn);
             out.addProperty("hostileSentryGunSpawn", hostileSentryGunSpawn);
+            out.addProperty("droneEvasionRadius", droneEvasionRadius);
             out.addProperty("muteTurretSounds", muteTurretSounds);
             out.addProperty("allowFriendlyFire", allowFriendlyFire);
             out.addProperty("enablePassiveOutOfCombatRegen", enablePassiveOutOfCombatRegen);
@@ -102,6 +104,7 @@ public final class FabricTurretConfig {
             SilenceTurrets.LOGGER.warn("Failed to write {}; continuing with in-memory values.", path, e);
         }
 
+        TurretConfig.setDroneEvasionRadius(droneEvasionRadius);
         TurretConfig.update(
                 globalDamageMultiplier,
                 globalAttackSpeedMultiplier,

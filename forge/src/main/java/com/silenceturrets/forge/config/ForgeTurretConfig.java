@@ -25,6 +25,7 @@ public final class ForgeTurretConfig {
     public static final ForgeConfigSpec.BooleanValue HOSTILE_AMETHYST_CANNON_SPAWN;
     public static final ForgeConfigSpec.BooleanValue HOSTILE_SENTRY_GUN_SPAWN;
 
+    public static final ForgeConfigSpec.DoubleValue DRONE_EVASION_RADIUS;
     public static final ForgeConfigSpec.BooleanValue MUTE_TURRET_SOUNDS;
     public static final ForgeConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
     public static final ForgeConfigSpec.BooleanValue ENABLE_PASSIVE_REGEN;
@@ -71,6 +72,8 @@ public final class ForgeTurretConfig {
         b.pop();
 
         b.comment("Gameplay & quality-of-life rules").push("gameplay");
+        DRONE_EVASION_RADIUS = b.comment("Autonomous drone combat maneuver radius in blocks. Zero disables evasion.")
+                .defineInRange("droneEvasionRadius", 3.5, 0.0, 6.0);
         MUTE_TURRET_SOUNDS = b.comment("Mute turret firing sound effects globally")
                 .define("muteTurretSounds", false);
         ALLOW_FRIENDLY_FIRE = b.comment("Allow friendly turrets to damage other friendly turrets")
@@ -98,6 +101,7 @@ public final class ForgeTurretConfig {
     }
 
     public static void bake() {
+        TurretConfig.setDroneEvasionRadius(DRONE_EVASION_RADIUS.get());
         TurretConfig.update(
                 GLOBAL_DAMAGE_MULTIPLIER.get(),
                 GLOBAL_ATTACK_SPEED_MULTIPLIER.get(),

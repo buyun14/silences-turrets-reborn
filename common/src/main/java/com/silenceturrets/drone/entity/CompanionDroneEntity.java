@@ -151,6 +151,44 @@ public class CompanionDroneEntity extends MechanicalMob {
     private int swarmIndex = 0;
     @Nullable
     private Vec3 holdAnchor;
+    // Short-lived, relative vectors retain precision far from the world origin.
+    // Vanilla tracking delivers a single event even for a 160-block escort shot.
+    public enum Shot { NONE, STRIKE, INTERCEPT, MIST, MISS, MARK }
+    private static final Shot[] SHOTS = Shot.values();
+    private static final EntityDataAccessor<org.joml.Vector3f> DATA_SHOT_VECTOR =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> DATA_SHOT =
+            SynchedEntityData.defineId(CompanionDroneEntity.class, EntityDataSerializers.INT);
+    private int shotStart = -100;
+    private Vec3 shotOrigin = Vec3.ZERO;
+
+    public void showShot(Shot kind, Vec3 end) {
+        Vec3 delta = end.subtract(position().add(0, .24, 0));
+        entityData.set(DATA_SHOT_VECTOR, new org.joml.Vector3f((float)delta.x, (float)delta.y, (float)delta.z));
+        entityData.set(DATA_SHOT, kind.ordinal(), true);
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (key == DATA_SHOT && entityData.get(DATA_SHOT) != 0) {
+            shotStart = tickCount;
+            shotOrigin = position();
+        }
+    }
+
+    public Shot shot() {
+        return tickCount - shotStart < 7 ? SHOTS[entityData.get(DATA_SHOT)] : Shot.NONE;
+    }
+
+    public float shotAge(float partial) { return tickCount - shotStart + partial; }
+    public Vec3 shotOrigin() { return shotOrigin; }
+    public Vec3 shotVector() {
+        var delta = entityData.get(DATA_SHOT_VECTOR);
+        return new Vec3(delta.x(), delta.y(), delta.z());
+    }
+
+    private int lastFieldHit = -100;
+    private final DroneEvasion evasion = new DroneEvasion();
 
     private boolean chipsDirty = true;
     private boolean recalling = false;
@@ -209,6 +247,8 @@ public class CompanionDroneEntity extends MechanicalMob {
         entityData.define(DATA_ORDER, DroneOrder.FOLLOW_GUARD.id());
         entityData.define(DATA_CHIP_SUMMARY, ",");
         entityData.define(DATA_BEAM_TARGET_ID, -1);
+        entityData.define(DATA_SHOT_VECTOR, new org.joml.Vector3f());
+        entityData.define(DATA_SHOT, 0);
         entityData.define(DATA_BEAM_COLOR, 0xFF8C2E);
         entityData.define(DATA_CRYO_VARIANT, false);
         entityData.define(DATA_CARGO_USED, 0);
@@ -338,6 +378,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     public void setOrder(DroneOrder order) {
+        evasion.reset();
         this.entityData.set(DATA_ORDER, order.id());
         if (order == DroneOrder.HOLD_POSITION) {
             this.holdAnchor = this.position();
@@ -351,7 +392,11 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     public int getBeamColor() {
-        return this.entityData.get(DATA_BEAM_COLOR);
+        return this.entityData.get(DATA_BEAM_COLOR) & 0xFFFFFF;
+    }
+
+    public float beamCharge() {
+        return (entityData.get(DATA_BEAM_COLOR) >>> 24) / 80f;
     }
 
     public boolean isCryoVariant() {
@@ -466,6 +511,7 @@ public class CompanionDroneEntity extends MechanicalMob {
 
         if (this.level().isClientSide()) {
             if (!hidePilotParticles) tickClientParticles();
+            if (shot() == Shot.MIST && tickCount - shotStart == 1) emitMist();
             return;
         }
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
@@ -474,6 +520,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (chipsDirty) {
             refreshChipModifiers();
         }
+        if (tickCount - shotStart >= 7 && entityData.get(DATA_SHOT) != 0) entityData.set(DATA_SHOT, 0);
         if (beamPersistTicks > 0) {
             beamPersistTicks--;
             if (beamPersistTicks == 0 && this.entityData.get(DATA_BEAM_TARGET_ID) != -1) {
@@ -622,6 +669,23 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
     }
 
+    private void emitMist() {
+        Vec3 direction = shotVector();
+        Vec3 forward = direction.normalize();
+        Vec3 side = forward.cross(Math.abs(forward.y) > .94 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
+        Vec3 up = side.cross(forward);
+        for (int i = 0; i < 15; i++) {
+            double fraction = (i + 1) / 16.0;
+            double angle = i * 2.4 + tickCount;
+            Vec3 drift = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 point = shotOrigin.add(0,.24,0).add(direction.scale(fraction))
+                    .add(drift.scale(fraction * direction.length() * .19));
+            Vec3 velocity = forward.scale(.12).add(drift.scale(.035));
+            level().addParticle(i % 5 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
+                    point.x, point.y, point.z, velocity.x, velocity.y, velocity.z);
+        }
+    }
+
     private void tickClientParticles() {
         if (this.tickCount % 5 != 0) {
             return;
@@ -707,8 +771,12 @@ public class CompanionDroneEntity extends MechanicalMob {
             return;
         }
 
-        // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips, cycle orders, or recall effortless!
-        if (isOwnerFocusingDrone(owner)) {
+        // Rescue, manual flight and ship formation keep exclusive control of movement.
+        if (order == DroneOrder.HOLD_POSITION && holdAnchor == null) holdAnchor = position();
+        if (order == DroneOrder.HOLD_POSITION && evade(level, holdAnchor)) return;
+
+        // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips or recall effortless!
+        if (tickCount - lastFieldHit > 15 && isOwnerFocusingDrone(owner)) {
             stuckTicks = 0;
             double bob = Math.sin((this.tickCount + swarmIndex * 7) * 0.09) * 0.05;
             double targetY = Mth.clamp(this.getY(), owner.getY() + 1.15, owner.getY() + 2.15);
@@ -801,6 +869,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         desired = desired.add(repulsion);
 
+        if (evade(level, desired)) return;
         double dist = desired.distanceTo(this.position());
         double gain = dist > 9.0 ? 0.24 : (ownerIdle ? 0.08 : 0.14);
         double maxSpeed = dist > 9.0 ? 1.15 : (ownerIdle ? 0.28 : 0.58);
@@ -899,6 +968,18 @@ public class CompanionDroneEntity extends MechanicalMob {
         lastSelfPos = this.position();
     }
 
+    private boolean evade(ServerLevel level, Vec3 anchor) {
+        Vec3 goal = evasion.steer(level, this, anchor, TurretConfig.droneEvasionRadius());
+        if (goal == null) return false;
+        stuckTicks = 0;
+        Vec3 velocity = getDeltaMovement().scale(.32).add(goal.subtract(position()).scale(.34));
+        if (velocity.lengthSqr() > .65 * .65) velocity = velocity.normalize().scale(.65);
+        setDeltaMovement(velocity);
+        move(MoverType.SELF, velocity);
+        lastSelfPos = position();
+        return true;
+    }
+
     private boolean isOwnerFocusingDrone(ServerPlayer owner) {
         double distSqr = this.distanceToSqr(owner);
         if (distSqr > 7.5 * 7.5) {
@@ -911,17 +992,9 @@ public class CompanionDroneEntity extends MechanicalMob {
             return true;
         }
         double lookDot = owner.getLookAngle().normalize().dot(toDrone.scale(1.0 / len));
-        if (lookDot > 0.86) {
-            return true;
-        }
-        // Also brake softly when owner sneaks near us or holds a Chip / Wrench to interact!
-        if (distSqr <= 5.2 * 5.2 && lookDot > 0.60) {
-            ItemStack main = owner.getMainHandItem();
-            if (owner.isShiftKeyDown() || main.getItem() instanceof ITurretModule || main.getItem() instanceof TurretToolItem) {
-                return true;
-            }
-        }
-        return false;
+        ItemStack main = owner.getMainHandItem();
+        return distSqr <= 5.2 * 5.2 && lookDot > 0.60 && (owner.isShiftKeyDown() && main.isEmpty()
+                || main.getItem() instanceof ITurretModule || main.getItem() instanceof TurretToolItem);
     }
 
     private void steerSmoothlyToward(Vec3 desired, double gain, double maxSpeed, boolean keepFacing) {
@@ -1080,17 +1153,17 @@ public class CompanionDroneEntity extends MechanicalMob {
         // 1. Respect owner's Laser Target Designator priority!
         for (LivingEntity h : hostiles) {
             if (LaserDesignatorTracker.isDesignated(h)) {
+                evasion.tracking(h, tickCount);
                 return h;
             }
         }
         hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(owner)));
-        if (splitIndex > 0 && hostiles.size() > 1) {
-            return hostiles.get(splitIndex % hostiles.size());
-        }
-        return hostiles.get(0);
+        var target = hostiles.get(splitIndex % hostiles.size());
+        evasion.tracking(target, tickCount);
+        return target;
     }
 
-    private boolean isValidEnemy(LivingEntity e) {
+    boolean isValidEnemy(LivingEntity e) {
         if (!e.isAlive() || com.silenceturrets.turret.ai.TurretTargeting.isProtectedAlly(e)) {
             return false;
         }
@@ -1200,17 +1273,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         faceTarget(primary.position());
 
         // Cone mist visual particles
-        for (int i = 0; i < 16; i++) {
-            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
-            Vec3 jitter = new Vec3(
-                    (this.random.nextDouble() - 0.5) * 0.65,
-                    (this.random.nextDouble() - 0.5) * 0.45,
-                    (this.random.nextDouble() - 0.5) * 0.65
-            ).scale(dist * 0.38);
-            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
-                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        showShot(Shot.MIST, origin.add(forward.scale(Math.min(range, 8.5))));
 
         // Hit all hostiles inside 35-degree cone
         AABB box = this.getBoundingBox().inflate(range);
@@ -1337,13 +1400,9 @@ public class CompanionDroneEntity extends MechanicalMob {
         Projectile threat = threats.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(owner))).orElse(null);
         if (threat == null) return false;
 
-        Vec3 from = this.position().add(0.0, 0.25, 0.0);
         Vec3 to = threat.position();
         faceTarget(to);
-        for (int s = 1; s <= 7; s++) {
-            Vec3 p = from.lerp(to, s / 7.0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.INTERCEPT, to);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
         threat.discard();
         if (!TurretConfig.muteTurretSounds()) {
@@ -1702,12 +1761,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             Vec3 end = eye.add(look.scale(Math.min(18.0, maxDist)));
             BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             Vec3 stop = hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
-            int steps = Math.min(24, Math.max(6, (int) (eye.distanceTo(stop) * 1.4)));
-            for (int i = 1; i <= steps; i++) {
-                Vec3 p = eye.lerp(stop, i / (double) steps);
-                level.sendParticles(cryo ? ParticleTypes.SNOWFLAKE : ParticleTypes.FLAME,
-                        p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-            }
+            entityData.set(DATA_BEAM_TARGET_ID, -1);
+            showShot(Shot.MISS, stop);
             return;
         }
         if (target.getId() == laserLockTargetId) {
@@ -1743,17 +1798,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
 
     private void fireCryoConeManual(ServerLevel level, Vec3 origin, Vec3 forward, double range, float dmg) {
-        for (int i = 0; i < 16; i++) {
-            double dist = 1.0 + this.random.nextDouble() * Math.min(range, 8.5);
-            Vec3 jitter = new Vec3(
-                    (this.random.nextDouble() - 0.5) * 0.65,
-                    (this.random.nextDouble() - 0.5) * 0.45,
-                    (this.random.nextDouble() - 0.5) * 0.65
-            ).scale(dist * 0.38);
-            Vec3 pt = origin.add(forward.scale(dist)).add(jitter);
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SNOWFLAKE,
-                    pt.x, pt.y, pt.z, 1, 0.05, 0.05, 0.05, 0.01);
-        }
+        showShot(Shot.MIST, origin.add(forward.scale(Math.min(range, 8.5))));
         AABB box = this.getBoundingBox().inflate(range);
         for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, this::isValidEnemy)) {
             Vec3 toMob = mob.getBoundingBox().getCenter().subtract(origin);
@@ -1924,11 +1969,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         LaserDesignatorTracker.designate(level, target, 140);
         Vec3 end = target.getBoundingBox().getCenter();
-        int steps = Math.min(40, Math.max(8, (int) (eye.distanceTo(end) * 1.3)));
-        for (int i = 1; i <= steps; i++) {
-            Vec3 p = eye.lerp(end, i / (double) steps);
-            level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.MARK, end);
         TacticalNotice.send(owner, TacticalNotice.Kind.DONE,
                 Component.translatable("message.silence_turrets.designator_locked", target.getDisplayName()));
         if (!TurretConfig.muteTurretSounds()) {
@@ -1958,12 +1999,8 @@ public class CompanionDroneEntity extends MechanicalMob {
         if (threat == null) {
             return;
         }
-        Vec3 from = this.position().add(0.0, 0.25, 0.0);
         Vec3 to = threat.position();
-        for (int s = 1; s <= 7; s++) {
-            Vec3 p = from.lerp(to, s / 7.0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
-        }
+        showShot(Shot.INTERCEPT, to);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 8, 0.2, 0.2, 0.2, 0.08);
         threat.discard();
         if (!TurretConfig.muteTurretSounds()) {
@@ -2331,7 +2368,8 @@ public class CompanionDroneEntity extends MechanicalMob {
 
     private void setBeamVisual(int targetId, int rgb, int durationTicks) {
         this.entityData.set(DATA_BEAM_TARGET_ID, targetId);
-        this.entityData.set(DATA_BEAM_COLOR, rgb);
+        int charge = getDefinition() == DroneDefinitions.PRISM_LASER_DRONE ? laserLockTicks : 0;
+        this.entityData.set(DATA_BEAM_COLOR, (charge << 24) | (rgb & 0xFFFFFF));
         this.beamPersistTicks = durationTicks;
     }
 
@@ -2438,6 +2476,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             return false;
         }
         this.outOfCombatTicks = 0;
+        lastFieldHit = tickCount;
+        if (source.getEntity() != null) evasion.hit(source.getEntity().position(), tickCount);
         // Light-burden zero-loss protection: instead of dying permanently, pack as damaged item!
         if (this.getHealth() - amount <= 0.0F && !recalling) {
             ServerPlayer owner = ownerUuid != null ? level.getServer().getPlayerList().getPlayer(ownerUuid) : null;
