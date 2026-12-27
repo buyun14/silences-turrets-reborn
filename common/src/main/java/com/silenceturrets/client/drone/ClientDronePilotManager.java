@@ -206,6 +206,9 @@ public final class ClientDronePilotManager {
             }
             while (DronePilotKeyMappings.KEY_SPECIAL_ACTION.consumeClick()) {
             }
+            while (DronePilotKeyMappings.KEY_FLEET.consumeClick()) {
+                if (mc.screen == null && DroneControllerItem.hasControllerInInventory(mc.player)) DroneFleetScreen.open();
+            }
             if (mc.screen == null && DronePilotKeyMappings.KEY_PILOT_TOGGLE.consumeClick()) {
                 if (DroneControllerItem.hasControllerInInventory(mc.player)) {
                     Services.PLATFORM.sendToServer(new DronePilotControlPayload(DronePilotControlPayload.ACTION_CONNECT, 0));

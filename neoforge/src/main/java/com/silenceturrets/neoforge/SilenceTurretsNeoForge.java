@@ -1,5 +1,6 @@
 package com.silenceturrets.neoforge;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
@@ -150,6 +151,7 @@ public final class SilenceTurretsNeoForge {
         modBus.addListener(this::onRegisterPayloads);
         modBus.addListener(this::onConfigLoad);
         modBus.addListener(this::onConfigReload);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> com.silenceturrets.drone.CompanionDroneManager.clearServer());
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
@@ -549,12 +551,18 @@ public final class SilenceTurretsNeoForge {
                 ctx.enqueueWork(() -> DronePilotControlPayload.handleServer(payload, serverPlayer));
             }
         });
+        registrar.playToServer(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> DroneFleet.handle(payload, serverPlayer));
+            }
+        });
         registrar.playToServer(DronePilotInputPayload.TYPE, DronePilotInputPayload.STREAM_CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer serverPlayer) {
                 ctx.enqueueWork(() -> DronePilotInputPayload.handleServer(payload, serverPlayer));
             }
         });
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DronePilotStatePayload.handleClient(payload)));
+        registrar.playToClient(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM, (payload, ctx) -> ctx.enqueueWork(() -> com.silenceturrets.client.drone.DroneFleetScreen.receive(payload)));
         registrar.playToClient(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
 

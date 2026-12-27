@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
@@ -504,10 +505,12 @@ public final class SilenceTurretsFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(WorkstationActionPayload.TYPE, WorkstationActionPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(DronePilotControlPayload.TYPE, DronePilotControlPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM);
         PayloadTypeRegistry.playC2S().register(DronePilotInputPayload.TYPE, DronePilotInputPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SyncTechPayload.TYPE, SyncTechPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(OpenTerminalPayload.TYPE, OpenTerminalPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM);
         PayloadTypeRegistry.playS2C().register(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(TurretActionPayload.TYPE, (payload, context) ->
@@ -516,6 +519,8 @@ public final class SilenceTurretsFabric implements ModInitializer {
                 context.server().execute(() -> WorkstationActionPayload.handleServer(payload, context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DronePilotControlPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> DronePilotControlPayload.handleServer(payload, context.player())));
+        ServerPlayNetworking.registerGlobalReceiver(DroneFleet.Request.TYPE, (payload, context) ->
+                context.server().execute(() -> DroneFleet.handle(payload, context.player())));
         ServerPlayNetworking.registerGlobalReceiver(DronePilotInputPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> DronePilotInputPayload.handleServer(payload, context.player())));
 
@@ -549,6 +554,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
     }
 
     private void registerWorldTick() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.silenceturrets.drone.CompanionDroneManager.clearServer());
         ServerTickEvents.END_WORLD_TICK.register(serverLevel -> {
             TempZeroGravity.tickLevel(serverLevel);
             LaserDesignatorTracker.tickLevel(serverLevel);

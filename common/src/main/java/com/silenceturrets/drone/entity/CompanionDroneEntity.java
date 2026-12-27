@@ -547,6 +547,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         orphanedTicks = 0;
         if (ownerUuid != null && podId != null) {
             CompanionDroneManager.registerDrone(ownerUuid, podId, this.getUUID());
+            com.silenceturrets.drone.DroneFleet.track(serverLevel, this);
         }
 
         // 1. Out-of-combat smooth self-recharge (+1.5 HP/s after 4s idle)
@@ -2382,6 +2383,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             return InteractionResult.PASS;
         }
         ItemStack held = player.getItemInHand(hand);
+        if (held.isEmpty() && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp && this.level() instanceof ServerLevel serverLevel) {
             // 1. Shift + Empty Hand => Lossless Recall!
             if (player.isShiftKeyDown() && held.isEmpty()) {
@@ -2441,17 +2443,7 @@ public class CompanionDroneEntity extends MechanicalMob {
                 }
                 return InteractionResult.SUCCESS;
             }
-            // 4. Empty-Hand Right-Click => Cycle Tactical Order (FOLLOW_GUARD -> HOLD_POSITION -> PASSIVE_FOLLOW)
-            if (held.isEmpty()) {
-                DroneOrder next = getOrder().next();
-                for (CompanionDroneEntity m : getPodSiblings(serverLevel)) {
-                    m.setOrder(next);
-                }
-                TacticalNotice.send(sp, TacticalNotice.Kind.HINT,
-                        Component.translatable("message.silence_turrets.drone_order_changed", getDisplayName(), next.displayName()));
-                serverLevel.playSound(null, this.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.6F, 1.3F);
-                return InteractionResult.SUCCESS;
-            }
+
         }
         return InteractionResult.SUCCESS;
     }
