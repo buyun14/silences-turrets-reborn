@@ -1,8 +1,8 @@
 package com.silenceturrets.drone.station;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.registry.ModContent;
 import java.util.Arrays;
@@ -124,15 +124,15 @@ public final class StationBlock extends Block {
             return ok ? 1 : 0;
         }));
         root.then(Commands.literal("scout").executes(ctx -> scout(ctx.getSource(), null))
-                .then(Commands.argument("x", IntegerArgumentType.integer(-30000000, 30000000))
-                    .then(Commands.argument("z", IntegerArgumentType.integer(-30000000, 30000000))
-                        .executes(ctx -> scout(ctx.getSource(), new BlockPos(IntegerArgumentType.getInteger(ctx, "x"),
-                                0, IntegerArgumentType.getInteger(ctx, "z")))))));
+                .then(Commands.argument("x", IntegerArgument.integer(-30000000, 30000000))
+                    .then(Commands.argument("z", IntegerArgument.integer(-30000000, 30000000))
+                        .executes(ctx -> scout(ctx.getSource(), new BlockPos(IntegerArgument.getInteger(ctx, "x"),
+                                0, IntegerArgument.getInteger(ctx, "z")))))));
         for (String name : new String[]{"backpack", "convert", "rescue", "field"}) {
-            root.then(Commands.literal(name).then(Commands.argument("enabled", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+            root.then(Commands.literal(name).then(Commands.argument("enabled", net.minecraft.commands.arguments.BooleanArgument.bool())
                     .executes(ctx -> {
                         var p = ctx.getSource().getPlayerOrException();
-                        boolean on = com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "enabled");
+                        boolean on = net.minecraft.commands.arguments.BooleanArgument.getBool(ctx, "enabled");
                         int flag = switch (name) {
                             case "backpack" -> StationNetwork.BACKPACK;
                             case "convert" -> StationNetwork.CONVERT;
@@ -148,10 +148,10 @@ public final class StationBlock extends Block {
             root.then(Commands.literal(action).executes(ctx -> run(ctx.getSource(), action, "", null)));
         }
         for (String action : new String[]{"allow", "deny", "clear"}) {
-            var who = Commands.argument("source", StringArgumentType.word());
+            var who = Commands.argument("source", StringArgument.word());
             for (var right : StationAccess.Right.values()) {
                 who.then(Commands.literal(right.name().toLowerCase(Locale.ROOT))
-                        .executes(ctx -> run(ctx.getSource(), action, StringArgumentType.getString(ctx, "source"), right)));
+                        .executes(ctx -> run(ctx.getSource(), action, StringArgument.getString(ctx, "source"), right)));
             }
             root.then(Commands.literal(action).then(who));
         }

@@ -1,7 +1,7 @@
 package com.silenceturrets.drone;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.drone.entity.CompanionDroneEntity;
 import com.silenceturrets.platform.Services;
@@ -91,8 +91,8 @@ public final class DroneFleet {
                 .then(Commands.literal("recover").executes(c -> command(c.getSource().getPlayerOrException(), RECOVER)))
                 .then(Commands.literal("recall")
                         .then(Commands.literal("all").executes(c -> command(c.getSource().getPlayerOrException(), ALL)))
-                        .then(Commands.argument("number", IntegerArgumentType.integer(1)).executes(c ->
-                                command(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "number"))))));
+                        .then(Commands.argument("number", IntegerArgument.integer(1)).executes(c ->
+                                command(c.getSource().getPlayerOrException(), IntegerArgument.getInteger(c, "number"))))));
     }
 
     private static int open(ServerPlayer player) {
