@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric;
 
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
@@ -142,6 +143,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
         registerNetworking();
         registerCommands();
         registerReloadListener();
+        registerPoolListener();
         registerWorldTick();
         registerAttributes();
         FabricTurretConfig.load();
@@ -347,6 +349,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
 
         // Economy & Crafting Materials
         ModContent.COIN = supplier(item("coin", Item::new));
+        ModContent.REPAIR_SUPPLIES = supplier(item("repair_supplies", Item::new));
         ModContent.SOUL = supplier(item("soul", Item::new));
         ModContent.PILE_OF_MATERIALS = supplier(item("pile_of_materials", Item::new));
         ModContent.PRECISION_COMPONENTS_1 = supplier(item("precision_components_1", Item::new));
@@ -484,6 +487,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
             var msg = DronePilotControlPayload.decode(buf);
             server.execute(() -> DronePilotControlPayload.handleServer(msg, player));
         });
+        ServerPlayNetworking.registerGlobalReceiver(SupplyShop.Request.CHANNEL_ID, (server, player, handler, buf, response) -> {
+            var msg = SupplyShop.Request.decode(buf);
+            server.execute(() -> SupplyShop.handle(msg, player));
+        });
         ServerPlayNetworking.registerGlobalReceiver(DroneFleet.Request.CHANNEL_ID, (server, player, handler, buf, response) -> {
             var msg = DroneFleet.Request.decode(buf);
             server.execute(() -> DroneFleet.handle(msg, player));
@@ -510,6 +517,24 @@ public final class SilenceTurretsFabric implements ModInitializer {
             @Override
             public ResourceLocation getFabricId() {
                 return SilenceTurrets.id("turret_definitions");
+            }
+
+            @Override
+            public CompletableFuture<Void> reload(PreparableReloadListener.PreparationBarrier barrier,
+                                                  ResourceManager manager, ProfilerFiller prepProfiler,
+                                                  ProfilerFiller reloadProfiler, Executor background,
+                                                  Executor game) {
+                return delegate.reload(barrier, manager, prepProfiler, reloadProfiler, background, game);
+            }
+        });
+    }
+
+    private void registerPoolListener() {
+        com.silenceturrets.supply.SupplyPool.Loader delegate = new com.silenceturrets.supply.SupplyPool.Loader();
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new IdentifiableResourceReloadListener() {
+            @Override
+            public ResourceLocation getFabricId() {
+                return SilenceTurrets.id("supply_pools");
             }
 
             @Override

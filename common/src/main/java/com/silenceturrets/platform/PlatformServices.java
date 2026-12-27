@@ -1,5 +1,6 @@
 package com.silenceturrets.platform;
 
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
@@ -29,9 +30,11 @@ public interface PlatformServices {
     void sendToServer(TurretActionPayload payload);
 
     void sendToServer(DronePilotControlPayload payload);
+    void sendToServer(SupplyShop.Request payload);
     void sendToServer(DroneFleet.Request payload);
     void sendToServer(DronePilotInputPayload payload);
     void sendToPlayer(ServerPlayer player, DronePilotStatePayload payload);
+    void sendToPlayer(ServerPlayer player, SupplyShop.Page payload);
     void sendToPlayer(ServerPlayer player, DroneFleet.Page payload);
     void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload);
 

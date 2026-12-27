@@ -1,5 +1,6 @@
 package com.silenceturrets.forge;
 
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.forge.client.SilenceTurretsForgeClient;
 
@@ -152,6 +153,9 @@ public final class SilenceTurretsForge {
         NETWORK.messageBuilder(DronePilotControlPayload.class, 4, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                 .encoder(DronePilotControlPayload::encode).decoder(DronePilotControlPayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotControlPayload.handleServer(msg, ctx.get().getSender())).add();
+        NETWORK.messageBuilder(SupplyShop.Request.class, 10, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SupplyShop.Request::encode).decoder(SupplyShop.Request::decode)
+                .consumerMainThread((msg, ctx) -> SupplyShop.handle(msg, ctx.get().getSender())).add();
         NETWORK.messageBuilder(DroneFleet.Request.class, 8, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                 .encoder(DroneFleet.Request::encode).decoder(DroneFleet.Request::decode)
                 .consumerMainThread((msg, ctx) -> DroneFleet.handle(msg, ctx.get().getSender())).add();
@@ -161,6 +165,9 @@ public final class SilenceTurretsForge {
         NETWORK.messageBuilder(DronePilotStatePayload.class, 6, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DronePilotStatePayload::encode).decoder(DronePilotStatePayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotStatePayload.handleClient(msg)).add();
+        NETWORK.messageBuilder(SupplyShop.Page.class, 11, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SupplyShop.Page::encode).decoder(SupplyShop.Page::decode)
+                .consumerMainThread((msg, ctx) -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(msg)).add();
         NETWORK.messageBuilder(DroneFleet.Page.class, 9, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DroneFleet.Page::encode).decoder(DroneFleet.Page::decode)
                 .consumerMainThread((msg, ctx) -> com.silenceturrets.client.drone.DroneFleetScreen.receive(msg)).add();
@@ -404,6 +411,7 @@ public final class SilenceTurretsForge {
 
         // Economy & Crafting Materials
         ModContent.COIN = ITEMS.register("coin", () -> new Item(new Item.Properties()));
+        ModContent.REPAIR_SUPPLIES = ITEMS.register("repair_supplies", () -> new Item(new Item.Properties()));
         ModContent.SOUL = ITEMS.register("soul", () -> new Item(new Item.Properties()));
         ModContent.PILE_OF_MATERIALS = ITEMS.register("pile_of_materials", () -> new Item(new Item.Properties()));
         ModContent.PRECISION_COMPONENTS_1 = ITEMS.register("precision_components_1", () -> new Item(new Item.Properties()));
@@ -551,6 +559,7 @@ public final class SilenceTurretsForge {
 
     private void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new TurretDefinitionReloadListener());
+        event.addListener(new com.silenceturrets.supply.SupplyPool.Loader());
     }
 
     private void onLevelTickPost(TickEvent.LevelTickEvent event) {

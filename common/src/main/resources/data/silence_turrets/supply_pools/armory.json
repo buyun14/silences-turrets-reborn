@@ -1,0 +1,47 @@
+{
+  "title": "supply.silence_turrets.armory",
+  "price": 4,
+  "pity": 12,
+  "entries": [
+    {
+      "item": "silence_turrets:repair_supplies",
+      "count": 2,
+      "weight": 45,
+      "rarity": 0,
+      "buy": 2,
+      "recycle": 0
+    },
+    {
+      "item": "silence_turrets:pile_of_materials",
+      "count": 1,
+      "weight": 30,
+      "rarity": 0,
+      "buy": 3,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:precision_components_1",
+      "count": 1,
+      "weight": 16,
+      "rarity": 1,
+      "buy": 6,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:power_chip_1",
+      "count": 1,
+      "weight": 7,
+      "rarity": 1,
+      "buy": 8,
+      "recycle": 1
+    },
+    {
+      "item": "silence_turrets:energy_shield",
+      "count": 1,
+      "weight": 2,
+      "rarity": 2,
+      "buy": 22,
+      "recycle": 3
+    }
+  ]
+}
