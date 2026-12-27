@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.block.ArmoryLogisticsBlock;
@@ -483,6 +484,10 @@ public final class SilenceTurretsFabric implements ModInitializer {
             var msg = DronePilotControlPayload.decode(buf);
             server.execute(() -> DronePilotControlPayload.handleServer(msg, player));
         });
+        ServerPlayNetworking.registerGlobalReceiver(DroneFleet.Request.CHANNEL_ID, (server, player, handler, buf, response) -> {
+            var msg = DroneFleet.Request.decode(buf);
+            server.execute(() -> DroneFleet.handle(msg, player));
+        });
         ServerPlayNetworking.registerGlobalReceiver(DronePilotInputPayload.CHANNEL_ID, (server, player, handler, buf, response) -> {
             var msg = DronePilotInputPayload.decode(buf);
             server.execute(() -> DronePilotInputPayload.handleServer(msg, player));
@@ -518,6 +523,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
     }
 
     private void registerWorldTick() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.silenceturrets.drone.CompanionDroneManager.clearServer());
         ServerTickEvents.END_WORLD_TICK.register(serverLevel -> {
             TurretTechSavedData.tickServerSync(serverLevel);
             TempZeroGravity.tickLevel(serverLevel);

@@ -1,5 +1,6 @@
 package com.silenceturrets.forge;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.forge.client.SilenceTurretsForgeClient;
 
 import com.silenceturrets.SilenceTurrets;
@@ -145,17 +146,24 @@ public final class SilenceTurretsForge {
         modBus.addListener(this::onRegisterAttributes);
         modBus.addListener(this::onConfigLoad);
         modBus.addListener(this::onConfigReload);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent event) -> com.silenceturrets.drone.CompanionDroneManager.clearServer());
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NETWORK.messageBuilder(DronePilotControlPayload.class, 4, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                 .encoder(DronePilotControlPayload::encode).decoder(DronePilotControlPayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotControlPayload.handleServer(msg, ctx.get().getSender())).add();
+        NETWORK.messageBuilder(DroneFleet.Request.class, 8, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
+                .encoder(DroneFleet.Request::encode).decoder(DroneFleet.Request::decode)
+                .consumerMainThread((msg, ctx) -> DroneFleet.handle(msg, ctx.get().getSender())).add();
         NETWORK.messageBuilder(DronePilotInputPayload.class, 5, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
                 .encoder(DronePilotInputPayload::encode).decoder(DronePilotInputPayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotInputPayload.handleServer(msg, ctx.get().getSender())).add();
         NETWORK.messageBuilder(DronePilotStatePayload.class, 6, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DronePilotStatePayload::encode).decoder(DronePilotStatePayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotStatePayload.handleClient(msg)).add();
+        NETWORK.messageBuilder(DroneFleet.Page.class, 9, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(DroneFleet.Page::encode).decoder(DroneFleet.Page::decode)
+                .consumerMainThread((msg, ctx) -> com.silenceturrets.client.drone.DroneFleetScreen.receive(msg)).add();
         NETWORK.messageBuilder(DroneSonarPulsePayload.class, 7, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DroneSonarPulsePayload::encode).decoder(DroneSonarPulsePayload::decode)
                 .consumerMainThread((msg, ctx) -> DroneSonarPulsePayload.handleClient(msg)).add();

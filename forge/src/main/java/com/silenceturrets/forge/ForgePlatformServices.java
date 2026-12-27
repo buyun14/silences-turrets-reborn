@@ -1,5 +1,6 @@
 package com.silenceturrets.forge;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
@@ -84,6 +85,11 @@ public final class ForgePlatformServices implements PlatformServices {
     }
 
     @Override
+    public void sendToServer(DroneFleet.Request payload) {
+        SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    @Override
     public void sendToServer(DronePilotControlPayload payload) {
         SilenceTurretsForge.NETWORK.sendToServer(payload);
     }
@@ -91,6 +97,11 @@ public final class ForgePlatformServices implements PlatformServices {
     @Override
     public void sendToServer(DronePilotInputPayload payload) {
         SilenceTurretsForge.NETWORK.sendToServer(payload);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DroneFleet.Page payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
     }
 
     @Override

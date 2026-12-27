@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric;
 
+import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.menu.TurretMenu;
 import com.silenceturrets.network.OpenTerminalPayload;
 import com.silenceturrets.network.SyncTechPayload;
@@ -140,6 +141,13 @@ public final class FabricPlatformServices implements PlatformServices {
     }
 
     @Override
+    public void sendToServer(DroneFleet.Request payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(DroneFleet.Request.CHANNEL_ID, buf);
+    }
+
+    @Override
     public void sendToServer(DronePilotControlPayload payload) {
         FriendlyByteBuf buf = PacketByteBufs.create();
         payload.encode(buf);
@@ -151,6 +159,13 @@ public final class FabricPlatformServices implements PlatformServices {
         FriendlyByteBuf buf = PacketByteBufs.create();
         payload.encode(buf);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(DronePilotInputPayload.CHANNEL_ID, buf);
+    }
+
+    @Override
+    public void sendToPlayer(ServerPlayer player, DroneFleet.Page payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, DroneFleet.Page.CHANNEL_ID, buf);
     }
 
     @Override

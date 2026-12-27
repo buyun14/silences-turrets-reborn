@@ -7,6 +7,7 @@ import net.minecraft.client.KeyMapping;
  * Shared keybindings for Drone FPV piloting registered on both NeoForge and Fabric.
  */
 public final class DronePilotKeyMappings {
+    public static final KeyMapping KEY_FLEET = new KeyMapping("key.silence_turrets.fleet", InputConstants.KEY_J, "key.categories.gameplay");
     public static final KeyMapping KEY_PILOT_TOGGLE = new KeyMapping(
             "key.silence_turrets.drone_pilot",
             InputConstants.KEY_V,
@@ -34,6 +35,7 @@ public final class DronePilotKeyMappings {
     );
 
     public static final KeyMapping[] ALL = {
+            KEY_FLEET,
             KEY_PILOT_TOGGLE,
             KEY_CHANNEL_NEXT,
             KEY_LASER_DESIGNATE,
