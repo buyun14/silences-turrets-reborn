@@ -1,5 +1,6 @@
 package com.silenceturrets.neoforge;
 
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretModule;
@@ -368,6 +369,7 @@ public final class SilenceTurretsNeoForge {
 
         // Economy & Crafting Materials
         ModContent.COIN = ITEMS.registerItem("coin", Item::new);
+        ModContent.REPAIR_SUPPLIES = ITEMS.registerItem("repair_supplies", Item::new);
         ModContent.SOUL = ITEMS.registerItem("soul", Item::new);
         ModContent.PILE_OF_MATERIALS = ITEMS.registerItem("pile_of_materials", Item::new);
         ModContent.PRECISION_COMPONENTS_1 = ITEMS.registerItem("precision_components_1", Item::new);
@@ -551,6 +553,11 @@ public final class SilenceTurretsNeoForge {
                 ctx.enqueueWork(() -> DronePilotControlPayload.handleServer(payload, serverPlayer));
             }
         });
+        registrar.playToServer(SupplyShop.Request.TYPE, SupplyShop.Request.STREAM, (payload, ctx) -> {
+            if (ctx.player() instanceof ServerPlayer serverPlayer) {
+                ctx.enqueueWork(() -> SupplyShop.handle(payload, serverPlayer));
+            }
+        });
         registrar.playToServer(DroneFleet.Request.TYPE, DroneFleet.Request.STREAM, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer serverPlayer) {
                 ctx.enqueueWork(() -> DroneFleet.handle(payload, serverPlayer));
@@ -562,6 +569,7 @@ public final class SilenceTurretsNeoForge {
             }
         });
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DronePilotStatePayload.handleClient(payload)));
+        registrar.playToClient(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM, (payload, ctx) -> ctx.enqueueWork(() -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(payload)));
         registrar.playToClient(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM, (payload, ctx) -> ctx.enqueueWork(() -> com.silenceturrets.client.drone.DroneFleetScreen.receive(payload)));
         registrar.playToClient(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DroneSonarPulsePayload.handleClient(payload)));
     }
@@ -605,6 +613,7 @@ public final class SilenceTurretsNeoForge {
 
     private void onAddReloadListeners(AddReloadListenerEvent event) {
         event.addListener(new TurretDefinitionReloadListener());
+        event.addListener(new com.silenceturrets.supply.SupplyPool.Loader());
     }
 
     private void onLevelTickPost(LevelTickEvent.Post event) {

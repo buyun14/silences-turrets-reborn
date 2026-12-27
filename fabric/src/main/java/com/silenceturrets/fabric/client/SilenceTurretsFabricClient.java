@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
@@ -78,6 +79,8 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
         ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.TYPE, (payload, context) ->
                 context.client().execute(() -> DronePilotStatePayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(SupplyShop.Page.TYPE, (payload, context) ->
+                context.client().execute(() -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(payload)));
         ClientPlayNetworking.registerGlobalReceiver(DroneFleet.Page.TYPE, (payload, context) ->
                 context.client().execute(() -> com.silenceturrets.client.drone.DroneFleetScreen.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(DroneSonarPulsePayload.TYPE, (payload, context) ->

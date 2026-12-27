@@ -129,6 +129,7 @@ public final class ModContent {
     public static Supplier<Item> NETHER_CORE_4;
 
     // Economy & Crafting Materials
+    public static Supplier<Item> REPAIR_SUPPLIES;
     public static Supplier<Item> COIN;
     public static Supplier<Item> SOUL;
     public static Supplier<Item> PILE_OF_MATERIALS;
