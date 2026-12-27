@@ -24,6 +24,14 @@ public final class TurretConfig {
     private static volatile boolean droneDimensionFollow = true;
     private static volatile boolean droneShipEscort = true;
 
+    private static volatile double droneEvasionRadius = 3.5;
+
+    public static double droneEvasionRadius() { return droneEvasionRadius; }
+
+    public static void setDroneEvasionRadius(double radius) {
+        droneEvasionRadius = Double.isFinite(radius) ? Math.clamp(radius, 0.0, 6.0) : 3.5;
+    }
+
     public static boolean droneDimensionFollow() { return droneDimensionFollow; }
     public static boolean droneShipEscort() { return droneShipEscort; }
 

@@ -180,6 +180,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     }
     @Nullable
     private Vec3 holdAnchor;
+    private final DroneEvasion evasion = new DroneEvasion();
 
     private boolean chipsDirty = true;
     private boolean recalling = false;
@@ -381,6 +382,7 @@ public class CompanionDroneEntity extends MechanicalMob {
     public void setOrder(DroneOrder order) {
         if (level() instanceof ServerLevel server && getOrder() == DroneOrder.HOLD_POSITION
                 && order != DroneOrder.HOLD_POSITION) StationNetwork.get(server.getServer()).forget(getUUID());
+        evasion.reset();
         this.entityData.set(DATA_ORDER, order.id());
         if (order == DroneOrder.HOLD_POSITION) {
             this.holdAnchor = this.position();
@@ -534,9 +536,9 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         if (ownerUuid != null && podId != null) {
             CompanionDroneManager.registerDrone(ownerUuid, podId, getUUID());
+            com.silenceturrets.drone.DroneFleet.track(serverLevel, this);
         }
         // A foreign owner pauses AI until the whole pod can move at level tick end.
-            com.silenceturrets.drone.DroneFleet.track(serverLevel, this);
         ServerPlayer owner = ownerUuid != null ? serverLevel.getServer().getPlayerList().getPlayer(ownerUuid) : null;
         if (owner != null && owner.isAlive() && getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE
                 && !DronePilotManager.isPodPiloted(podId))
@@ -546,7 +548,11 @@ public class CompanionDroneEntity extends MechanicalMob {
             if (tickCount <= 2 || tickCount % 20 == 0 || orphanedTicks == 0 && (owner == null || owner.level() != serverLevel))
                 net.observe(serverLevel, this);
             if (net.serving(this) && (owner == null || owner.level() != serverLevel || distanceToSqr(owner) >= 1024)) {
-                setDeltaMovement(Vec3.ZERO);
+                if (holdAnchor == null) holdAnchor = position();
+                if (!evade(serverLevel, holdAnchor)) {
+                    if (position().distanceToSqr(holdAnchor) > .01) steerSmoothlyToward(holdAnchor, .14, .45, false);
+                    else setDeltaMovement(Vec3.ZERO);
+                }
                 if (actionCooldown > 0) actionCooldown--;
                 else {
                     var tech = TurretTechSavedData.get(serverLevel);
@@ -793,8 +799,12 @@ public class CompanionDroneEntity extends MechanicalMob {
             return;
         }
 
-        // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips, cycle orders, or recall effortless!
-        if (isOwnerFocusingDrone(owner)) {
+        // Rescue, manual flight and ship formation keep exclusive control of movement.
+        if (order == DroneOrder.HOLD_POSITION && holdAnchor == null) holdAnchor = position();
+        if (order == DroneOrder.HOLD_POSITION && evade(level, holdAnchor)) return;
+
+        // Priority B: Crosshair Gaze Hover-Lock — makes aiming to install chips or recall effortless!
+        if (tickCount - lastFieldHit > 15 && isOwnerFocusingDrone(owner)) {
             stuckTicks = 0;
             double bob = Math.sin((this.tickCount + swarmIndex * 7) * 0.09) * 0.05;
             double targetY = Mth.clamp(this.getY(), owner.getY() + 1.15, owner.getY() + 2.15);
@@ -887,6 +897,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         desired = desired.add(repulsion);
 
+        if (evade(level, desired)) return;
         double dist = desired.distanceTo(this.position());
         double gain = dist > 9.0 ? 0.24 : (ownerIdle ? 0.08 : 0.14);
         double maxSpeed = dist > 9.0 ? 1.15 : (ownerIdle ? 0.28 : 0.58);
@@ -985,6 +996,18 @@ public class CompanionDroneEntity extends MechanicalMob {
         lastSelfPos = this.position();
     }
 
+    private boolean evade(ServerLevel level, Vec3 anchor) {
+        Vec3 goal = evasion.steer(level, this, anchor, TurretConfig.droneEvasionRadius());
+        if (goal == null) return false;
+        stuckTicks = 0;
+        Vec3 velocity = getDeltaMovement().scale(.32).add(goal.subtract(position()).scale(.34));
+        if (velocity.lengthSqr() > .65 * .65) velocity = velocity.normalize().scale(.65);
+        setDeltaMovement(velocity);
+        move(MoverType.SELF, velocity);
+        lastSelfPos = position();
+        return true;
+    }
+
     private boolean isOwnerFocusingDrone(ServerPlayer owner) {
         double distSqr = this.distanceToSqr(owner);
         if (distSqr > 7.5 * 7.5) {
@@ -997,17 +1020,10 @@ public class CompanionDroneEntity extends MechanicalMob {
             return true;
         }
         double lookDot = owner.getLookAngle().normalize().dot(toDrone.scale(1.0 / len));
-        if (lookDot > 0.86) {
-            return true;
-        }
-        // Also brake softly when owner sneaks near us or holds a Chip / Wrench to interact!
-        if (distSqr <= 5.2 * 5.2 && lookDot > 0.60) {
-            ItemStack main = owner.getMainHandItem();
-            if (owner.isShiftKeyDown() || main.getItem() instanceof ITurretModule || main.getItem() instanceof TurretToolItem) {
-                return true;
-            }
-        }
-        return false;
+        ItemStack main = owner.getMainHandItem();
+        return distSqr <= 5.2 * 5.2 && lookDot > 0.60 && (owner.isShiftKeyDown() && main.isEmpty()
+                || main.getItem() instanceof ITurretModule || main.getItem() instanceof TurretToolItem
+                || getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE && FieldRepair.accepts(main));
     }
 
     private void steerSmoothlyToward(Vec3 desired, double gain, double maxSpeed, boolean keepFacing) {
@@ -1182,17 +1198,17 @@ public class CompanionDroneEntity extends MechanicalMob {
         // 1. Respect owner's Laser Target Designator priority!
         for (LivingEntity h : hostiles) {
             if (LaserDesignatorTracker.isDesignated(h)) {
+                evasion.tracking(h, tickCount);
                 return h;
             }
         }
         hostiles.sort(Comparator.comparingDouble(e -> e.distanceToSqr(owner == null ? this : owner)));
-        if (splitIndex > 0 && hostiles.size() > 1) {
-            return hostiles.get(splitIndex % hostiles.size());
-        }
-        return hostiles.get(0);
+        var target = hostiles.get(splitIndex % hostiles.size());
+        evasion.tracking(target, tickCount);
+        return target;
     }
 
-    private boolean isValidEnemy(LivingEntity e) {
+    boolean isValidEnemy(LivingEntity e) {
         if (!e.isAlive() || com.silenceturrets.turret.ai.TurretTargeting.isProtectedAlly(e)) {
             return false;
         }
@@ -2431,6 +2447,8 @@ public class CompanionDroneEntity extends MechanicalMob {
             return InteractionResult.PASS;
         }
         ItemStack held = player.getItemInHand(hand);
+        // Tactical orders require an explicit terminal selection. Let off-hand use through.
+        if (held.isEmpty() && !player.isShiftKeyDown()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp && this.level() instanceof ServerLevel serverLevel) {
             if (getDefinition() == DroneDefinitions.MEDIC_REPAIR_DRONE && FieldRepair.accepts(held)) {
                 if (player.isShiftKeyDown()) unloadCargo(serverLevel, sp, true);
@@ -2447,8 +2465,6 @@ public class CompanionDroneEntity extends MechanicalMob {
             }
             // 2. Holding a Turret Chip => Install directly into Slot 0/1!
             if (held.getItem() instanceof ITurretModule mod && mod.slotKind() == ITurretModule.SlotKind.CHIP) {
-        // Tactical orders require an explicit terminal selection. Let off-hand use through.
-        if (held.isEmpty() && !player.isShiftKeyDown()) return InteractionResult.PASS;
                 int targetSlot = chipInventory.getItem(0).isEmpty() ? 0 : (chipInventory.getItem(1).isEmpty() ? 1 : 0);
                 ItemStack prev = chipInventory.getItem(targetSlot).copy();
                 ItemStack toInstall = held.copyWithCount(1);
@@ -2524,6 +2540,7 @@ public class CompanionDroneEntity extends MechanicalMob {
             if (accepted && before > getHealth()) {
                 outOfCombatTicks = 0;
                 lastFieldHit = tickCount;
+                if (source.getEntity() != null) evasion.hit(source.getEntity().position(), tickCount);
                 Retaliation.hit(level, ownerUuid, source, before - getHealth());
                 if (!isAlive() && !isRemoved() && !recalling)
                     CompanionDroneManager.recallPod(level, this, level.getServer().getPlayerList().getPlayer(ownerUuid), true);
@@ -2535,6 +2552,7 @@ public class CompanionDroneEntity extends MechanicalMob {
         }
         this.outOfCombatTicks = 0;
         lastFieldHit = tickCount;
+        evasion.hit(source.getEntity().position(), tickCount);
         // Light-burden zero-loss protection: instead of dying permanently, pack as damaged item!
         if (this.getHealth() - amount <= 0.0F && !recalling) {
             ServerPlayer owner = ownerUuid != null ? level.getServer().getPlayerList().getPlayer(ownerUuid) : null;

@@ -28,6 +28,7 @@ public final class NeoForgeTurretConfig {
     public static final ModConfigSpec.BooleanValue MUTE_TURRET_SOUNDS;
     public static final ModConfigSpec.BooleanValue DRONE_DIMENSION_FOLLOW;
     public static final ModConfigSpec.BooleanValue DRONE_SHIP_ESCORT;
+    public static final ModConfigSpec.DoubleValue DRONE_EVASION_RADIUS;
     public static final ModConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
     public static final ModConfigSpec.BooleanValue ENABLE_PASSIVE_REGEN;
     public static final ModConfigSpec.DoubleValue TECH_SHARD_DROP_CHANCE;
@@ -77,6 +78,8 @@ public final class NeoForgeTurretConfig {
                 .define("droneDimensionFollow", true);
         DRONE_SHIP_ESCORT = b.comment("Use exterior formation slots when riding an Unbound ship.")
                 .define("droneShipEscort", true);
+        DRONE_EVASION_RADIUS = b.comment("Autonomous drone combat maneuver radius in blocks. Zero disables evasion.")
+                .defineInRange("droneEvasionRadius", 3.5, 0.0, 6.0);
         MUTE_TURRET_SOUNDS = b.comment("Mute turret firing sound effects globally")
                 .define("muteTurretSounds", false);
         ALLOW_FRIENDLY_FIRE = b.comment("Allow friendly turrets to damage other friendly turrets")
@@ -107,6 +110,7 @@ public final class NeoForgeTurretConfig {
     }
 
     public static void bake() {
+        TurretConfig.setDroneEvasionRadius(DRONE_EVASION_RADIUS.get());
         TurretConfig.updateDroneTravel(DRONE_DIMENSION_FOLLOW.get(), DRONE_SHIP_ESCORT.get());
         TurretConfig.update(
                 GLOBAL_DAMAGE_MULTIPLIER.get(),
