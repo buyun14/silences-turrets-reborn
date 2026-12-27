@@ -1163,7 +1163,7 @@ public class CompanionDroneEntity extends MechanicalMob {
                 || def.role() == com.silenceturrets.drone.DroneRole.SWARM)
                 && Retaliation.fire(level, ownerUuid, this, range, effDmg)) return true;
         if (owner != null && owner.isPassenger() && getOrder() == DroneOrder.FOLLOW_GUARD
-                && tickCount % 2 == 0 && DroneFormation.ship(owner) != null) {
+                && DroneFormation.ship(owner) != null) {
             var net = StationNetwork.get(level.getServer());
             if (net.guard().defend(level, owner, this, effDmg, net.rules())) return true;
         }
