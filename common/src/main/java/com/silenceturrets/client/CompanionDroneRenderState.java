@@ -11,6 +11,13 @@ import org.jetbrains.annotations.Nullable;
  * velocity-based quadcopter pitch/roll banking, emissive glowmasks, and 3D laser/heal beams.
  */
 public class CompanionDroneRenderState {
+    public com.silenceturrets.drone.entity.CompanionDroneEntity.Shot shot;
+    @Nullable public Vec3 shotVector;
+    public Vec3 shotOffset = Vec3.ZERO;
+    public int shotColor;
+    public float shotAge, beamCharge;
+    public boolean swarm;
+    public double distanceToCameraSq;
     public float ageInTicks;
     public ResourceLocation modelId = SilenceTurrets.id("assault_hummingbird");
     public ResourceLocation texture = SilenceTurrets.id("textures/entity/drone/assault_hummingbird.png");
