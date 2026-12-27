@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -66,18 +67,24 @@ public class WorkstationTerminalScreen extends Screen {
     private boolean supplies;
     private SupplyShop.Page page;
     private long revealStart;
+    private boolean showRewards;
+    private int tradeQuantity = 1;
 
     public static void receiveSupply(SupplyShop.Page update) {
         if (Minecraft.getInstance().gui.screen() instanceof WorkstationTerminalScreen s
                 && s.supplies && s.workstationPos.equals(update.pos())) {
+            if (s.page == null || s.page.number() != update.number() || !update.rewards().isEmpty()
+                    || update.status().equals("changed")) s.tradeQuantity = 1;
             s.page = update;
             s.revealStart = Util.getMillis();
+            s.showRewards = !update.rewards().isEmpty();
             s.rebuildTabWidgets();
         }
     }
 
     private void request(int action, int index) {
-        Services.PLATFORM.sendToServer(new SupplyShop.Request(workstationPos, page == null ? 0 : page.token(), action, index));
+        int quantity = action == SupplyShop.BUY || action == SupplyShop.RECYCLE ? tradeQuantity : 1;
+        Services.PLATFORM.sendToServer(new SupplyShop.Request(workstationPos, page == null ? 0 : page.token(), action, index, quantity));
     }
 
     private static Component supply(String key, Object... args) {
@@ -249,6 +256,14 @@ public class WorkstationTerminalScreen extends Screen {
         ));
     }
 
+    private void quantityButton(int x, int y, String label, int quantity) {
+        int value = Math.clamp(quantity, 1, SupplyShop.MAX_BATCH);
+        addRenderableWidget(new TacticalButton(x, y, 29, 15, Component.literal(label), TurretUiTheme.ACCENT_CYAN, () -> {
+            tradeQuantity = value;
+            rebuildTabWidgets();
+        })).active = value != tradeQuantity;
+    }
+
     private void buildSupplyWidgets(int x, int y) {
         int gold = TurretUiTheme.ACCENT_GOLD;
         int cyan = TurretUiTheme.ACCENT_CYAN;
@@ -261,17 +276,42 @@ public class WorkstationTerminalScreen extends Screen {
         for (int i = 0; i < pool.entries().size(); i++) {
             int row = i;
             var entry = pool.entries().get(i);
-            if (entry.buy() > 0) addRenderableWidget(new TacticalButton(x+200, y+63+i*17, 55, 15,
-                    supply("buy", entry.buy()), gold, () -> request(SupplyShop.BUY, row)));
-            if (entry.recycle() > 0) addRenderableWidget(new TacticalButton(x+258, y+63+i*17, 56, 15,
-                    supply("sell", entry.recycle()), cyan, () -> request(SupplyShop.RECYCLE, row)));
+            if (entry.buy() > 0) {
+                int total = entry.buy() * tradeQuantity;
+                addRenderableWidget(new TacticalButton(x+188, y+63+i*17, 63, 15,
+                        supply("buy", total), gold, () -> request(SupplyShop.BUY, row)))
+                        .setTooltip(Tooltip.create(supply("buy_preview", entry.stack().getHoverName(),
+                                entry.count(), tradeQuantity, entry.count()*tradeQuantity, total)));
+            }
+            if (entry.recycle() > 0) {
+                int total = entry.recycle() * tradeQuantity;
+                addRenderableWidget(new TacticalButton(x+253, y+63+i*17, 61, 15,
+                        supply("sell", total), cyan, () -> request(SupplyShop.RECYCLE, row)))
+                        .setTooltip(Tooltip.create(supply("sell_preview", entry.stack().getHoverName(), tradeQuantity, total)));
+            }
         }
         addRenderableWidget(new TacticalButton(x+9, y+197, 94, 16, supply("one", pool.price()), gold,
                 () -> request(SupplyShop.SINGLE, 0)));
         addRenderableWidget(new TacticalButton(x+106, y+197, 102, 16, supply("ten", pool.price()*10), gold,
                 () -> request(SupplyShop.TEN, 0)));
-        if (!page.rewards().isEmpty()) addRenderableWidget(new TacticalButton(x+243, y+197, 71, 16,
-                supply("skip"), cyan, () -> revealStart = 0));
+        if (showRewards) {
+            addRenderableWidget(new TacticalButton(x+212, y+197, 48, 16, supply("skip"), cyan, () -> revealStart = 0));
+            addRenderableWidget(new TacticalButton(x+263, y+197, 51, 16, supply("trade"), gold, () -> {
+                showRewards = false;
+                rebuildTabWidgets();
+            }));
+        } else {
+            int top = y + 180;
+            quantityButton(x+68, top, "-10", tradeQuantity-10);
+            quantityButton(x+99, top, "-1", tradeQuantity-1);
+            quantityButton(x+130, top, "+1", tradeQuantity+1);
+            quantityButton(x+161, top, "+10", tradeQuantity+10);
+            int left = x + 192;
+            for (int value : new int[] {1, 8, 16, SupplyShop.MAX_BATCH}) {
+                quantityButton(left, top, "×" + value, value);
+                left += 31;
+            }
+        }
     }
 
     private void buildMaintenanceWidgets(int x, int y) {
@@ -555,15 +595,16 @@ public class WorkstationTerminalScreen extends Screen {
             int weight = forced && entry.rarity()!=2 ? 0 : entry.weight();
             String odds = entry.weight()==0 ? "—" : String.format(java.util.Locale.ROOT, "%.2f%%", 100.0*weight/pool.total(forced));
             g.item(stack, x+10, yy);
-            g.text(font, font.plainSubstrByWidth(stack.getHoverName().getString(), 100), x+29, yy+4, color, false);
-            g.text(font, "×"+entry.count(), x+130, yy+4, color, false);
-            g.text(font, odds, x+197-font.width(odds), yy+4, color, false);
+            g.text(font, font.plainSubstrByWidth(stack.getHoverName().getString(), 87), x+29, yy+4, color, false);
+            g.text(font, "×"+entry.count(), x+117, yy+4, color, false);
+            g.text(font, odds, x+185-font.width(odds), yy+4, color, false);
         }
         TurretUiPrimitives.drawDivider(g, x+9, y+165, PANEL_W-18);
         g.text(font, supply("pity", pool.pity()-page.misses()), x+10, y+169, gold, false);
         if (!page.status().isEmpty()) g.text(font, supply(page.status()), x+158, y+169, cyan, false);
-        if (page.rewards().isEmpty()) {
-            g.text(font, supply("hint"), x+10, y+183, TurretUiTheme.TEXT_SECONDARY, false);
+        if (!showRewards) {
+            g.text(font, supply("quantity", tradeQuantity), x+10, y+183, cyan, false);
+            g.text(font, supply("hint"), x+214, y+201, TurretUiTheme.TEXT_SECONDARY, false);
         } else {
             long shown = !TurretConfig.enableGuiAnimations() || revealStart == 0 ? 10 : 1+(Util.getMillis()-revealStart)/120;
             for (int i=0; i<Math.min(shown, page.rewards().size()); i++) {

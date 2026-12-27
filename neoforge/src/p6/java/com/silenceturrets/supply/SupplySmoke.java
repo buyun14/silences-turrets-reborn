@@ -44,19 +44,27 @@ public final class SupplySmoke {
     private void client(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (done) { mc.stop(); return; }
-        if (mc.gui.screen() instanceof WorkstationTerminalScreen screen && clicks < 3) {
-            String key = switch (clicks) { case 0 -> "open"; case 1 -> "ten"; default -> "skip"; };
-            String label = Component.translatable("supply.silence_turrets." + key, 40).getString();
+        if (mc.gui.screen() instanceof WorkstationTerminalScreen screen && clicks < 6) {
+            int coins = mc.player.getInventory().countItem(ModContent.COIN.get());
+            if (clicks == 3 && coins != 40 || clicks == 4 && coins != 48) return;
+            String label = switch (clicks) {
+                case 0 -> Component.translatable("supply.silence_turrets.open").getString();
+                case 1 -> "×8";
+                case 2 -> Component.translatable("supply.silence_turrets.buy", 24).getString();
+                case 3 -> Component.translatable("supply.silence_turrets.sell", 8).getString();
+                case 4 -> Component.translatable("supply.silence_turrets.ten", 40).getString();
+                default -> Component.translatable("supply.silence_turrets.skip").getString();
+            };
             for (var child : screen.children()) {
                 if (child instanceof TacticalButton button && button.getMessage().getString().equals(label)) {
                     button.onPress(null);
-                    if (++clicks == 3) skipped = true;
+                    if (++clicks == 6) skipped = true;
                     break;
                 }
             }
         }
         if (skipped && Services.PLATFORM.isModLoaded("fzzy_config")) {
-            if (mc.gui.screen() instanceof WorkstationTerminalScreen screen && clicks == 3) {
+            if (mc.gui.screen() instanceof WorkstationTerminalScreen screen && clicks == 6) {
                 for (var child : screen.children()) {
                     if (child instanceof TacticalButton b && b.getMessage().equals(Component.translatable("gui.silence_turrets.preferences"))) {
                         clicks++;
@@ -105,8 +113,8 @@ public final class SupplySmoke {
         if (tested) {
             check(++ticks < 300, "terminal timeout");
             if (skipped && ticks > 20 && (!Services.PLATFORM.isModLoaded("fzzy_config") || configOpened)) {
-                check(p.getInventory().countItem(ModContent.COIN.get()) == 24, "client charged once");
-                System.out.println("P6 PASS terminal, network ten draws and skip");
+                check(p.getInventory().countItem(ModContent.COIN.get()) == 8, "client charged once");
+                System.out.println("P6 PASS terminal batch buy and sell, network ten draws and skip");
                 done = true;
             }
             return;
@@ -128,6 +136,52 @@ public final class SupplySmoke {
         inv.setItem(0, new ItemStack(coin,64));
         page = act(p, page, TEN, 0);
         check(page.status().equals("full") && inv.countItem(coin)==64, "full");
+        inv.clearContent();
+        inv.setItem(0, new ItemStack(coin,64));
+        for (int invalid : new int[] {-1, 0, 65, Integer.MAX_VALUE}) {
+            page = process(new Request(pos, page.token(), BUY, 0, invalid), p);
+            check(page.status().equals("changed") && inv.countItem(coin)==64, "bad quantity");
+        }
+        page = process(new Request(pos, page.token(), TEN, 0, 2), p);
+        check(page.status().equals("changed") && page.misses()==0, "draw multiplier");
+        page = process(new Request(pos, page.token(), BUY, 0, 64), p);
+        check(page.status().equals("funds") && inv.countItem(coin)==64, "batch funds");
+        inv.setItem(1, new ItemStack(coin,64));
+        inv.setItem(2, new ItemStack(ModContent.REPAIR_SUPPLIES.get(), 63));
+        for (int i=3; i<36; i++) inv.setItem(i, new ItemStack(Items.STONE,64));
+        page = process(new Request(pos, page.token(), BUY, 0, 31), p);
+        check(page.status().equals("full") && inv.countItem(coin)==128
+                && inv.countItem(ModContent.REPAIR_SUPPLIES.get())==63, "partial fit rollback");
+        inv.setItem(1, new ItemStack(coin,16));
+        page = process(new Request(pos, page.token(), BUY, 0, 8), p);
+        check(page.status().equals("bought") && inv.countItem(coin)==64
+                && inv.countItem(ModContent.REPAIR_SUPPLIES.get())==79, "free small stack first");
+        inv.setItem(1, new ItemStack(coin,64));
+        inv.setItem(2, new ItemStack(ModContent.REPAIR_SUPPLIES.get(),63));
+        var batch = new Request(pos, page.token(), BUY, 0, 64);
+        page = process(batch, p);
+        check(page.status().equals("bought") && inv.countItem(coin)==0
+                && inv.countItem(ModContent.REPAIR_SUPPLIES.get())==191, "multi-stack buy");
+        check(process(batch,p)==null, "batch replay");
+        inv.clearContent();
+        var material = ModContent.PILE_OF_MATERIALS.get();
+        inv.setItem(0, new ItemStack(material,10));
+        inv.setItem(1, new ItemStack(material,6));
+        var custom = new ItemStack(material,5);
+        custom.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("keep"));
+        inv.setItem(2, custom);
+        page = process(new Request(pos, page.token(), RECYCLE, 1, 17), p);
+        check(page.status().equals("missing") && inv.countItem(material)==21 && inv.countItem(coin)==0, "plain only");
+        page = process(new Request(pos, page.token(), RECYCLE, 1, 16), p);
+        check(page.status().equals("sold") && inv.countItem(material)==5 && inv.getItem(2)==custom
+                && inv.countItem(coin)==16 && page.misses()==0, "multi-stack recycle");
+        inv.clearContent();
+        for (int i=0; i<32; i++) inv.setItem(i, new ItemStack(ModContent.ENERGY_SHIELD.get()));
+        page = process(new Request(pos, page.token(), RECYCLE, 4, 32), p);
+        check(page.status().equals("sold") && inv.countItem(coin)==96 && inv.countItem(ModContent.ENERGY_SHIELD.get())==0,
+                "multi-stack coin payout");
+        for (int i=0; i<36; i++) check(inv.getItem(i).getCount()<=inv.getItem(i).getMaxStackSize(), "oversized stack");
+        System.out.println("P6 PASS bulk rollback, split stacks, custom components, replay, quantity limits");
         inv.clearContent();
         inv.setItem(0, new ItemStack(coin,64));
         var prior = page;

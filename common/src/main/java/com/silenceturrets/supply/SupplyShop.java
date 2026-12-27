@@ -31,11 +31,18 @@ public final class SupplyShop extends SavedData {
 
     public static final int OPEN = 0, PREV = 1, NEXT = 2, SINGLE = 3, TEN = 4, BUY = 5, RECYCLE = 6;
 
-    public record Request(BlockPos pos, long token, int action, int index) implements CustomPacketPayload {
+    public static final int MAX_BATCH = 64;
+
+    public record Request(BlockPos pos, long token, int action, int index, int quantity) implements CustomPacketPayload {
+        public Request(BlockPos pos, long token, int action, int index) {
+            this(pos, token, action, index, 1);
+        }
+
         public static final Type<Request> TYPE = new Type<>(SilenceTurrets.id("supply_request"));
         public static final StreamCodec<ByteBuf,Request> STREAM = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Request::pos, ByteBufCodecs.LONG, Request::token,
-                ByteBufCodecs.VAR_INT, Request::action, ByteBufCodecs.VAR_INT, Request::index, Request::new);
+                ByteBufCodecs.VAR_INT, Request::action, ByteBufCodecs.VAR_INT, Request::index,
+                ByteBufCodecs.VAR_INT, Request::quantity, Request::new);
         @Override public Type<Request> type() { return TYPE; }
     }
 
@@ -106,37 +113,52 @@ public final class SupplyShop extends SavedData {
         var input = coin;
         ItemStack output = ItemStack.EMPTY;
         int draws = r.action == SINGLE ? 1 : r.action == TEN ? 10 : 0;
+        if (r.quantity < 1 || r.quantity > MAX_BATCH || draws > 0 && r.quantity != 1) return "changed";
         int cost = draws * pool.price();
         if (draws == 0) {
             if (r.index < 0 || r.index >= pool.entries().size()) return "changed";
             var entry = pool.entries().get(r.index);
             if (r.action == BUY && entry.buy() > 0) {
                 output = entry.stack();
-                cost = entry.buy();
+                cost = entry.buy() * r.quantity;
             } else if (r.action == RECYCLE && entry.recycle() > 0) {
                 input = entry.stack().copyWithCount(1);
                 output = coin.copyWithCount(entry.recycle());
-                cost = 1;
+                cost = r.quantity;
             } else return "changed";
         }
 
         // Stage all mutations in a private copy. Never roll before ensuring space for every possible result.
         var inv = player.getInventory();
         var slots = new ItemStack[36];
+        var inputs = new ArrayList<ItemStack>();
         int free = 0;
         for (int i = 0; i < slots.length; i++) {
             var stack = slots[i] = inv.getItem(i).copy();
-            if (cost > 0 && ItemStack.isSameItemSameComponents(stack, input)) {
-                int used = Math.min(cost, stack.getCount());
-                stack.shrink(used);
-                cost -= used;
-            }
+            if (stack.isEmpty()) free++;
+            else if (ItemStack.isSameItemSameComponents(stack, input)) inputs.add(stack);
+        }
+        // Free as many slots as possible for the payout, without changing draw order.
+        if (draws == 0) inputs.sort(Comparator.comparingInt(ItemStack::getCount));
+        for (var stack : inputs) {
+            if (cost == 0) break;
+            int used = Math.min(cost, stack.getCount());
+            stack.shrink(used);
+            cost -= used;
             if (stack.isEmpty()) free++;
         }
         if (cost != 0) return r.action == RECYCLE ? "missing" : "funds";
         if (free < draws) return "full";
         int misses = misses(player, quote.id, pool);
-        if (draws == 0 && !insert(slots, output)) return "full";
+        // Work with legal stack sizes even for unstackable gear and multi-stack payouts.
+        if (draws == 0) {
+            int remaining = output.getCount() * r.quantity;
+            while (remaining > 0) {
+                int count = Math.min(remaining, output.getMaxStackSize());
+                if (!insert(slots, output.copyWithCount(count))) return "full";
+                remaining -= count;
+            }
+        }
         for (int i = 0; i < draws; i++) {
             int roll = pool.roll(player.level().getRandom(), misses);
             var entry = pool.entries().get(roll);
@@ -151,8 +173,8 @@ public final class SupplyShop extends SavedData {
             progress.put(player.getUUID() + "/" + quote.id, misses);
             setDirty();
         }
-        SilenceTurrets.LOGGER.info("Supply trade {} player={} pool={} action={} index={} results={} misses={}",
-                quote.token, player.getUUID(), quote.id, r.action, r.index, results, misses);
+        SilenceTurrets.LOGGER.info("Supply trade {} player={} pool={} action={} index={} quantity={} results={} misses={}",
+                quote.token, player.getUUID(), quote.id, r.action, r.index, r.quantity, results, misses);
         return r.action == RECYCLE ? "sold" : r.action == BUY ? "bought" : "received";
     }
 
