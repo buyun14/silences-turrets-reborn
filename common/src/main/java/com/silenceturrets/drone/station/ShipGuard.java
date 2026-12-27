@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -242,12 +241,7 @@ public final class ShipGuard {
             engaged.put(ship.getUUID(), (long)level.getServer().getTickCount() + def.cooldownTicks() + 10);
         }
         if (!shot.target.hurtServer(level, level.damageSources().playerAttack(owner), damage)) return false;
-        var start = drone.getEyePosition();
-        var end = shot.point;
-        for (int i = 1; i <= 12; i++) {
-            var point = start.lerp(end, i / 12.0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 1, 0, 0, 0, 0);
-        }
+        drone.showShot(CompanionDroneEntity.Shot.STRIKE, shot.point);
         return true;
     }
 }

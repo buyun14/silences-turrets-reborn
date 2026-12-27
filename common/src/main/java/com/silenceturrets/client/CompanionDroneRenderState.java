@@ -1,6 +1,7 @@
 package com.silenceturrets.client;
 
 import com.silenceturrets.SilenceTurrets;
+import com.silenceturrets.drone.entity.CompanionDroneEntity.Shot;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -19,6 +20,12 @@ public class CompanionDroneRenderState extends LivingEntityRenderState {
     public float tiltRollDeg = 0.0F;
     @Nullable
     public Vec3 beamTargetOffset = null;
+    public Shot shot = Shot.NONE;
+    @Nullable public Vec3 shotVector;
+    public Vec3 shotOffset = Vec3.ZERO;
+    public int shotColor;
+    public float shotAge, beamCharge;
+    public boolean swarm;
     public int beamColorRgb = 0xFF8C2E;
     public boolean hideBodyForFirstPersonFpv = false;
 }
