@@ -11,12 +11,12 @@
 | MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`26.4`** | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.4.0+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) |
-| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.4.0+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.5.1+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc26.3) |
 | **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.4.0+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) |
 | **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.4.0+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1) |
 
-- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.4.0+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
-- 上述 v0.4.0 发行版的共同内容包括（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-<version>+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 各发行版均包含全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站。
 
 ---
 
@@ -43,7 +43,7 @@
 
 ---
 
-**[26.3 预发行版 v0.5.0-alpha.1](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.0-alpha.1%2Bmc26.3)** · [Fzzy 客户端设置](docs/manual/drones.md#fzzy-config) · [升级与回退](docs/guides/drone-upgrade.md) · [基站与维修](docs/manual/drone-stations.md) · [分类补给](docs/manual/workstation-terminal.md) · [独立服双人回归](docs/guides/drone-p7.md)
+**[26.3 正式版 v0.5.1](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc26.3)** · [潜艇驾驶](docs/manual/submarine.md) · [Fzzy 客户端设置](docs/manual/drones.md#fzzy-config) · [升级与回退](docs/guides/drone-upgrade.md) · [基站与维修](docs/manual/drone-stations.md) · [分类补给](docs/manual/workstation-terminal.md) · [独立服双人回归](docs/guides/drone-p7.md)
 
 **v0.4.0** · [伴随无人机与 FPV 遥控](docs/manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
 

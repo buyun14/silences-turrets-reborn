@@ -6,7 +6,9 @@
 
 </div>
 
-> **多版本发行版**：[`MC 26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) · [`MC 26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) · [`MC 1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) · [`MC 1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1)
+> **多版本发行版**：[`MC 26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) · [`MC 26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc26.3) · [`MC 1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) · [`MC 1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1)
+
+**26.3 正式版 v0.5.1** · [水下防御潜艇](manual/submarine.md) · [无人机管理](manual/drones.md) · [升级与回退](guides/drone-upgrade.md)
 
 **v0.4.0** · [伴随无人机与 FPV 遥控](manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
 
