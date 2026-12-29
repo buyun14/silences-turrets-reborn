@@ -463,6 +463,15 @@ public class TurretProjectileEntity extends AbstractArrow {
     }
 
     @Override
+    protected float getWaterInertia() {
+        // Arrow drag (0.6) stops unpowered rounds within a few blocks.
+        if (getStyle() == ProjectileStyle.TORPEDO) {
+            return 0.99F;
+        }
+        return super.getWaterInertia();
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (this.level().isClientSide()) {

@@ -509,6 +509,7 @@
   "message.silence_turrets.salvaged_item": "已拆解获得：%s",
   "message.silence_turrets.siphon_already_unlocked": "全局「战利品虹吸网络」已处于激活状态。",
   "message.silence_turrets.siphon_unlocked": "全局「战利品虹吸网络」已解锁！所有友方炮台现可自动吸取击杀怪物掉落物。",
+  "key.silence_turrets.sub_dive": "潜艇下潜",
   "message.silence_turrets.submarine_boarded": "已登上水下防御潜艇（水中自动启用呼吸/夜视与鱼雷防卫；潜行右键收纳）",
   "message.silence_turrets.synthesized_item": "合成完成：%s",
   "message.silence_turrets.tech_maxed": "该项全局科技已达到上限！",

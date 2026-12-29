@@ -62,6 +62,10 @@ public final class FabricTurretConfig {
 
         boolean muteTurretSounds = getBoolean(json, "muteTurretSounds", false);
         boolean droneDimensionFollow = getBoolean(json, "droneDimensionFollow", true);
+        double submarineSpeed = getDouble(json, "submarineSpeed", 0.52);
+        double submarineRange = getDouble(json, "submarineRange", 18.0);
+        double submarineDamage = getDouble(json, "submarineDamage", 1.0);
+        double submarineReload = getDouble(json, "submarineReload", 1.0);
         double droneEvasionRadius = getDouble(json, "droneEvasionRadius", 3.5);
         boolean droneShipEscort = getBoolean(json, "droneShipEscort", true);
         boolean allowFriendlyFire = getBoolean(json, "allowFriendlyFire", false);
@@ -90,6 +94,10 @@ public final class FabricTurretConfig {
             out.addProperty("hostileSentryGunSpawn", hostileSentryGunSpawn);
             out.addProperty("muteTurretSounds", muteTurretSounds);
             out.addProperty("droneDimensionFollow", droneDimensionFollow);
+            out.addProperty("submarineSpeed", submarineSpeed);
+            out.addProperty("submarineRange", submarineRange);
+            out.addProperty("submarineDamage", submarineDamage);
+            out.addProperty("submarineReload", submarineReload);
             out.addProperty("droneEvasionRadius", droneEvasionRadius);
             out.addProperty("droneShipEscort", droneShipEscort);
             out.addProperty("allowFriendlyFire", allowFriendlyFire);
@@ -107,6 +115,7 @@ public final class FabricTurretConfig {
             SilenceTurrets.LOGGER.warn("Failed to write {}; continuing with in-memory values.", path, e);
         }
 
+        TurretConfig.submarine = new TurretConfig.Submarine(submarineSpeed, submarineRange, submarineDamage, submarineReload);
         TurretConfig.setDroneEvasionRadius(droneEvasionRadius);
         TurretConfig.updateDroneTravel(droneDimensionFollow, droneShipEscort);
         TurretConfig.update(

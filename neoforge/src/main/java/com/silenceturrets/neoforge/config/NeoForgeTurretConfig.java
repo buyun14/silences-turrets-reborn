@@ -28,6 +28,10 @@ public final class NeoForgeTurretConfig {
     public static final ModConfigSpec.BooleanValue MUTE_TURRET_SOUNDS;
     public static final ModConfigSpec.BooleanValue DRONE_DIMENSION_FOLLOW;
     public static final ModConfigSpec.BooleanValue DRONE_SHIP_ESCORT;
+    public static final ModConfigSpec.DoubleValue SUB_SPEED;
+    public static final ModConfigSpec.DoubleValue SUB_RANGE;
+    public static final ModConfigSpec.DoubleValue SUB_DAMAGE;
+    public static final ModConfigSpec.DoubleValue SUB_RELOAD;
     public static final ModConfigSpec.DoubleValue DRONE_EVASION_RADIUS;
     public static final ModConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
     public static final ModConfigSpec.BooleanValue ENABLE_PASSIVE_REGEN;
@@ -78,6 +82,10 @@ public final class NeoForgeTurretConfig {
                 .define("droneDimensionFollow", true);
         DRONE_SHIP_ESCORT = b.comment("Use exterior formation slots when riding an Unbound ship.")
                 .define("droneShipEscort", true);
+        SUB_SPEED = b.comment("Cruise speed in blocks per tick").defineInRange("submarineSpeed", 0.52, 0.1, 1.0);
+        SUB_RANGE = b.comment("Base underwater lock range in blocks").defineInRange("submarineRange", 18.0, 4.0, 48.0);
+        SUB_DAMAGE = b.comment("Weapon damage multiplier").defineInRange("submarineDamage", 1.0, 0.1, 10.0);
+        SUB_RELOAD = b.comment("Reload duration multiplier").defineInRange("submarineReload", 1.0, 0.25, 5.0);
         DRONE_EVASION_RADIUS = b.comment("Autonomous drone combat maneuver radius in blocks. Zero disables evasion.")
                 .defineInRange("droneEvasionRadius", 3.5, 0.0, 6.0);
         MUTE_TURRET_SOUNDS = b.comment("Mute turret firing sound effects globally")
@@ -110,6 +118,7 @@ public final class NeoForgeTurretConfig {
     }
 
     public static void bake() {
+        TurretConfig.submarine = new TurretConfig.Submarine(SUB_SPEED.get(), SUB_RANGE.get(), SUB_DAMAGE.get(), SUB_RELOAD.get());
         TurretConfig.setDroneEvasionRadius(DRONE_EVASION_RADIUS.get());
         TurretConfig.updateDroneTravel(DRONE_DIMENSION_FOLLOW.get(), DRONE_SHIP_ESCORT.get());
         TurretConfig.update(

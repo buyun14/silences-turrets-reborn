@@ -17,6 +17,10 @@
 | `[hostile_turrets]` | `hostileSentryGunSpawn` | `true` | boolean | Allow Modified Sentry Gun spawns |
 | `[gameplay]` | `droneDimensionFollow` | `true` | boolean | Follow the owner across dimensions. Hold Position stays behind. Disable to recall instead. |
 | `[gameplay]` | `droneShipEscort` | `true` | boolean | Use exterior formation slots when riding an Unbound ship. |
+| `[gameplay]` | `submarineSpeed` | `0.52` | `0.1` ~ `1.0` | Cruise speed in blocks per tick |
+| `[gameplay]` | `submarineRange` | `18.0` | `4.0` ~ `48.0` | Base underwater lock range in blocks |
+| `[gameplay]` | `submarineDamage` | `1.0` | `0.1` ~ `10.0` | Weapon damage multiplier |
+| `[gameplay]` | `submarineReload` | `1.0` | `0.25` ~ `5.0` | Reload duration multiplier |
 | `[gameplay]` | `droneEvasionRadius` | `3.5` | `0.0` ~ `6.0` | Autonomous drone combat maneuver radius in blocks. Zero disables evasion. |
 | `[gameplay]` | `muteTurretSounds` | `false` | boolean | Mute turret firing sound effects globally |
 | `[gameplay]` | `allowFriendlyFire` | `false` | boolean | Allow friendly turrets to damage other friendly turrets |

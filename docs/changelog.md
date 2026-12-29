@@ -2,6 +2,12 @@
 
 > 完整发行说明与下载见 [GitHub Releases](https://github.com/buyun14/silences-turrets-reborn/releases)。
 
+## 未发布（26.3）
+
+### Added
+
+- [水下防御潜艇](manual/submarine.md)支持独立升降和松键定深。疾跑配合上浮可快速升至水面，自动鱼雷会在近距离或贴底时直接发射。
+
 ## v0.5.0-alpha.1（26.3 预发行版）
 
 试用前先查看[存档升级与回退](guides/drone-upgrade.md)。客户端和服务端需使用配套构建。[联机验证记录](guides/drone-p7.md)列出了已测试的加载器和可选依赖。
