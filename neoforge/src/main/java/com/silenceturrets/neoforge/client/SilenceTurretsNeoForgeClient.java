@@ -1,5 +1,6 @@
 package com.silenceturrets.neoforge.client;
 
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
@@ -57,10 +58,14 @@ public final class SilenceTurretsNeoForgeClient {
         for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
             event.register(mapping);
         }
+        for (KeyMapping mapping : SubmarineControls.ALL) {
+            event.register(mapping);
+        }
     }
 
     private void onClientTickPost(ClientTickEvent.Post event) {
         ClientDronePilotManager.onClientTick(Minecraft.getInstance());
+        SubmarineControls.onClientTick(Minecraft.getInstance());
     }
 
     private void onRegisterGuiLayers(RegisterGuiLayersEvent event) {

@@ -66,7 +66,7 @@ public final class PortedTurretModels {
         register("healing_pylon_level1", PortedTurretModels::layer_healing_pylon_level1, List.of("Y"), List.of("X"));
         register("healing_pylon_level3", PortedTurretModels::layer_healing_pylon_level3, List.of("Y", "Y2"), List.of());
         register("healing_pylon_level4", PortedTurretModels::layer_healing_pylon_level4, List.of("Y", "Y2"), List.of());
-        register("submarine", PortedTurretModels::layer_submarine, List.of(), List.of());
+        register("submarine", com.silenceturrets.client.TurretSubmarineRenderer::layer, List.of(), List.of());
         register("test_robot", PortedTurretModels::layer_test_robot, List.of(), List.of());
         register("jammer_drone", PortedTurretModels::layer_jammer_drone, List.of(), List.of());
         register("hijacked_soul", PortedTurretModels::layer_hijacked_soul, List.of("T", "bone"), List.of());

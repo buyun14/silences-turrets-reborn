@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
@@ -73,7 +74,11 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
             KeyBindingHelper.registerKeyBinding(mapping);
         }
+        for (KeyMapping mapping : SubmarineControls.ALL) {
+            KeyBindingHelper.registerKeyBinding(mapping);
+        }
         ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(SubmarineControls::onClientTick);
         ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SyncTechPayload.handleClient(payload)));
         ClientPlayNetworking.registerGlobalReceiver(OpenTerminalPayload.TYPE, (payload, context) ->

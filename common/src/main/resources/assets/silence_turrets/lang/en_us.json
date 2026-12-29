@@ -743,5 +743,6 @@
   "flight.silence_turrets.0": "Sport",
   "flight.silence_turrets.1": "Precision",
   "flight.silence_turrets.2": "Assist",
-  "flight.silence_turrets.3": "Acro"
+  "flight.silence_turrets.3": "Acro",
+  "key.silence_turrets.sub_dive": "Dive"
 }
