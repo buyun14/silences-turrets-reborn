@@ -113,7 +113,7 @@ public class TurretPlacerItem extends Item {
         ItemStack stack = context.getItemInHand();
 
         if (isBroken(stack)) {
-            if (context.getPlayer() != null && !level.isClientSide()) {
+            if (context.getPlayer() != null && !level.isClientSide) {
                 TacticalNotice.send(context.getPlayer(), TacticalNotice.Kind.DENY,
                         Component.translatable("message.silence_turrets.turret_broken"));
             }
@@ -128,7 +128,7 @@ public class TurretPlacerItem extends Item {
                     BlockPos cell = placePos.offset(dx, 0, dz);
                     if (!level.getBlockState(cell).canBeReplaced()
                             || level.getBlockState(cell.below()).getCollisionShape(level, cell.below()).isEmpty()) {
-                        if (context.getPlayer() != null && !level.isClientSide()) {
+                        if (context.getPlayer() != null && !level.isClientSide) {
                             TacticalNotice.send(context.getPlayer(), TacticalNotice.Kind.WARN,
                                     Component.translatable("message.silence_turrets.eagle_needs_3x3"));
                         }
@@ -155,6 +155,8 @@ public class TurretPlacerItem extends Item {
             }
             BaseTurretEntity turret = new BaseTurretEntity(ModContent.TURRET_ENTITY.get(), serverLevel);
             turret.setDefinition(definition);
+            if (context.getPlayer() != null && !definition.hostile() && !definition.trainingDummy())
+                turret.bindDefender(context.getPlayer().getUUID());
             turret.setBasePos(placePos);
             turret.setPos(placePos.getX() + 0.5, placePos.getY() + 0.25, placePos.getZ() + 0.5);
             if (isMonument3x3) {

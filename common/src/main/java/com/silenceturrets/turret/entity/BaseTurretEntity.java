@@ -6,6 +6,9 @@ import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.api.ITurretArmor;
 import com.silenceturrets.api.ITurretModule;
 import com.silenceturrets.api.TargetMode;
+import com.silenceturrets.drone.station.Retaliation;
+import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
 import com.silenceturrets.api.TargetPriority;
 import com.silenceturrets.api.TurretAttackBehavior;
 import com.silenceturrets.api.TurretStatsBuilder;
@@ -169,6 +172,12 @@ public class BaseTurretEntity extends MechanicalMob {
     private int lastConfigRevision = -1;
     private int lastDefGeneration = -1;
     private boolean statsDirty = true;
+
+    private @Nullable UUID defenderOwner;
+
+    public void bindDefender(UUID player) {
+        if (defenderOwner == null) defenderOwner = player;
+    }
 
     private int attackCooldown = 0;
     private int burstRemaining = 0;
@@ -625,12 +634,12 @@ public class BaseTurretEntity extends MechanicalMob {
     }
 
     public double getCandySugarBoost() {
-        return this.level().isClientSide() ? this.entityData.get(DATA_SUGAR_BOOST) : this.candySugarBoost;
+        return this.level().isClientSide ? this.entityData.get(DATA_SUGAR_BOOST) : this.candySugarBoost;
     }
 
     public void setCandySugarBoost(double boost) {
         this.candySugarBoost = Mth.clamp(boost, 0.0, 0.55);
-        if (!this.level().isClientSide()) {
+        if (!this.level().isClientSide) {
             this.entityData.set(DATA_SUGAR_BOOST, (float) this.candySugarBoost);
         }
         this.statsDirty = true;
@@ -655,7 +664,7 @@ public class BaseTurretEntity extends MechanicalMob {
     }
 
     private void syncSlotSummary() {
-        if (this.level() == null || this.level().isClientSide()) {
+        if (this.level() == null || this.level().isClientSide) {
             return;
         }
         StringBuilder sb = new StringBuilder();
@@ -686,7 +695,7 @@ public class BaseTurretEntity extends MechanicalMob {
                 hasContainerItem = true;
             }
         }
-        if (!this.level().isClientSide() || hasContainerItem) {
+        if (!this.level().isClientSide || hasContainerItem) {
             return out;
         }
         String csv = this.entityData.get(DATA_SLOT_SUMMARY);
@@ -745,7 +754,7 @@ public class BaseTurretEntity extends MechanicalMob {
         if (effectiveSugar > 0.0) {
             builder.additiveSpeed += effectiveSugar;
         }
-        boolean client = this.level().isClientSide();
+        boolean client = this.level().isClientSide;
         if (friendlyTurret && (client ? hasAlchemistBrew() : alchemistBuffTicks > 0)) {
             builder.additiveDamage += 0.25;
             builder.additiveSpeed += 0.20;
@@ -769,7 +778,7 @@ public class BaseTurretEntity extends MechanicalMob {
         this.lastConfigRevision = TurretConfig.revision();
         this.statsDirty = false;
 
-        if (!this.level().isClientSide()) {
+        if (!this.level().isClientSide) {
             boolean cryoActive = (isInfernoTower() || isEagleArtillery())
                     && (cachedStats.cryoInferno() || cachedStats.dryIceLevel() > 0);
             if (this.entityData.get(DATA_INFERNO_CRYO) != cryoActive) {
@@ -795,7 +804,7 @@ public class BaseTurretEntity extends MechanicalMob {
         this.setDeltaMovement(0.0, Math.min(0.0, this.getDeltaMovement().y), 0.0);
 
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
-            if (this.level().isClientSide() && this.isAlive()) {
+            if (this.level().isClientSide && this.isAlive()) {
                 if (isInfernoTower()) {
                     tickClientInfernoParticles();
                 }
@@ -1040,6 +1049,12 @@ public class BaseTurretEntity extends MechanicalMob {
             return;
         }
 
+        if (!def.hostile() && getTargetMode() != TargetMode.CEASE_FIRE
+                && Retaliation.fire(serverLevel, defenderOwner, this, stats.range(), stats.damage())) {
+            attackCooldown = stats.cooldownTicks();
+            return;
+        }
+
         // Smart standby throttling when no enemies are nearby
         if (standbyTicks > 0) {
             standbyTicks--;
@@ -1131,7 +1146,7 @@ public class BaseTurretEntity extends MechanicalMob {
                 case 3 -> 1.25;
                 default -> 1.35;
             };
-            double speedFactor = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.2);
+            double speedFactor = net.minecraft.util.Mth.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.2);
             infernoHeatInternal = Math.min(1.0F, infernoHeatInternal + (float) ((tierRamp * speedFactor) / 70.0));
             syncInfernoHeat(infernoHeatInternal);
 
@@ -1244,7 +1259,7 @@ public class BaseTurretEntity extends MechanicalMob {
             // 5-tick (4 Hz) synchronized swarm melt / freeze pulse across all locked targets
             if (++infernoDamageTickCounter >= 5) {
                 infernoDamageTickCounter = 0;
-                double speedScale = Math.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.0);
+                double speedScale = net.minecraft.util.Mth.clamp(4.0 / Math.max(1, stats.cooldownTicks()), 0.75, 2.0);
                 double pulseDmg = stats.damage() * 0.38 * speedScale;
                 for (LivingEntity target : locked) {
                     if (target.isAlive()) {
@@ -1678,7 +1693,8 @@ public class BaseTurretEntity extends MechanicalMob {
             return super.hurt(source, amount);
         }
         TurretDefinition def = getDefinition();
-        if (!acceptsAttack(def, source)) {
+        if (!acceptsAttack(def, source) && (def.hostile() || def.trainingDummy()
+                || !Retaliation.canDamageMachine(level, defenderOwner, source))) {
             return false;
         }
         Entity attacker = source.getEntity();
@@ -1735,7 +1751,9 @@ public class BaseTurretEntity extends MechanicalMob {
 
         // Native armor protection mitigation (replaces MCreator enchanted-helmet hack!)
         float mitigated = (float) (amount * (1.0 - stats.protectionPercent()));
+        float beforeHit = getHealth();
         boolean result = super.hurt(source, mitigated);
+        if (result && !def.hostile()) Retaliation.hit(level, defenderOwner, source, beforeHit - getHealth());
 
         // Authentic CR Sparky counterplay: heavy blast/zap shocks reset 2 charge stages!
         if (result && TurretDefinitions.BEHAVIOR_SPARKY_CANNON.equals(def.attackBehaviorId())
@@ -1818,7 +1836,7 @@ public class BaseTurretEntity extends MechanicalMob {
     }
 
     private void syncLootCount() {
-        if (this.level().isClientSide()) {
+        if (this.level().isClientSide) {
             return;
         }
         int total = 0;
@@ -2057,7 +2075,7 @@ public class BaseTurretEntity extends MechanicalMob {
     }
 
     public ItemStack getMagnetHeldItem() {
-        return this.level().isClientSide() ? this.entityData.get(DATA_MAGNET_ITEM) : this.magnetHeldItem;
+        return this.level().isClientSide ? this.entityData.get(DATA_MAGNET_ITEM) : this.magnetHeldItem;
     }
 
     /**
@@ -2448,6 +2466,7 @@ public class BaseTurretEntity extends MechanicalMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (defenderOwner != null) tag.putUUID("DefenderOwner", defenderOwner);
         tag.putString("TurretDefinition", getDefinition().id().toString());
         tag.putInt("TargetMode", getTargetMode().id());
         tag.putInt("TargetPriority", getTargetPriority().id());
@@ -2485,6 +2504,7 @@ public class BaseTurretEntity extends MechanicalMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        defenderOwner = tag.hasUUID("DefenderOwner") ? tag.getUUID("DefenderOwner") : null;
         String defStr = tag.contains("TurretDefinition") ? tag.getString("TurretDefinition") : TurretDefinitions.CANNON_LV1.id().toString();
         ResourceLocation parsed = ResourceLocation.tryParse(defStr);
         if (parsed != null) {

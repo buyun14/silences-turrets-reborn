@@ -36,7 +36,7 @@ public final class DroneFpvHud {
         if (mc.player == null || mc.level == null) {
             return;
         }
-        Entity entity = mc.level.getEntity(ClientDronePilotManager.pilotedEntityId());
+        Entity entity = ClientDronePilotManager.cameraTarget();
         if (!(entity instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
             return;
         }
@@ -49,7 +49,23 @@ public final class DroneFpvHud {
         long now = Util.getMillis();
 
         int accent = 0xFF000000 | def.accentRgb();
-        boolean bodyDanger = state.bodyDangerTicks() > 0;
+        var controls = ClientDronePilotManager.controls;
+        if (controls != null) {
+            for (int i = 0; i < 4; i++) {
+                if (!controls.wheel && i != controls.mode.ordinal()) continue;
+                String label = Component.translatable("flight.silence_turrets." + i).getString();
+                if (i == 3 && controls.mode.ordinal() == 3 && !controls.wheel)
+                    label += "  " + Math.round(state.flight().throttle() * 50) + "%";
+                int x = w / 2 + (controls.wheel ? (i == 1 ? 58 : i == 3 ? -58 : 0) : 0);
+                int y = controls.wheel ? h / 2 + (i == 0 ? -40 : i == 2 ? 40 : 0) : h - 54;
+                int half = font.width(label) / 2;
+                boolean selected = controls.wheel && controls.selected() == i;
+                g.fill(x - half - 5, y - 4, x + half + 5, y + 12, selected ? accent : 0xBB101827);
+                g.drawString(font, label, x - half, y, selected ? 0xFF101827 : 0xFFFFFFFF, false);
+            }
+        }
+        boolean shipHit = state.noticeCode() == DronePilotStatePayload.NOTICE_SHIP_HIT;
+        boolean bodyDanger = state.bodyDangerTicks() > 0 || shipHit;
         boolean signalWeak = state.signalRatio() > 0.82F || state.outOfRangeTicks() > 0;
 
         // 1b. Explorer AR Sonar / Radar Markers
@@ -115,7 +131,7 @@ public final class DroneFpvHud {
         // Distance, altitude & 5-bar signal strength on the right
         double dist = Math.sqrt(drone.distanceToSqr(mc.player));
         int maxR = Math.round(Math.max(1.0F, state.maxSignalRange()));
-        String telemetryLine = String.format("ALT Y%.0f · %.0f/%dm", drone.getY(), dist, maxR);
+        String telemetryLine = drone.level() != mc.level ? String.format("Y%.0f · %s", drone.getY(), drone.level().dimension().location().getPath()) : String.format("ALT Y%.0f · %.0f/%dm", drone.getY(), dist, maxR);
         int lineColor = signalWeak ? TurretUiTheme.ACCENT_RED : TurretUiTheme.TEXT_SECONDARY;
         g.drawString(font, telemetryLine, topX + 8, topY + 15, lineColor, false);
 
@@ -148,9 +164,9 @@ public final class DroneFpvHud {
         g.fill(cx, cy, cx + 1, cy + 1, TurretUiTheme.TEXT_PRIMARY);
 
         // Live optical rangefinder distance readout under reticle
-        Vec3 eye = drone.position().add(0.0, 0.34, 0.0);
+        Vec3 eye = ClientDronePilotManager.prediction.position().add(0.0, 0.34, 0.0);
         Vec3 look = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
-        BlockHitResult bhr = mc.level.clip(new ClipContext(eye, eye.add(look.scale(64.0)),
+        BlockHitResult bhr = drone.level().clip(new ClipContext(eye, eye.add(look.scale(64.0)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, drone));
         if (bhr.getType() == HitResult.Type.BLOCK) {
             double rng = eye.distanceTo(bhr.getLocation());
@@ -201,7 +217,8 @@ public final class DroneFpvHud {
         // 8. Connection handshake, signal warning, or body-under-attack banner
         long sinceConnect = now - ClientDronePilotManager.uplinkStartMs();
         if (bodyDanger) {
-            Component alert = Component.translatable("hud.silence_turrets.fpv.body_attack");
+            Component alert = Component.translatable(shipHit && state.bodyDangerTicks() == 0
+                    ? "station.silence_turrets.ship_hit" : "hud.silence_turrets.fpv.body_attack");
             drawCenterBanner(g, font, w, topY + topH + 8, alert, TurretUiTheme.ACCENT_RED);
         } else if (state.outOfRangeTicks() > 0) {
             float secsLeft = Math.max(0.0F, (DronePilotManager.OUT_OF_RANGE_DISCONNECT_TICKS - state.outOfRangeTicks()) / 20.0F);
@@ -253,10 +270,16 @@ public final class DroneFpvHud {
     private static void renderSonarPings(GuiGraphics g, Minecraft mc, Font font, int w, int h, long now) {
         List<DroneSonarPulsePayload.SonarPing> pings = ClientDronePilotManager.activeSonarPings();
         long expireMs = ClientDronePilotManager.sonarExpireMs();
+        drawContacts(g, mc, font, w, h, ClientDronePilotManager.contacts(), 1f);
         if (pings.isEmpty() || now >= expireMs) {
             return;
         }
         float fade = Mth.clamp((expireMs - now) / 1200.0F, 0.0F, 1.0F);
+        drawContacts(g, mc, font, w, h, pings, fade);
+    }
+
+    private static void drawContacts(GuiGraphics g, Minecraft mc, Font font, int w, int h,
+                                      List<DroneSonarPulsePayload.SonarPing> pings, float fade) {
         Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
         Vec3 camFwd = Vec3.directionFromRotation(ClientDronePilotManager.pilotPitch(), ClientDronePilotManager.pilotYaw());
         int margin = 18;

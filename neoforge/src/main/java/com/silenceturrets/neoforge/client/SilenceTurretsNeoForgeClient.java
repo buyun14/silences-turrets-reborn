@@ -1,5 +1,6 @@
 package com.silenceturrets.neoforge.client;
 
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.SilenceTurrets;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
@@ -42,6 +43,8 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
 public final class SilenceTurretsNeoForgeClient {
     public SilenceTurretsNeoForgeClient(IEventBus modBus) {
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+                event.enqueueWork(com.silenceturrets.client.ClientOptions::init));
         modBus.addListener(this::onRegisterScreens);
         modBus.addListener(this::onRegisterRenderers);
         modBus.addListener(this::onRegisterLayerDefinitions);

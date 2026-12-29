@@ -1,5 +1,8 @@
 package com.silenceturrets.neoforge;
 
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
@@ -134,6 +137,13 @@ public final class SilenceTurretsNeoForge {
 
     public SilenceTurretsNeoForge(IEventBus modBus, ModContainer modContainer) {
         SilenceTurrets.init();
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (e.getLevel() instanceof ServerLevel world
+                    && !StationBlock.canBreak(world, e.getPos(), e.getState(), e.getPlayer())) e.setCanceled(true);
+        });
+        modBus.addListener(StationEnergy::register);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) ->
+                StationNetwork.tick(e.getServer()));
         registerContent();
 
         modContainer.registerConfig(ModConfig.Type.SERVER, NeoForgeTurretConfig.SPEC);
@@ -164,6 +174,12 @@ public final class SilenceTurretsNeoForge {
     }
 
     private void registerContent() {
+        var station = BLOCKS.registerBlock("drone_station", StationBlock::new, BlockBehaviour.Properties.of().strength(4, 8)
+                .sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+        ModContent.DRONE_STATION = station;
+        ITEMS.register("drone_station", () -> new BlockItem(station.get(), new Item.Properties()));
+        ModContent.DIMENSION_RELAY = ITEMS.register("dimension_relay", () -> new Item(new Item.Properties()));
+
         // Blocks
         DeferredBlock<TurretBaseBlock> turretBase = BLOCKS.registerBlock("turret_base", TurretBaseBlock::new,
                 BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
@@ -533,7 +549,7 @@ public final class SilenceTurretsNeoForge {
     }
 
     private void onRegisterPayloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
+        var registrar = event.registrar("2");
         registrar.playToServer(TurretActionPayload.TYPE, TurretActionPayload.STREAM_CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer serverPlayer) {
                 ctx.enqueueWork(() -> TurretActionPayload.handleServer(payload, serverPlayer));
@@ -569,6 +585,7 @@ public final class SilenceTurretsNeoForge {
             }
         });
         registrar.playToClient(DronePilotStatePayload.TYPE, DronePilotStatePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DronePilotStatePayload.handleClient(payload)));
+        registrar.playToClient(RemoteScenePayload.TYPE, RemoteScenePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> RemoteScenePayload.handleClient(payload)));
         registrar.playToClient(SupplyShop.Page.TYPE, SupplyShop.Page.STREAM, (payload, ctx) -> ctx.enqueueWork(() -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(payload)));
         registrar.playToClient(DroneFleet.Page.TYPE, DroneFleet.Page.STREAM, (payload, ctx) -> ctx.enqueueWork(() -> com.silenceturrets.client.drone.DroneFleetScreen.receive(payload)));
         registrar.playToClient(DroneSonarPulsePayload.TYPE, DroneSonarPulsePayload.STREAM_CODEC, (payload, ctx) -> ctx.enqueueWork(() -> DroneSonarPulsePayload.handleClient(payload)));
@@ -582,18 +599,24 @@ public final class SilenceTurretsNeoForge {
 
     private void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+            CompanionDroneManager.onPlayerLeave(serverPlayer);
         }
     }
 
     private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            CompanionDroneManager.onPlayerLeaveOrDimensionChange(serverPlayer);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                DronePilotManager.onPlayerLeaveOrDeath(player);
+                ServerLevel source = player.getServer().getLevel(event.getFrom());
+                if (source != null) com.silenceturrets.drone.DroneTransit.departing(source, player);
+            }
         }
     }
 
     private void onLivingDamagePost(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            com.silenceturrets.drone.station.Retaliation.hit((ServerLevel) serverPlayer.level(),
+                    serverPlayer.getUUID(), event.getSource(), event.getNewDamage());
             DronePilotManager.onPlayerDamaged(serverPlayer, event.getNewDamage());
         }
     }

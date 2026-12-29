@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.client.AmethystCageRenderer;
@@ -42,6 +43,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.silenceturrets.client.ClientOptions.init();
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
 
         for (PortedTurretModels.ModelEntry entry : PortedTurretModels.all().values()) {
@@ -79,6 +81,8 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
                         new WorkstationTerminalScreen(payload.initialTab(), payload.blockPos()))));
         ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.TYPE, (payload, context) ->
                 context.client().execute(() -> DronePilotStatePayload.handleClient(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(RemoteScenePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> RemoteScenePayload.handleClient(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SupplyShop.Page.TYPE, (payload, context) ->
                 context.client().execute(() -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(payload)));
         ClientPlayNetworking.registerGlobalReceiver(DroneFleet.Page.TYPE, (payload, context) ->
