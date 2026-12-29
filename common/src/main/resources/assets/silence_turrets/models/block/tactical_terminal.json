@@ -295,7 +295,7 @@
           5.5
         ],
         "axis": "x",
-        "angle": 15
+        "angle": 22.5
       },
       "faces": {
         "north": {
@@ -440,7 +440,7 @@
           10
         ],
         "axis": "x",
-        "angle": -15
+        "angle": -22.5
       },
       "faces": {
         "north": {
