@@ -43,7 +43,7 @@ subprojects {
         if (project.hasProperty('fzzyApiJar')) {
             compileOnly files(project.property('fzzyApiJar'))
         } else {
-            compileOnly('maven.modrinth:fzzy-config:YkOumqzV') { transitive = false }
+            compileOnly('maven.modrinth:fzzy-config:JFuqSmSX') { transitive = false }
         }
     }
 
