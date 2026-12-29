@@ -26,8 +26,10 @@ public record DronePilotStatePayload(
         int cargoItemCount,
         float miningProgress,
         int miningTier,
-        float specialCooldownRatio
+        float specialCooldownRatio,
+        FlightSnapshot flight
 ) {
+    public static final int NOTICE_SHIP_HIT = 7, NOTICE_HELM = 8;
     public static final int NOTICE_NONE = 0;
     public static final int NOTICE_CONNECTED = 1;
     public static final int NOTICE_PARKED = 2;
@@ -36,7 +38,7 @@ public record DronePilotStatePayload(
     public static final int NOTICE_BODY_DANGER = 5;
     public static final int NOTICE_DRONE_DAMAGED = 6;
 
-    public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("drone_pilot_state");
+    public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("drone_pilot_state_v2");
 
     public static DronePilotStatePayload decode(FriendlyByteBuf buf) {
         boolean active = buf.readBoolean();
@@ -58,7 +60,7 @@ public record DronePilotStatePayload(
         float specCd = buf.readFloat();
         return new DronePilotStatePayload(active, entityId, chIdx, chCnt, sigRatio, maxRange,
                 oorTicks, dangerTicks, nv, secCd, notice,
-                cargoUsed, cargoMax, cargoItems, mineProg, mineTier, specCd);
+                cargoUsed, cargoMax, cargoItems, mineProg, mineTier, specCd, active ? FlightSnapshot.read(buf) : null);
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -80,12 +82,13 @@ public record DronePilotStatePayload(
         buf.writeFloat(p.miningProgress);
         buf.writeVarInt(p.miningTier);
         buf.writeFloat(p.specialCooldownRatio);
+        if (active) flight.write(buf);
     }
 
 
     public static DronePilotStatePayload inactive(int noticeCode) {
         return new DronePilotStatePayload(false, -1, 0, 0, 0.0F, 0.0F, 0, 0, false, 0.0F, noticeCode,
-                0, 0, 0, 0.0F, 0, 0.0F);
+                0, 0, 0, 0.0F, 0, 0.0F, null);
     }
 
 

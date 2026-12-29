@@ -83,9 +83,9 @@ public class CompanionDroneItem extends Item {
         float hpRatio = stack.isDamageableItem()
                 ? 1.0F - (stack.getDamageValue() / (float) Math.max(1, stack.getMaxDamage()))
                 : 1.0F;
-        var deployed = new java.util.ArrayList<CompanionDroneEntity>();
         UUID podId = UUID.randomUUID();
         int count = Math.max(1, definition.swarmCount());
+        var deployed = new java.util.ArrayList<CompanionDroneEntity>();
         for (int i = 0; i < count; i++) {
             CompanionDroneEntity drone = new CompanionDroneEntity(ModContent.COMPANION_DRONE_ENTITY.get(), serverLevel);
             double ang = (i / (double) count) * Math.PI * 2.0;

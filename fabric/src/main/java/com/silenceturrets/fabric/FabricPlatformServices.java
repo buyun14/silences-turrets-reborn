@@ -191,6 +191,13 @@ public final class FabricPlatformServices implements PlatformServices {
     }
 
     @Override
+    public void sendToPlayer(ServerPlayer player, RemoteScenePayload payload) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        payload.encode(buf);
+        ServerPlayNetworking.send(player, RemoteScenePayload.CHANNEL_ID, buf);
+    }
+
+    @Override
     public void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload) {
         FriendlyByteBuf buf = PacketByteBufs.create();
         payload.encode(buf);

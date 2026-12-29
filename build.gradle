@@ -16,6 +16,10 @@ subprojects {
     }
 
     repositories {
+        exclusiveContent {
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeModule('maven.modrinth', 'fzzy-config') }
+        }
         mavenCentral()
         maven {
             name = 'MinecraftForge'
@@ -35,8 +39,18 @@ subprojects {
         }
     }
 
+    // Both loaders compile the same Java API. Do not bundle Fzzy or require it at runtime.
+    dependencies {
+        if (project.hasProperty('fzzyApiJar')) {
+            compileOnly files(project.property('fzzyApiJar'))
+        } else {
+            compileOnly('maven.modrinth:fzzy-config:53kg5uoF') { transitive = false }
+        }
+    }
+
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xmaxerrs','500']
         options.release.set(Integer.parseInt(project.java_version))
     }
 

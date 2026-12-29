@@ -34,6 +34,8 @@ public interface PlatformServices {
     void sendToServer(DroneFleet.Request payload);
     void sendToServer(DronePilotInputPayload payload);
     void sendToPlayer(ServerPlayer player, DronePilotStatePayload payload);
+
+    void sendToPlayer(ServerPlayer player, RemoteScenePayload payload);
     void sendToPlayer(ServerPlayer player, SupplyShop.Page payload);
     void sendToPlayer(ServerPlayer player, DroneFleet.Page payload);
     void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload);

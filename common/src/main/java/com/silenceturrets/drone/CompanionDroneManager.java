@@ -5,10 +5,12 @@ import com.silenceturrets.network.DronePilotStatePayload;
 import com.silenceturrets.registry.ModContent;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -26,26 +28,26 @@ import org.jetbrains.annotations.Nullable;
  * - Enforces per-player active pod cap (default 3; a 3-unit Swarm Pod counts as 1 pod!).
  * - Assigns evenly spaced orbital formation slots so multiple companion drones never overlap.
  * - Handles lossless pod recall (single drone or full 3-unit swarm pod) on demand, on death,
- *   on dimension change, or on player disconnect so drones are NEVER lost in unloaded chunks!
+ *   or on player disconnect. Dimension changes are coordinated by DroneTransit.
  */
 public final class CompanionDroneManager {
     public static final int DEFAULT_MAX_PODS_PER_PLAYER = 3;
 
     // ownerUuid -> (podId -> set of entity UUIDs in that pod)
     private static final Map<UUID, Map<UUID, Set<UUID>>> ACTIVE_PODS = new ConcurrentHashMap<>();
+    private static final Map<ServerLevel, Set<UUID>> TRANSFERS = new WeakHashMap<>();
 
-    private CompanionDroneManager() {
+    public static void requestTransfer(ServerLevel source, UUID owner) {
+        TRANSFERS.computeIfAbsent(source, ignored -> new HashSet<>()).add(owner);
     }
 
     public static void clearServer() {
+        TRANSFERS.clear();
         ACTIVE_PODS.clear();
         DroneFleet.clear();
     }
 
-    static Map<UUID, Set<UUID>> pods(UUID owner) {
-        var snapshot = new java.util.TreeMap<UUID, Set<UUID>>();
-        ACTIVE_PODS.getOrDefault(owner, Map.of()).forEach((pod, ids) -> snapshot.put(pod, Set.copyOf(ids)));
-        return snapshot;
+    private CompanionDroneManager() {
     }
 
     public static void registerDrone(UUID ownerUuid, UUID podId, UUID entityUuid) {
@@ -69,6 +71,12 @@ public final class CompanionDroneManager {
         if (pods.isEmpty()) {
             ACTIVE_PODS.remove(ownerUuid);
         }
+    }
+
+    static Map<UUID, Set<UUID>> pods(UUID owner) {
+        var snapshot = new java.util.TreeMap<UUID, Set<UUID>>();
+        ACTIVE_PODS.getOrDefault(owner, Map.of()).forEach((pod, ids) -> snapshot.put(pod, Set.copyOf(ids)));
+        return snapshot;
     }
 
     public static int countActivePods(UUID ownerUuid) {
@@ -99,7 +107,8 @@ public final class CompanionDroneManager {
         List<CompanionDroneEntity> list = new ArrayList<>(ids.size());
         for (UUID id : ids) {
             Entity e = level.getEntity(id);
-            if (e instanceof CompanionDroneEntity drone && drone.isAlive()) {
+            if (e instanceof CompanionDroneEntity drone && drone.isAlive()
+                    && ownerUuid.equals(drone.getOwnerUuid()) && podId.equals(drone.getPodId())) {
                 list.add(drone);
             }
         }
@@ -212,9 +221,10 @@ public final class CompanionDroneManager {
             member.discard();
         }
 
+        if (podId != null) DroneTransit.retire(level, podId);
         // Deliver packed item safely to owner's inventory (or drop neatly at owner/drone position)
         if (owner != null && owner.isAlive()) {
-            if (!owner.getInventory().add(packed)) {
+            if (!owner.getInventory().add(packed) && owner.level() instanceof ServerLevel destination) {
                 owner.spawnAtLocation(packed, 0.3F);
             }
             owner.level().playSound(null, owner.blockPosition(),
@@ -244,7 +254,7 @@ public final class CompanionDroneManager {
         for (UUID podId : podIds) {
             List<CompanionDroneEntity> members = findPodEntities(level, ownerUuid, podId);
             if (members.isEmpty()) {
-                pods.remove(podId);
+                // A parked or migrating pod can be registered in another world.
                 continue;
             }
             CompanionDroneEntity rep = members.get(0);
@@ -262,19 +272,28 @@ public final class CompanionDroneManager {
      * Server-level leash watchdog run periodically per level:
      * Ensures following drones are NEVER stranded by chunk-border tick throttling, Elytra sprints,
      * Ender Pearls, or /tp commands — warps lagging loaded drones directly to their owner,
-     * and safely recalls drones left in a previous dimension!
+     * and transfers complete pods left in a previous dimension.
      */
     public static void tickLevel(ServerLevel level) {
-        if (ACTIVE_PODS.isEmpty() || level.getGameTime() % 10L != 0L) {
-            return;
-        }
+        var requested = TRANSFERS.remove(level);
+        boolean periodic = level.getGameTime() % 10L == 0L;
+        if (ACTIVE_PODS.isEmpty() || (!periodic && requested == null)) return;
         var playerList = level.getServer().getPlayerList();
         for (Map.Entry<UUID, Map<UUID, Set<UUID>>> ownerEntry : ACTIVE_PODS.entrySet()) {
             ServerPlayer owner = playerList.getPlayer(ownerEntry.getKey());
             if (owner == null || !owner.isAlive()) {
                 continue;
             }
+            boolean foreign = owner.level() != level;
+            if (!periodic && (requested == null || !requested.contains(owner.getUUID()))) continue;
             for (Map.Entry<UUID, Set<UUID>> podEntry : new ArrayList<>(ownerEntry.getValue().entrySet())) {
+                if (foreign) {
+                    var members = findPodEntities(level, owner.getUUID(), podEntry.getKey());
+                    if (members.isEmpty()) continue;
+                    if (DronePilotManager.isPodPiloted(podEntry.getKey())) continue;
+                    DroneTransit.move(level, owner, members);
+                    continue;
+                }
                 if (DronePilotManager.isPodPiloted(podEntry.getKey())) {
                     continue;
                 }
@@ -283,12 +302,8 @@ public final class CompanionDroneManager {
                     if (!(e instanceof CompanionDroneEntity drone) || !drone.isAlive()) {
                         continue;
                     }
-                    if (owner.level() != level) {
-                        recallPod(level, drone, owner, false);
-                        break;
-                    }
-                    if (drone.getOrder() != DroneOrder.HOLD_POSITION
-                            && drone.distanceToSqr(owner) > 22.0 * 22.0) {
+                    if (drone.getOrder() != DroneOrder.HOLD_POSITION && drone.distanceToSqr(owner) > 22.0 * 22.0
+                            && !DroneFormation.escort(level, owner, drone)) {
                         drone.warpSafelyNear(level, owner, drone.getDefinition());
                     }
                 }
@@ -296,12 +311,18 @@ public final class CompanionDroneManager {
         }
     }
 
-    /**
-     * Safety hook called on player logout or dimension change so deployed drones return safely
-     * to the player's inventory instead of being stranded in unloaded chunks!
-     */
-    public static void onPlayerLeaveOrDimensionChange(ServerPlayer player) {
+    /** Keep station-backed holds deployed. Ordinary local drones still pack on logout. */
+    public static void onPlayerLeave(ServerPlayer player) {
         DronePilotManager.onPlayerLeaveOrDeath(player);
-        recallAllForOwner(player, null);
+        if (!(player.level() instanceof ServerLevel level)) return;
+        var stations = com.silenceturrets.drone.station.StationNetwork.get(level.getServer());
+        for (var lead : getOrderedPodLeads(level, player.getUUID())) {
+            var members = findPodEntities(level, player.getUUID(), lead.getPodId());
+            if (lead.getOrder() == DroneOrder.HOLD_POSITION && stations.retain(level, lead)) {
+                for (var member : members) stations.observe(level, member);
+            } else {
+                recallPod(level, lead, player, false);
+            }
+        }
     }
 }

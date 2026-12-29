@@ -16,13 +16,14 @@ public record DronePilotInputPayload(
         byte vertical,
         float yaw,
         float pitch,
-        byte flags
+        byte flags, long session, int sequence, byte mode, float roll, long receivedNs
 ) {
+    public static final byte HOVER = 8, RECOVERING = 16;
     public static final byte FLAG_PRIMARY = 1;
     public static final byte FLAG_SECONDARY_HOLD = 1 << 1;
     public static final byte FLAG_BOOST = 1 << 2;
 
-    public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("drone_pilot_input");
+    public static final ResourceLocation CHANNEL_ID = SilenceTurrets.id("drone_pilot_input_v2");
 
     public static DronePilotInputPayload decode(FriendlyByteBuf buf) {
         int entityId = buf.readVarInt();
@@ -32,7 +33,7 @@ public record DronePilotInputPayload(
         float yaw = buf.readFloat();
         float pitch = buf.readFloat();
         byte flags = buf.readByte();
-        return new DronePilotInputPayload(entityId, fwd, strafe, vert, yaw, pitch, flags);
+        return new DronePilotInputPayload(entityId, fwd, strafe, vert, yaw, pitch, flags, buf.readLong(), buf.readInt(), buf.readByte(), buf.readFloat(), System.nanoTime());
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -43,7 +44,7 @@ public record DronePilotInputPayload(
         buf.writeByte(p.vertical);
         buf.writeFloat(p.yaw);
         buf.writeFloat(p.pitch);
-        buf.writeByte(p.flags);
+        buf.writeByte(p.flags).writeLong(session).writeInt(sequence).writeByte(mode).writeFloat(roll);
     }
 
 

@@ -25,6 +25,8 @@ public final class ForgeTurretConfig {
     public static final ForgeConfigSpec.BooleanValue HOSTILE_AMETHYST_CANNON_SPAWN;
     public static final ForgeConfigSpec.BooleanValue HOSTILE_SENTRY_GUN_SPAWN;
 
+    public static final ForgeConfigSpec.BooleanValue DRONE_DIMENSION_FOLLOW;
+    public static final ForgeConfigSpec.BooleanValue DRONE_SHIP_ESCORT;
     public static final ForgeConfigSpec.DoubleValue DRONE_EVASION_RADIUS;
     public static final ForgeConfigSpec.BooleanValue MUTE_TURRET_SOUNDS;
     public static final ForgeConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
@@ -72,6 +74,10 @@ public final class ForgeTurretConfig {
         b.pop();
 
         b.comment("Gameplay & quality-of-life rules").push("gameplay");
+        DRONE_DIMENSION_FOLLOW = b.comment("Follow the owner across dimensions. Hold Position stays behind. Disable to recall instead.")
+                .define("droneDimensionFollow", true);
+        DRONE_SHIP_ESCORT = b.comment("Use exterior formation slots when riding an Unbound ship.")
+                .define("droneShipEscort", true);
         DRONE_EVASION_RADIUS = b.comment("Autonomous drone combat maneuver radius in blocks. Zero disables evasion.")
                 .defineInRange("droneEvasionRadius", 3.5, 0.0, 6.0);
         MUTE_TURRET_SOUNDS = b.comment("Mute turret firing sound effects globally")
@@ -102,6 +108,7 @@ public final class ForgeTurretConfig {
 
     public static void bake() {
         TurretConfig.setDroneEvasionRadius(DRONE_EVASION_RADIUS.get());
+        TurretConfig.updateDroneTravel(DRONE_DIMENSION_FOLLOW.get(), DRONE_SHIP_ESCORT.get());
         TurretConfig.update(
                 GLOBAL_DAMAGE_MULTIPLIER.get(),
                 GLOBAL_ATTACK_SPEED_MULTIPLIER.get(),

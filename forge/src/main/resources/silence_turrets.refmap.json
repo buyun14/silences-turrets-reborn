@@ -13,6 +13,10 @@
     },
     "com/silenceturrets/mixin/client/DroneLightmapMixin": {
       "updateLightTexture": "Lnet/minecraft/client/renderer/LightTexture;m_109881_(F)V"
+    },
+    "com/silenceturrets/mixin/client/DroneCameraMixin": {
+      "setRotation(FF)V": "Lnet/minecraft/client/Camera;m_90572_(FF)V",
+      "setPosition(Lnet/minecraft/world/phys/Vec3;)V": "Lnet/minecraft/client/Camera;m_90581_(Lnet/minecraft/world/phys/Vec3;)V"
     }
   },
   "data": {
@@ -30,6 +34,10 @@
       },
       "com/silenceturrets/mixin/client/DroneLightmapMixin": {
         "updateLightTexture": "Lnet/minecraft/client/renderer/LightTexture;m_109881_(F)V"
+      },
+      "com/silenceturrets/mixin/client/DroneCameraMixin": {
+        "setRotation(FF)V": "Lnet/minecraft/client/Camera;m_90572_(FF)V",
+        "setPosition(Lnet/minecraft/world/phys/Vec3;)V": "Lnet/minecraft/client/Camera;m_90581_(Lnet/minecraft/world/phys/Vec3;)V"
       }
     }
   }

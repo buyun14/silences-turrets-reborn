@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.client.AmethystCageRenderer;
@@ -40,6 +41,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 public final class SilenceTurretsFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.silenceturrets.client.ClientOptions.init();
         for (var key : DronePilotKeyMappings.ALL) net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
@@ -49,6 +51,11 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(DronePilotStatePayload.CHANNEL_ID, (client, handler, buf, response) -> {
             var msg = DronePilotStatePayload.decode(buf);
             client.execute(() -> DronePilotStatePayload.handleClient(msg));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(RemoteScenePayload.CHANNEL_ID, (client, handler, buf, response) -> {
+            var msg = RemoteScenePayload.decode(buf);
+            client.execute(() -> RemoteScenePayload.handleClient(msg));
         });
         ClientPlayNetworking.registerGlobalReceiver(SupplyShop.Page.CHANNEL_ID, (client, handler, buf, response) -> {
             var msg = SupplyShop.Page.decode(buf);

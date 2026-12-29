@@ -17,6 +17,7 @@ import com.silenceturrets.platform.Services;
 import com.silenceturrets.progression.ClientTechCache;
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
+import com.silenceturrets.supply.SupplyShop;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -103,6 +104,10 @@ public class WorkstationTerminalScreen extends Screen {
         int x = this.leftPos;
         int y = this.topPos;
 
+        if (ClientOptions.screen != null) {
+            addRenderableWidget(new TacticalButton(x+170, y+4, 53, 14,
+                    Component.translatable("gui.silence_turrets.preferences"), TurretUiTheme.ACCENT_CYAN, ClientOptions.screen));
+        }
         // Top 6-tab navigation bar
         String[] tabKeys = {
                 "gui.silence_turrets.terminal.tab.tech",
@@ -387,6 +392,7 @@ public class WorkstationTerminalScreen extends Screen {
         graphics.drawString(this.font, this.title, x + 10, y + 7, TurretUiTheme.TEXT_PRIMARY, false);
         TurretTechSavedData tech = ClientTechCache.snapshot();
         Component killPill = Component.translatable("gui.silence_turrets.terminal.kills", tech.killCount());
+        if (ClientOptions.screen != null && font.width(killPill) > 82) killPill = Component.literal(Long.toString(tech.killCount()));
         int kw = this.font.width(killPill) + 8;
         TurretUiPrimitives.drawBadge(graphics, this.font, x + PANEL_W - kw - 8, y + 5, killPill, TurretUiTheme.ACCENT_GOLD, false);
 

@@ -245,7 +245,8 @@ public final class DroneFleet {
         for (int i = 0; i < members.size(); i++) {
             var d = members.get(i);
             if (d.level() != lead.level() || d.getDefinition() != lead.getDefinition() || d.getSwarmIndex() != i
-                    || d.isPassenger() || d.isVehicle()) return false;
+                    || d.transitGeneration() != lead.transitGeneration() || d.isPassenger() || d.isVehicle()
+                    || DroneTransit.obsolete((ServerLevel)d.level(), d)) return false;
         }
         return true;
     }

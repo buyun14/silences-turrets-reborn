@@ -13,6 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PlayerDamageMixin {
     @Inject(method = "hurt", at = @At("RETURN"))
     private void silenceTurrets$afterDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> result) {
-        if (result.getReturnValueZ()) DronePilotManager.onPlayerDamaged((ServerPlayer) (Object) this, amount);
+        if (result.getReturnValueZ()) {
+             ServerPlayer player = (ServerPlayer) (Object) this;
+             com.silenceturrets.drone.station.Retaliation.hit(player.serverLevel(), player.getUUID(), source, amount);
+             DronePilotManager.onPlayerDamaged(player, amount);
+         }
     }
 }

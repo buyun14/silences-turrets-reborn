@@ -93,7 +93,7 @@ public class ArmoryLogisticsBlock extends BaseEntityBlock {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) {
-            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ArmoryLogisticsBlockEntity be) {
+            if (!level.isClientSide && level.getBlockEntity(pos) instanceof ArmoryLogisticsBlockEntity be) {
                 Containers.dropContents(level, pos, be);
             }
             super.onRemove(state, level, pos, newState, movedByPiston);

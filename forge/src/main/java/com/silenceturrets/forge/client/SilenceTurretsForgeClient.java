@@ -1,5 +1,6 @@
 package com.silenceturrets.forge.client;
 
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
 import com.silenceturrets.client.CatalystFieldRenderer;
@@ -57,6 +58,7 @@ public final class SilenceTurretsForgeClient {
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(com.silenceturrets.client.ClientOptions::init);
         event.enqueueWork(() -> MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new));
     }
 

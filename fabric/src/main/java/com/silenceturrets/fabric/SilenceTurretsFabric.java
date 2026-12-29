@@ -1,5 +1,8 @@
 package com.silenceturrets.fabric;
 
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.SilenceTurrets;
@@ -133,8 +136,16 @@ public final class SilenceTurretsFabric implements ModInitializer {
                     server.execute(() -> WorkstationActionPayload.handleServer(msg, player));
                 });
 
+        ServerTickEvents.END_SERVER_TICK.register(StationNetwork::tick);
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register(
+                (world, player, pos, state, be) -> StationBlock.canBreak(world, pos, state, player));
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+                (player, source, target) -> {
+                    DronePilotManager.onPlayerLeaveOrDeath(player);
+                    com.silenceturrets.drone.DroneTransit.departing(source, player);
+                });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-                CompanionDroneManager.onPlayerLeaveOrDimensionChange(handler.player));
+                CompanionDroneManager.onPlayerLeave(handler.player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 TurretTechSavedData.syncToPlayer(handler.player));
 
@@ -152,7 +163,7 @@ public final class SilenceTurretsFabric implements ModInitializer {
     // ---------------------------------------------------------------- helpers
 
     private static <T extends Block> T block(String name, Function<BlockBehaviour.Properties, T> factory,
-                                             Function<BlockBehaviour.Properties, BlockBehaviour.Properties> props) {
+                                            Function<BlockBehaviour.Properties, BlockBehaviour.Properties> props) {
         T block = factory.apply(props.apply(BlockBehaviour.Properties.of()));
         Registry.register(BuiltInRegistries.BLOCK, SilenceTurrets.id(name), block);
         return block;
@@ -192,6 +203,12 @@ public final class SilenceTurretsFabric implements ModInitializer {
     // ---------------------------------------------------------------- content
 
     private void registerContent() {
+        StationBlock station = block("drone_station", StationBlock::new, p -> p.strength(4, 8)
+                .sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+        ModContent.DRONE_STATION = () -> station;
+        simpleBlockItem("drone_station", station);
+        ModContent.DIMENSION_RELAY = supplier(item("dimension_relay", Item::new));
+
         // Blocks (16)
         TurretBaseBlock turretBase = block("turret_base", TurretBaseBlock::new,
                 p -> p.strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion());

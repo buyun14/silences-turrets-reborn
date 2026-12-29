@@ -121,6 +121,11 @@ public final class ForgePlatformServices implements PlatformServices {
     }
 
     @Override
+    public void sendToPlayer(ServerPlayer player, RemoteScenePayload payload) {
+        SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
+    }
+
+    @Override
     public void sendToPlayer(ServerPlayer player, DroneSonarPulsePayload payload) {
         SilenceTurretsForge.NETWORK.send(PacketDistributor.PLAYER.with(() -> player), payload);
     }

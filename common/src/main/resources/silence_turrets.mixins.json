@@ -8,7 +8,8 @@
     "MinecraftPilotInputMixin",
     "DroneLightmapMixin",
     "TheAbyssPilotCompatMixin",
-    "GameRendererPilotMixin"
+    "GameRendererPilotMixin",
+    "DroneCameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

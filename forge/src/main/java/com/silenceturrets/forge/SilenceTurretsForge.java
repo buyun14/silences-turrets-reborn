@@ -1,5 +1,8 @@
 package com.silenceturrets.forge;
 
+import com.silenceturrets.drone.station.StationBlock;
+import com.silenceturrets.drone.station.StationNetwork;
+import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
 import com.silenceturrets.forge.client.SilenceTurretsForgeClient;
@@ -126,11 +129,18 @@ public final class SilenceTurretsForge {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SilenceTurrets.MOD_ID);
 
     public static final SimpleChannel NETWORK = NetworkRegistry.newSimpleChannel(
-            SilenceTurrets.id("main"), () -> "1", "1"::equals, "1"::equals);
+            SilenceTurrets.id("main"), () -> "2", "2"::equals, "2"::equals);
 
     public SilenceTurretsForge() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         SilenceTurrets.init();
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (e.getLevel() instanceof ServerLevel world
+                    && !StationBlock.canBreak(world, e.getPos(), e.getState(), e.getPlayer())) e.setCanceled(true);
+        });
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) StationNetwork.tick(event.getServer());
+        });
         registerContent();
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ForgeTurretConfig.SPEC);
@@ -165,6 +175,10 @@ public final class SilenceTurretsForge {
         NETWORK.messageBuilder(DronePilotStatePayload.class, 6, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DronePilotStatePayload::encode).decoder(DronePilotStatePayload::decode)
                 .consumerMainThread((msg, ctx) -> DronePilotStatePayload.handleClient(msg)).add();
+
+        NETWORK.messageBuilder(RemoteScenePayload.class, 12, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RemoteScenePayload::encode).decoder(RemoteScenePayload::decode)
+                .consumerMainThread((msg, ctx) -> RemoteScenePayload.handleClient(msg)).add();
         NETWORK.messageBuilder(SupplyShop.Page.class, 11, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SupplyShop.Page::encode).decoder(SupplyShop.Page::decode)
                 .consumerMainThread((msg, ctx) -> com.silenceturrets.client.WorkstationTerminalScreen.receiveSupply(msg)).add();
@@ -208,7 +222,11 @@ public final class SilenceTurretsForge {
                 })
                 .add();
         MinecraftForge.EVENT_BUS.addListener((LivingDamageEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) DronePilotManager.onPlayerDamaged(player, event.getAmount());
+            if (event.getEntity() instanceof ServerPlayer player) {
+                com.silenceturrets.drone.station.Retaliation.hit((ServerLevel) player.level(),
+                        player.getUUID(), event.getSource(), event.getAmount());
+                DronePilotManager.onPlayerDamaged(player, event.getAmount());
+            }
         });
         MinecraftForge.EVENT_BUS.addListener((LivingDeathEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) DronePilotManager.onPlayerLeaveOrDeath(player);
@@ -216,10 +234,14 @@ public final class SilenceTurretsForge {
                 CombatKillTracker.onEntityDeath(level, event.getEntity(), event.getSource(), null);
         });
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) CompanionDroneManager.onPlayerLeaveOrDimensionChange(player);
+            if (event.getEntity() instanceof ServerPlayer player) CompanionDroneManager.onPlayerLeave(player);
         });
         MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> {
-            if (event.getEntity() instanceof ServerPlayer player) CompanionDroneManager.onPlayerLeaveOrDimensionChange(player);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                DronePilotManager.onPlayerLeaveOrDeath(player);
+                ServerLevel source = player.getServer().getLevel(event.getFrom());
+                if (source != null) com.silenceturrets.drone.DroneTransit.departing(source, player);
+            }
         });
         MinecraftForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(this::onLevelTickPost);
@@ -233,6 +255,14 @@ public final class SilenceTurretsForge {
     }
 
     private void registerContent() {
+        RegistryObject<StationBlock> station = BLOCKS.register("drone_station", () -> new EnergyStationBlock(BlockBehaviour.Properties.of().strength(4, 8)
+                .sound(SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+        ModContent.DRONE_STATION = station;
+        EnergyStationBlock.type = BLOCK_ENTITIES.register("drone_station", () ->
+                BlockEntityType.Builder.of(EnergyStationBlock.Port::new, station.get()).build(null));
+        ITEMS.register("drone_station", () -> new BlockItem(station.get(), new Item.Properties()));
+        ModContent.DIMENSION_RELAY = ITEMS.register("dimension_relay", () -> new Item(new Item.Properties()));
+
         // Blocks
         RegistryObject<TurretBaseBlock> turretBase = BLOCKS.register("turret_base", () -> new TurretBaseBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
         RegistryObject<TacticalTerminalBlock> tacticalTerminal = BLOCKS.register("tactical_terminal", () -> new TacticalTerminalBlock(BlockBehaviour.Properties.of().strength(3.5F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 9)));
