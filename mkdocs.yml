@@ -41,6 +41,11 @@ markdown_extensions:
 nav:
   - 首页: index.md
   - 伴随无人机与 FPV 遥控: manual/drones.md
+  - 潜艇驾驶: manual/submarine.md
+  - 基站与维修: manual/drone-stations.md
+  - 工作站与补给: manual/workstation-terminal.md
+  - 分类补给数据包: guides/supply-pools.md
+  - 升级与回退: guides/drone-upgrade.md
   - 安装与版本对照: install.md
   - 更新日志: changelog.md
   - 新增机制与协同: new_mechanics_and_synergies.md

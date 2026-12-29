@@ -1,5 +1,7 @@
 # Silence's Turrets Reborn (`silence_turrets`)
 
+**Minecraft 1.20.1 · v0.5.1** · [潜艇驾驶](docs/manual/submarine.md) · [无人机与 FPV](docs/manual/drones.md) · [基站与维修](docs/manual/drone-stations.md) · [分类补给](docs/manual/workstation-terminal.md) · [升级与回退](docs/guides/drone-upgrade.md)
+
 > **面向 Minecraft 26.4 / 26.3 / 1.21.1 / 1.20.1（NeoForge / Forge + Fabric MultiLoader）的现代化完全重构版炮台模组**
 > 基于原版 [Silence's Turrets v2.14.3（MC百科）](https://www.mcmod.cn/class/10765.html) 进行全量逆向工程与从零架构重写，在忠实保留并精雕原版特色玩法的同时，彻底解决 MCreator 性能瓶颈与历史 Bug，并同步维护全 4 个主流 MC 版本、8 个加载器产物。
 > 🌐 **官方文档与图鉴 Wiki 站**：<https://buyun14.github.io/silences-turrets-reborn/>
@@ -10,12 +12,12 @@
 
 | MC 版本 | 分支 | 支持加载器 | Java 版本 | 可选 JEI | Release 下载 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`26.4`** | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.4.0+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.4) |
-| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.4.0+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc26.3) |
-| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.4.0+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.21.1) |
-| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.4.0+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.4.0%2Bmc1.20.1) |
+| **`26.4`** | [`mc/26.4`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/26.4) | **NeoForge** `26.4.0.33-beta+` / **Fabric** `0.169.4+26.4` | `Java 25` | `32.4.0.9+` | [`v0.5.1+mc26.4`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc26.4) |
+| **`26.3`** *(主线)* | `master` | **NeoForge** `26.3.0.119+` / **Fabric** `0.169.4+26.3` | `Java 25` | `31.25.0.136+` | [`v0.5.1+mc26.3`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc26.3) |
+| **`1.21.1`** | [`mc/1.21.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.21.1) | **NeoForge** `21.1.268+` / **Fabric** `0.116.19+1.21.1` | `Java 21` | `19.76.1.484+` | [`v0.5.1+mc1.21.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc1.21.1) |
+| **`1.20.1`** | [`mc/1.20.1`](https://github.com/buyun14/silences-turrets-reborn/tree/mc/1.20.1) | **Forge** `47.3.0+` / **Fabric** `0.92.13+1.20.1` | `Java 17` | `15.75.0.244+` | [`v0.5.1+mc1.20.1`](https://github.com/buyun14/silences-turrets-reborn/releases/tag/v0.5.1%2Bmc1.20.1) |
 
-- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.4.0+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
+- 前往对应版本的 **Releases** 页面下载对应加载器 JAR（`silence_turrets-<loader>-0.5.1+mc<ver>.jar`），放入 `.minecraft/mods/` 即可游玩；Fabric 版需搭配对应版本的 **Fabric API**。
 - 上述 v0.4.0 发行版的共同内容包括（全部炮台、3D 模型与自发光层、地狱塔重制、寒冰地狱塔、元素增幅柱、支援光环塔、跨派系元素反应、高地/红石联动与 6 大生存工作站）。
 
 ---
@@ -43,7 +45,7 @@
 
 ---
 
-**v0.4.0** · [伴随无人机与 FPV 遥控](docs/manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
+**v0.5.1** · [伴随无人机与 FPV 遥控](docs/manual/drones.md) — 部署 8 种机型，按 V 接入，按 C 切机，用探险机声呐找矿、磁吸机采矿运货。
 
 ## 特色玩法与重点重制
 
@@ -77,7 +79,7 @@
   - **6 大生存工作站 + JEI 联动**：核心升级台、炮台维修站、自动售货机、下界杂货铺、科技研究台、高级实验室。
   - **野外挑战与工具**：3 座敌对改装炮台（掉落交易币/精密元件/核心/芯片）、测试机器人（可穿戴护甲测试真实税后单发伤害与 5 秒滑动 DPS）、水下防御潜艇（水中自动呼吸/夜视 + 二段制导鱼雷）。
 <!-- AUTO-GEN:STATS:START -->
-- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**118 份** MC 1.20.1 合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**12 份**方块掉落表、**12 节点**进度树与 **701 项**完整中英双语本地化。
+- **全量实时内容统计** *(由 `scripts/generate_docs.py` 自动同步)*：**66 座**友方炮台 + **3 座**敌对改装炮台 + **1 座** DPS 测试木桩 + **4 种**元素增幅柱 + **2 座**方块炮台 + **6 大**生存工作站；**120 份** MC 1.20.1 合成配方、**30 种**计数器与芯片模组、**6 种**炮台护甲、**10 种**重构状态效果、**50 套** 3D 放置器模型、**13 份**方块掉落表、**12 节点**进度树与 **746 项**完整中英双语本地化。
 <!-- AUTO-GEN:STATS:END -->
 
 ---
