@@ -1,5 +1,6 @@
 package com.silenceturrets.fabric.client;
 
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.supply.SupplyShop;
 import com.silenceturrets.drone.DroneFleet;
@@ -43,7 +44,9 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         com.silenceturrets.client.ClientOptions.init();
         for (var key : DronePilotKeyMappings.ALL) net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
+        for (var key : SubmarineControls.ALL) net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SubmarineControls::onClientTick);
         MenuScreens.register(ModContent.TURRET_MENU.get(), TurretScreen::new);
 
         HudRenderCallback.EVENT.register(TurretTacticalHud::render);

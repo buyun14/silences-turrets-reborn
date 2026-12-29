@@ -1,5 +1,6 @@
 package com.silenceturrets.forge.client;
 
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.network.RemoteScenePayload;
 import com.silenceturrets.client.AmethystCageRenderer;
 import com.silenceturrets.client.BaseTurretRenderer;
@@ -37,10 +38,12 @@ public final class SilenceTurretsForgeClient {
     public static void register(IEventBus modBus) {
         modBus.addListener((net.minecraftforge.client.event.RegisterKeyMappingsEvent event) -> {
             for (var key : DronePilotKeyMappings.ALL) event.register(key);
+            for (var key : SubmarineControls.ALL) event.register(key);
         });
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent event) -> {
             if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
                 ClientDronePilotManager.onClientTick(net.minecraft.client.Minecraft.getInstance());
+                SubmarineControls.onClientTick(net.minecraft.client.Minecraft.getInstance());
         });
         modBus.addListener(SilenceTurretsForgeClient::onClientSetup);
         modBus.addListener(SilenceTurretsForgeClient::onRegisterRenderers);

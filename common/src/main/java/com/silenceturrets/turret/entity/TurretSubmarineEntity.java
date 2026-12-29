@@ -1,12 +1,14 @@
 package com.silenceturrets.turret.entity;
 
-import net.minecraft.nbt.CompoundTag;
-
 import com.silenceturrets.progression.TurretTechSavedData;
 import com.silenceturrets.registry.ModContent;
 import com.silenceturrets.turret.combat.ProjectileStyle;
-import java.util.Comparator;
-import java.util.List;
+import com.silenceturrets.config.TurretConfig;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -28,7 +30,6 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,7 +39,28 @@ import org.jetbrains.annotations.Nullable;
  * and automatic underwater electro-torpedo defense against nearby aquatic hostiles.
  */
 public class TurretSubmarineEntity extends MechanicalMob {
-    private int torpedoCooldown = 0;
+    private static final EntityDataAccessor<Float> SPEED =
+            SynchedEntityData.defineId(TurretSubmarineEntity.class, EntityDataSerializers.FLOAT);
+    private int cooldown;
+    private boolean boost;
+    private double lift;
+    private float shaft, shaftStep;
+
+    public float propellerAngle(float partialTick) {
+        return shaft + shaftStep * partialTick;
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(SPEED, 0.52F);
+    }
+
+    // The controlling client simulates vanilla ridden movement. Combat stays server-side.
+    public void setHelm(boolean up, boolean down, boolean boost) {
+        this.boost = boost;
+        lift = up == down ? 0 : up ? (boost ? 1.0 : 0.62) : -0.62;
+    }
 
     public TurretSubmarineEntity(EntityType<? extends TurretSubmarineEntity> type, Level level) {
         super(type, level);
@@ -78,51 +100,42 @@ public class TurretSubmarineEntity extends MechanicalMob {
 
     @Override
     protected Vec3 getRiddenInput(Player pilot, Vec3 travelVector) {
-        float strafe = pilot.xxa * 0.6F;
-        float forward = pilot.zza;
-        if (forward < 0.0F) {
-            forward *= 0.5F;
-        }
-        double vertical = 0.0;
-        if (this.isInWater()) {
-            // Pitch-directed vertical dive/climb when moving forward underwater
-            if (Math.abs(forward) > 0.05F) {
-                vertical = -Math.sin(Math.toRadians(pilot.getXRot())) * forward * 0.45;
-            }
-        }
-        return new Vec3(strafe, vertical, forward);
+        if (!isInWater()) return Vec3.ZERO;
+        double forward = pilot.zza;
+        double strafe = pilot.xxa * 0.7;
+        double length = Math.max(1, Math.hypot(strafe, forward));
+        return new Vec3(strafe / length, lift, forward * (forward < 0 ? 0.55 : 1.0) / length);
     }
 
     @Override
     public void travel(Vec3 travelVector) {
-        LivingEntity pilot = getControllingPassenger();
-        if (pilot instanceof Player && this.isAlive()) {
-            if (this.isInWater()) {
-                this.setNoGravity(true);
-                Vec3 move = new Vec3(travelVector.x, travelVector.y, travelVector.z);
-                float yawRad = this.getYRot() * ((float) Math.PI / 180.0F);
-                double sin = Mth.sin(yawRad);
-                double cos = Mth.cos(yawRad);
-                double vx = (move.x * cos - move.z * sin) * 0.52;
-                double vz = (move.z * cos + move.x * sin) * 0.52;
-                double vy = Mth.clamp(move.y * 0.55, -0.35, 0.35);
-                this.setDeltaMovement(this.getDeltaMovement().scale(0.65).add(vx * 0.35, vy * 0.45, vz * 0.35));
-                this.move(net.minecraft.world.entity.MoverType.SELF, this.getDeltaMovement());
-                return;
-            }
-            this.setNoGravity(false);
-        } else {
-            this.setNoGravity(this.isInWater());
-            if (this.isInWater()) {
-                this.setDeltaMovement(this.getDeltaMovement().scale(0.82));
-            }
+        setNoGravity(isInWater());
+        if (!isInWater() || !isAlive()) {
+            super.travel(travelVector);
+            return;
         }
-        super.travel(travelVector);
+        // A level course is independent of weapon elevation. Brake vertically on release.
+        Vec3 desired = getControllingPassenger() == null ? Vec3.ZERO : travelVector;
+        double speed = entityData.get(SPEED);
+        Vec3 thrust = desired.yRot(-getYRot() * Mth.DEG_TO_RAD)
+                .scale(speed * (boost ? 1.32 : 1.0));
+        Vec3 v = getDeltaMovement();
+        double y = desired.y == 0 ? 0 : Mth.lerp(0.35, v.y, desired.y * speed);
+        if (y > 0 && !level().getFluidState(blockPosition().above()).is(net.minecraft.tags.FluidTags.WATER)) {
+            y = Math.min(y, Math.max(0, blockPosition().getY() + 0.75 - getY()));
+        }
+        Vec3 velocity = new Vec3(Mth.lerp(0.24, v.x, thrust.x), y, Mth.lerp(0.24, v.z, thrust.z));
+        setDeltaMovement(velocity.lengthSqr() < 0.00001 ? Vec3.ZERO : velocity);
+        move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            shaft = (shaft + shaftStep) % Mth.TWO_PI;
+            shaftStep = isInWater() ? 0.06F + (float) Math.min(1.3, getDeltaMovement().length() * 2) : 0;
+        }
         if (!(this.level() instanceof ServerLevel serverLevel) || !this.isAlive()) {
             return;
         }
@@ -134,58 +147,70 @@ public class TurretSubmarineEntity extends MechanicalMob {
                 pilot.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false));
             }
             if (this.tickCount % 4 == 0) {
-                serverLevel.sendParticles(ParticleTypes.BUBBLE, this.getX(), this.getY() + 0.4, this.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
+                serverLevel.sendParticles(ParticleTypes.BUBBLE, this.getX() + Math.sin(Math.toRadians(getYRot())), this.getY() + 0.25, this.getZ() - Math.cos(Math.toRadians(getYRot())), 2, 0.3, 0.2, 0.3, 0.02);
             }
         }
 
-        // Autonomous underwater two-stage drop-and-home torpedo defense (authentic QianTEntity)
-        if (torpedoCooldown > 0) {
-            torpedoCooldown--;
-            return;
-        }
-        if (this.isInWater()) {
-            fireUnderwaterDefense(serverLevel);
-        }
+        entityData.set(SPEED, (float) TurretConfig.submarine.speed());
+        if (cooldown > 0) cooldown--;
+        if (cooldown == 0 && isInWater()) defend(serverLevel);
     }
 
-    private void fireUnderwaterDefense(ServerLevel level) {
+    private boolean clear(Vec3 from, Vec3 to) {
+        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this))
+                .getType() == HitResult.Type.MISS;
+    }
+
+    private boolean hostile(LivingEntity target) {
+        return target.isAlive() && target.isInWater() && !isAlliedTo(target)
+                && (target instanceof Enemy || target instanceof BaseTurretEntity turret
+                && (turret.getDefinition().hostile() || turret.getDefinition().trainingDummy()));
+    }
+
+    private void defend(ServerLevel level) {
+        // Stagger empty scans across boats and never scan during reload.
+        cooldown = 10 - Math.floorMod(tickCount + getId(), 10);
         TurretTechSavedData tech = TurretTechSavedData.get(level);
-        double range = 18.0 + tech.rangeBonus();
-        AABB box = this.getBoundingBox().inflate(range);
-        List<LivingEntity> hostiles = level.getEntitiesOfClass(LivingEntity.class, box, e ->
-                e.isAlive() && e != this && (e instanceof Enemy
-                        || (e instanceof BaseTurretEntity t && (t.getDefinition().hostile() || t.getDefinition().trainingDummy()))));
-        if (hostiles.isEmpty()) {
-            torpedoCooldown = 10;
-            return;
+        TurretConfig.Submarine tuning = TurretConfig.submarine;
+        double range = tuning.range() + tech.rangeBonus();
+        double best = range * range;
+        LivingEntity target = null;
+        LivingEntity pilot = getControllingPassenger();
+        Vec3 center = getBoundingBox().getCenter();
+        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range), this::hostile)) {
+            double distance = distanceToSqr(candidate);
+            if (distance > best || (pilot != null && pilot.isAlliedTo(candidate))) continue;
+            if (!clear(center, candidate.getBoundingBox().getCenter())) continue;
+            best = distance;
+            target = candidate;
         }
-        LivingEntity target = hostiles.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-        if (target == null) {
-            return;
-        }
+        if (target == null) return;
 
-        double damage = 6.0 * tech.damageMultiplier() * com.silenceturrets.config.TurretConfig.globalDamageMultiplier();
-        Vec3 belly = new Vec3(this.getX(), this.getY() - 0.05, this.getZ());
-
-        // Authentic two-stage launch: drop downward from belly for 10 ticks, then ignite homing guidance + 1.5-block blast!
+        Vec3 aim = target.getBoundingBox().getCenter();
+        Vec3 below = center.add(0, -1.5, 0);
+        // Retain the original drop launch only when both legs of the path are clear.
+        boolean drop = best > 9 && clear(center, below) && clear(below, aim)
+                && level.getFluidState(net.minecraft.core.BlockPos.containing(below)).is(net.minecraft.tags.FluidTags.WATER);
+        Vec3 direction = aim.subtract(center).normalize();
+        Vec3 muzzle = center.add(drop ? new Vec3(0, -0.5, 0) : direction.scale(Math.min(0.55, center.distanceTo(aim) * 0.5)));
         TurretProjectileEntity torpedo = new TurretProjectileEntity(ModContent.TURRET_PROJECTILE.get(), level);
         torpedo.setOwner(this);
-        torpedo.setPos(belly.x, belly.y, belly.z);
+        torpedo.setPos(muzzle.x, muzzle.y, muzzle.z);
         torpedo.setStyle(ProjectileStyle.TORPEDO);
         torpedo.setNoGravity(true);
-        torpedo.configure((float) damage, 1, 0, 0.0F, 0, 0, 0, 0, 0, 0.0);
+        double damage = 6 * tuning.damage() * tech.damageMultiplier() * TurretConfig.globalDamageMultiplier();
+        torpedo.configure((float) damage, 1, 0, 0, 0, 0, 0, 0, 0, 0);
         torpedo.setFireworkBurst(1.5);
-        torpedo.setHoming(10, 3, 6, 0.72, 10.0, target);
+        torpedo.setHoming(drop ? 10 : 1, 3, 8, 0.72, 0, target);
         torpedo.setMaxLifeTicks(90);
-        torpedo.setDeltaMovement(0.0, -0.10, 0.0);
-        level.addFreshEntity(torpedo);
-
-        level.sendParticles(ParticleTypes.BUBBLE_POP, belly.x, belly.y, belly.z, 8, 0.25, 0.2, 0.25, 0.05);
-        level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.TRIDENT_THROW,
-                this.getSoundSource(), 0.7F, 1.15F);
-        double speedMult = Math.max(0.25, tech.attackSpeedMultiplier()
-                * com.silenceturrets.config.TurretConfig.globalAttackSpeedMultiplier());
-        torpedoCooldown = Math.max(10, (int) Math.round(40.0 / speedMult));
+        torpedo.setDeltaMovement(drop ? new Vec3(0, -0.10, 0) : direction.scale(0.72));
+        if (!level.addFreshEntity(torpedo)) return;
+        double rate = Math.max(0.25, tech.attackSpeedMultiplier() * TurretConfig.globalAttackSpeedMultiplier());
+        cooldown = Math.max(10, (int) Math.round(40 * tuning.reload() / rate));
+        level.sendParticles(ParticleTypes.BUBBLE, muzzle.x, muzzle.y, muzzle.z, 7, 0.15, 0.12, 0.15, 0.05);
+        if (!TurretConfig.muteTurretSounds()) {
+            level.playSound(null, blockPosition(), SoundEvents.TRIDENT_THROW, getSoundSource(), 0.65F, 1.15F);
+        }
     }
 
     @Override
@@ -200,12 +225,13 @@ public class TurretSubmarineEntity extends MechanicalMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (player.isShiftKeyDown()) {
+            if (isVehicle()) return InteractionResult.FAIL;
             if (this.level() instanceof ServerLevel serverLevel) {
                 packToItem(serverLevel, false);
             }
             return InteractionResult.SUCCESS;
         }
-        if (!this.level().isClientSide() && canAddPassenger(player)) {
+        if (!this.level().isClientSide && canAddPassenger(player)) {
             player.startRiding(this);
             player.displayClientMessage(Component.translatable("message.silence_turrets.submarine_boarded"), true);
         }
