@@ -16,6 +16,7 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
 import com.silenceturrets.client.drone.ClientDronePilotManager;
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.client.drone.DronePilotKeyMappings;
 import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.model.DroneModels;
@@ -85,10 +86,14 @@ public final class SilenceTurretsFabricClient implements ClientModInitializer {
         HudElementRegistry.addLast(SilenceTurrets.id("tactical_hud"),
                 graphics -> TurretTacticalHud.render(graphics, Minecraft.getInstance().getDeltaTracker()));
 
+        for (KeyMapping mapping : SubmarineControls.ALL) {
+            KeyMappingHelper.registerKeyMapping(mapping);
+        }
         for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
             KeyMappingHelper.registerKeyMapping(mapping);
         }
         ClientTickEvents.END_CLIENT_TICK.register(ClientDronePilotManager::onClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(SubmarineControls::onClientTick);
 
         ClientPlayNetworking.registerGlobalReceiver(SyncTechPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> SyncTechPayload.handleClient(payload)));

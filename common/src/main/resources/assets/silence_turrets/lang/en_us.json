@@ -509,6 +509,7 @@
   "message.silence_turrets.salvaged_item": "Salvaged: %s",
   "message.silence_turrets.siphon_already_unlocked": "Global Loot Siphon Network is already unlocked.",
   "message.silence_turrets.siphon_unlocked": "Global Loot Siphon Network unlocked! All friendly turrets now auto-collect mob drops.",
+  "key.silence_turrets.sub_dive": "Dive",
   "message.silence_turrets.submarine_boarded": "Boarded Defense Submarine (Auto Water Breathing, Night Vision & Torpedoes underwater; Shift+Right-Click to pack)",
   "message.silence_turrets.synthesized_item": "Synthesized: %s",
   "message.silence_turrets.tech_maxed": "This global tech upgrade is already at maximum level!",

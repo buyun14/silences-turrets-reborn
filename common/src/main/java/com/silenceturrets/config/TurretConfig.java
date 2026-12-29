@@ -6,6 +6,17 @@ package com.silenceturrets.config;
  * Replaces all 9 original MCreator GameRules plus modern server tuning controls.
  */
 public final class TurretConfig {
+    public record Submarine(double speed, double range, double damage, double reload) {
+        public Submarine {
+            speed = Double.isFinite(speed) ? Math.clamp(speed, 0.1, 1.0) : 0.52;
+            range = Double.isFinite(range) ? Math.clamp(range, 4, 48) : 18;
+            damage = Double.isFinite(damage) ? Math.clamp(damage, 0.1, 10) : 1;
+            reload = Double.isFinite(reload) ? Math.clamp(reload, 0.25, 5) : 1;
+        }
+    }
+
+    public static volatile Submarine submarine = new Submarine(0.52, 18, 1, 1);
+
     private static volatile double globalDamageMultiplier = 1.0;
     private static volatile double globalAttackSpeedMultiplier = 1.0;
     private static volatile double globalHealthMultiplier = 1.0;

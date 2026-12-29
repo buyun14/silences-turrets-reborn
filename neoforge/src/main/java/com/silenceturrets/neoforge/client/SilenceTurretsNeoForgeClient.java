@@ -17,6 +17,7 @@ import com.silenceturrets.client.TurretScreen;
 import com.silenceturrets.client.TurretSubmarineRenderer;
 import com.silenceturrets.client.WorkstationTerminalScreen;
 import com.silenceturrets.client.drone.ClientDronePilotManager;
+import com.silenceturrets.client.SubmarineControls;
 import com.silenceturrets.client.drone.DronePilotKeyMappings;
 import com.silenceturrets.client.hud.TurretTacticalHud;
 import com.silenceturrets.client.model.DroneModels;
@@ -91,6 +92,9 @@ public final class SilenceTurretsNeoForgeClient {
     }
 
     private void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        for (KeyMapping mapping : SubmarineControls.ALL) {
+            event.register(mapping);
+        }
         for (KeyMapping mapping : DronePilotKeyMappings.ALL) {
             event.register(mapping);
         }
@@ -98,6 +102,7 @@ public final class SilenceTurretsNeoForgeClient {
 
     private void onClientTickPost(ClientTickEvent.Post event) {
         ClientDronePilotManager.onClientTick(Minecraft.getInstance());
+        SubmarineControls.onClientTick(Minecraft.getInstance());
     }
 
     private void onRegisterClientPayloads(RegisterClientPayloadHandlersEvent event) {
