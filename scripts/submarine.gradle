@@ -1,0 +1,14 @@
+allprojects { afterEvaluate {
+    if (name == 'neoforge') {
+        sourceSets.main.java.srcDir 'src/submarine/java'
+        neoForge.runs.client.gameDirectory = file('build/submarine-worlds')
+        tasks.named('runClient').configure {
+            doFirst {
+                def opts = project.file('build/submarine-worlds/options.txt')
+                opts.parentFile.mkdirs()
+                opts.text = 'onboardAccessibility:false\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\nguiScale:2\ntutorialStep:none\n'
+            }
+        }
+        tasks.withType(Jar).configureEach { exclude '**/SubmarineSmoke*' }
+    }
+} }
