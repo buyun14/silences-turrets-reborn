@@ -56,7 +56,7 @@ public final class SceneSmoke {
             check(mc.level.dimension() == Level.NETHER && d.level().dimension() == Level.OVERWORLD, "isolated levels");
             if (d.level().getBlockState(home).is(ModContent.DRONE_STATION.get())) seen = true;
         } else if (seen && mc.player != null && mc.getCameraEntity() == mc.player) restored = true;
-        if (started || !(mc.gui.screen() instanceof TitleScreen)) return;
+        if (started || mc.gui.overlay() != null || !(mc.gui.screen() instanceof TitleScreen)) return;
         started = true;
         try {
             {

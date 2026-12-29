@@ -1,0 +1,155 @@
+package com.silenceturrets;
+
+import com.silenceturrets.turret.entity.TurretSubmarineEntity;
+import com.silenceturrets.client.SubmarineControls;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import com.silenceturrets.registry.ModContent;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.util.FileUtil;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+@Mod(value = SilenceTurrets.MOD_ID, dist = Dist.CLIENT)
+public final class SubmarineSmoke {
+    private final String world = "submarine-" + UUID.randomUUID();
+    private boolean started;
+    private volatile int age;
+    private TurretSubmarineEntity boat;
+    private double initialY;
+    private boolean diving, held, surfaced;
+    private net.minecraft.world.entity.Mob enemy;
+    private volatile boolean hit, launched, longHit;
+    private boolean framed, captured;
+    private int secondLaunch;
+
+    public SubmarineSmoke() {
+        NeoForge.EVENT_BUS.addListener(this::client);
+        NeoForge.EVENT_BUS.addListener(this::server);
+    }
+
+    private void client(ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (age > 0 && mc.level != null && mc.player != null) {
+            if (mc.player.getVehicle() instanceof TurretSubmarineEntity sub) {
+                if (!diving) {
+                    diving = true;
+                    initialY = sub.getY();
+                }
+                SubmarineControls.DIVE.setDown(age < 45 && sub.getY() > initialY - 1);
+                if (age >= 50 && age <= 65 && sub.getY() < initialY - 0.8 && Math.abs(sub.getDeltaMovement().y) < 0.001) held = true;
+                mc.options.keyJump.setDown(age >= 70 && age < 90 && sub.getY() < initialY);
+                if (age > 90 && sub.getY() >= initialY - 0.1) surfaced = true;
+            }
+            if (age > 265 && !framed) {
+                if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+                mc.player.setYRot(135);
+                mc.player.setXRot(18);
+                framed = true;
+            }
+            if (age > 285 && !captured) {
+                net.minecraft.client.Screenshot.grab(mc, false);
+                captured = true;
+            }
+            if (age > 305 && longHit && held && surfaced && launched && hit && !mc.player.isPassenger()) {
+                System.out.println("SUB PASS mount, dive, hold, ascend, dismount, wall occlusion, direct and drop torpedo hits");
+                age = -1;
+                mc.stop();
+            }
+            check(age < 380, "timeout long=" + longHit + " secondLaunch=" + secondLaunch + " held=" + held + " surfaced=" + surfaced + " launch=" + launched + " hit=" + hit);
+            return;
+        }
+        if (started || mc.gui.overlay() != null || !(mc.gui.screen() instanceof TitleScreen)) return;
+        started = true;
+        try {
+            String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), world, "");
+            var settings = new LevelSettings(world, GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT,
+                    true, WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261008L, true, false),
+                    WorldPresets::createNormalWorldDimensions, mc.gui.screen());
+        } catch (Exception ex) { throw new IllegalStateException(ex); }
+    }
+
+    private static void check(boolean condition, String what) {
+        if (!condition) throw new AssertionError("Submarine " + what);
+    }
+
+    private void server(ServerTickEvent.Post e) {
+        var server = e.getServer();
+        if (!world.equals(server.getWorldData().getLevelName())) return;
+        var players = server.getPlayerList().getPlayers();
+        if (players.size()!=1 || players.getFirst().tickCount<50) return;
+        var p = players.getFirst();
+        var level = server.overworld();
+        if (age<0) return;
+        if (age == 0) {
+            var origin = p.blockPosition().above(40);
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4,-4,-4), origin.offset(4,4,12))) {
+                boolean edge = Math.abs(pos.getX()-origin.getX()) == 4 || pos.getZ()-origin.getZ() == -4 || pos.getZ()-origin.getZ() == 12
+                        || pos.getY() == origin.getY()-4;
+                level.setBlockAndUpdate(pos, (edge ? Blocks.GLASS : Blocks.WATER).defaultBlockState());
+            }
+            var center = Vec3.atCenterOf(origin);
+            p.teleportTo(center.x, center.y, center.z);
+            boat = new TurretSubmarineEntity(ModContent.SUBMARINE_ENTITY.get(), level);
+            boat.setPos(center);
+            check(level.addFreshEntity(boat), "spawn");
+            p.startRiding(boat);
+            check(boat.getControllingPassenger() == p, "mount");
+        }
+        if (age == 100) {
+            p.stopRiding();
+            for (int y = -1; y <= 2; y++) {
+                level.setBlockAndUpdate(boat.blockPosition().offset(0, y, 1), Blocks.GLASS.defaultBlockState());
+            }
+            enemy = net.minecraft.world.entity.EntityTypes.DROWNED.create(level,
+                    net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            enemy.setNoAi(true);
+            enemy.setNoGravity(true);
+            enemy.setPos(boat.position().add(0, 0, 2.8));
+            check(level.addFreshEntity(enemy), "target");
+        }
+        if (enemy != null) {
+            var projectiles = level.getEntitiesOfClass(com.silenceturrets.turret.entity.TurretProjectileEntity.class,
+                    boat.getBoundingBox().inflate(5), shot -> shot.getOwner() == boat);
+            if (age <= 130) check(projectiles.isEmpty() && enemy.getHealth() == enemy.getMaxHealth(), "shot through wall");
+            if (age == 130) {
+                for (int y = -1; y <= 2; y++) {
+                    level.setBlockAndUpdate(boat.blockPosition().offset(0, y, 1), Blocks.WATER.defaultBlockState());
+                }
+            }
+            launched |= !projectiles.isEmpty();
+            if (age < 175) hit |= enemy.getHealth() < enemy.getMaxHealth();
+            if (age == 175) {
+                enemy.discard();
+                enemy = net.minecraft.world.entity.EntityTypes.DROWNED.create(level,
+                        net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                enemy.setNoAi(true);
+                enemy.setNoGravity(true);
+                enemy.setPos(boat.position().add(0, 0, 10));
+                check(level.addFreshEntity(enemy), "far target");
+            }
+            if (age > 175 && !projectiles.isEmpty() && secondLaunch == 0) {
+                check(projectiles.getFirst().getDeltaMovement().y < 0, "drop launch");
+                secondLaunch = age;
+            }
+            if (age > 175 && secondLaunch > 0) longHit |= enemy.getHealth() < enemy.getMaxHealth();
+            if (age == 255) {
+                enemy.discard();
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                p.teleportTo(boat.getX() + 1.7, boat.getY() - 0.45, boat.getZ() + 1.7);
+            }
+        }
+        age++;
+    }
+}
