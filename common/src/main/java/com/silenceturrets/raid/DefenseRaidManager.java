@@ -92,7 +92,7 @@ public final class DefenseRaidManager extends SavedData {
                                int totalWaves, int cooldownTicks, int waveElapsedTicks) {
         this.active = active;
         this.beaconPos = beaconPos;
-        this.tier = Math.clamp(tier, 1, 4);
+        this.tier = net.minecraft.util.Mth.clamp(tier, 1, 4);
         this.currentWave = Math.max(0, currentWave);
         this.totalWaves = Math.max(1, totalWaves);
         this.cooldownTicks = Math.max(0, cooldownTicks);
@@ -153,7 +153,7 @@ public final class DefenseRaidManager extends SavedData {
         }
         this.active = true;
         this.beaconPos = pos.immutable();
-        this.tier = Math.clamp(raidTier, 1, 4);
+        this.tier = net.minecraft.util.Mth.clamp(raidTier, 1, 4);
         this.currentWave = 0;
         this.totalWaves = switch (this.tier) {
             case 1 -> 5;
@@ -261,6 +261,9 @@ public final class DefenseRaidManager extends SavedData {
             Entity e = level.getEntity(id);
             if (!(e instanceof LivingEntity living) || !living.isAlive() || living.isRemoved()) {
                 it.remove();
+                var exit = e instanceof LivingEntity dead && dead.isDeadOrDying()
+                        ? RaidExtensions.Exit.DEAD : RaidExtensions.Exit.MISSING;
+                RaidExtensions.dispatch(p -> p.removed(waveContext(level), id, exit));
                 continue;
             }
             // Anti-stall: force raid mobs to advance toward the Defense Beacon!
@@ -279,11 +282,23 @@ public final class DefenseRaidManager extends SavedData {
             if (waveElapsedTicks > 2400) {
                 living.discard();
                 it.remove();
+                RaidExtensions.dispatch(p -> p.removed(waveContext(level), id, RaidExtensions.Exit.TIMEOUT));
             }
         }
     }
 
+    private RaidExtensions.Wave waveContext(ServerLevel level) {
+        return new RaidExtensions.Wave(level, beaconPos, tier, currentWave, totalWaves);
+    }
+
+    boolean captured(ServerLevel level, UUID mob) {
+        if (!active || !aliveMobs.remove(mob)) return false;
+        RaidExtensions.dispatch(p -> p.removed(waveContext(level), mob, RaidExtensions.Exit.CAPTURED));
+        return true;
+    }
+
     private void onWaveCleared(ServerLevel level) {
+        RaidExtensions.dispatch(p -> p.cleared(waveContext(level)));
         // Per-wave coin reward
         int waveCoins = 3 + tier * 2 + currentWave;
         dropAtBeacon(level, new ItemStack(ModContent.COIN.get(), waveCoins));
@@ -455,6 +470,12 @@ public final class DefenseRaidManager extends SavedData {
             }
         }
 
+        RaidExtensions.dispatch(provider -> {
+            for (ResourceLocation id : provider.reinforcements(waveContext(level))) {
+                if (BuiltInRegistries.ENTITY_TYPE.containsKey(id))
+                    spawnRaidMob(level, id.toString(), pickSafeRingPos(level, 16.0, 22.0), hpMult, false);
+            }
+        });
         waveInitialCount = Math.max(1, aliveMobs.size());
         updateBossBarDisplay();
     }
@@ -484,7 +505,7 @@ public final class DefenseRaidManager extends SavedData {
             mob.setDropChance(EquipmentSlot.CHEST, 0.0F);
         }
         mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 2400, 0));
-        level.addFreshEntity(mob);
+        if (!level.addFreshEntity(mob)) return null;
         aliveMobs.add(mob.getUUID());
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y + 0.8, pos.z, 10, 0.35, 0.5, 0.35, 0.04);
         return mob;
@@ -555,11 +576,11 @@ public final class DefenseRaidManager extends SavedData {
             int sec = Math.max(1, (int) Math.ceil(cooldownTicks / 20.0));
             bossBar.setColor(BossEvent.BossBarColor.BLUE);
             bossBar.setName(Component.translatable("bossbar.silence_turrets.raid_countdown", tier, currentWave + 1, totalWaves, sec));
-            bossBar.setProgress(Math.clamp(1.0F - cooldownTicks / 140.0F, 0.0F, 1.0F));
+            bossBar.setProgress(net.minecraft.util.Mth.clamp(1.0F - cooldownTicks / 140.0F, 0.0F, 1.0F));
         } else {
             bossBar.setColor(BossEvent.BossBarColor.RED);
             bossBar.setName(Component.translatable("bossbar.silence_turrets.raid_title", tier, currentWave, totalWaves, aliveMobs.size()));
-            bossBar.setProgress(Math.clamp(aliveMobs.size() / (float) Math.max(1, waveInitialCount), 0.0F, 1.0F));
+            bossBar.setProgress(net.minecraft.util.Mth.clamp(aliveMobs.size() / (float) Math.max(1, waveInitialCount), 0.0F, 1.0F));
         }
     }
 
